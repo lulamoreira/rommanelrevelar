@@ -39,6 +39,7 @@ use the editor.
 - Client screens share a browser-history controller that preserves router state; back actions pop entries, and leaving the camera cancels pending captures to prevent stale results.
 - Media saving shares a prebuilt File synchronously from the tap, falls back to a same-tab download, and uses a history-dismissable in-page overlay only on detectable failure; browsers cannot confirm a download was actually saved.
 - Permanent camera controls live outside the contain-fit preview; the persistent stream is retained for 60 seconds on the opening screen to allow quick returns without another permission request.
+- Initial effects are validated field by field and merged store > general > code; visit-owned effects/mode/timer survive screen changes, late config never overwrites a customer choice, and kiosk resets use merged defaults plus a fresh roulette.
 - Sticker transforms and protected brand zones use normalized 9:16 coordinates; cached alpha-outline rasters enter the shared renderer between frame and word so every output has identical safe composition.
 - Optional registrations use direct minimal anonymous INSERT with column grants, database validation and São Paulo-day uniqueness; RLS restricts reads/deletes to verified administrator roles and keeps media entirely local.
 - Admin queries use authenticated server functions with 50-row stable pagination, exact counts and 1000-row keyset export batches; role bootstrap uses only the configured verified auth email, never user metadata.

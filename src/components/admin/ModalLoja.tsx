@@ -12,6 +12,7 @@ import {
 import type { Tables } from "@/integrations/supabase/types";
 import { CamposRecursos } from "./CamposRecursos";
 import { EditorPalavras } from "./EditorPalavras";
+import { CamposEfeitosIniciais } from "./CamposEfeitosIniciais";
 
 export interface ModalLojaProps {
   lojaInicial: Tables<"lojas"> | null;
@@ -143,6 +144,9 @@ export function ModalLoja({
           </div>
 
           <section className="admin-settings-group" aria-label="Palavras da loja">
+            <CamposEfeitosIniciais valor={configGeral.efeitos_iniciais} ajustes={ajustes.efeitos_iniciais}
+              desabilitado={salvando} onChange={() => {}}
+              onChangeAjustes={(efeitos_iniciais) => setAjustes({ ...ajustes, efeitos_iniciais })} />
             <div className="flex items-center justify-between gap-2 mb-2">
               <h4 className="admin-settings-title !mb-0">Palavras de estilo da loja</h4>
               <label className="admin-inherit-toggle">

@@ -9,6 +9,7 @@ import { CONFIG_PADRAO, type ConfiguracaoSistema } from "@/lib/config-dinamica";
 import { CamposRecursos } from "./CamposRecursos";
 import { EditorPalavras } from "./EditorPalavras";
 import { GestaoCupons } from "./GestaoCupons";
+import { CamposEfeitosIniciais } from "./CamposEfeitosIniciais";
 
 function formatarDataHora(iso: string | null): string {
   if (!iso) return "—";
@@ -63,7 +64,7 @@ export function AbaConfiguracoes() {
   };
 
   const handleRestaurarPadrao = () => {
-    if (!window.confirm("Restaurar todos os recursos e palavras para o padrão inicial?")) return;
+    if (!window.confirm("Restaurar todos os recursos, efeitos e palavras para o padrão inicial?")) return;
     setRascunho(CONFIG_PADRAO);
     toast.info("Padrão restaurado no rascunho. Clique em Salvar para publicar.");
   };
@@ -115,6 +116,8 @@ export function AbaConfiguracoes() {
         onChangeGeral={(recursos) => setRascunho({ ...rascunho, recursos })}
         desabilitado={salvando}
       />
+      <CamposEfeitosIniciais valor={rascunho.efeitos_iniciais} desabilitado={salvando}
+        onChange={(efeitos_iniciais) => setRascunho({ ...rascunho, efeitos_iniciais })} />
 
       {rascunho.recursos.brinde.ativo && rascunho.recursos.brinde.tipo === "codigos_individuais" && (
         <GestaoCupons />

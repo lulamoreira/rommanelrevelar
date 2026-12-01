@@ -63,6 +63,10 @@ export interface TelaCameraProps {
   onCapturar: (resultado: ResultadoCapturaCamera) => void;
   roletaRef: React.RefObject<EstadoRoleta | null>;
   onInicio: () => void;
+  modo: ModoCamera;
+  onMudarModo: (modo: ModoCamera) => void;
+  timerValor: ValorTimer;
+  onMudarTimer: (timer: ValorTimer) => void;
 }
 
 export function TelaCamera({
@@ -74,6 +78,10 @@ export function TelaCamera({
   onCapturar,
   roletaRef,
   onInicio,
+  modo: modoEscolhido,
+  onMudarModo,
+  timerValor: timerEscolhido,
+  onMudarTimer,
 }: TelaCameraProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const efeitosRef = useRef(efeitos);
@@ -107,8 +115,8 @@ export function TelaCamera({
   const [flashObturador, setFlashObturador] = useState(false);
   const [erroCaptura, setErroCaptura] = useState<string | null>(null);
   const gestosAplique = useGestosAplique(efeitos, quadroMiniaturasRef, onAtualizarEfeitos);
-  const [modo, setModo] = useState<ModoCamera>("foto");
-  const [timerValor, setTimerValor] = useState<ValorTimer>(recursos.timer.padrao_segundos);
+  const modo = recursos.cabine.ativo ? modoEscolhido : "foto";
+  const timerValor = recursos.timer.ativo ? timerEscolhido : 0;
   const [rotuloTimer, setRotuloTimer] = useState<string | null>(null);
   const [contagem, setContagem] = useState<ContagemOverlay | null>(null);
   const [miniaturasCabine, setMiniaturasCabine] = useState<string[]>([]);
@@ -116,14 +124,6 @@ export function TelaCamera({
   const [sequenciaAtiva, setSequenciaAtiva] = useState(false);
   const cancelamentoSeqRef = useRef<{ cancelado: boolean }>({ cancelado: false });
   const rotuloTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (!recursos.cabine.ativo && modo === "cabine") setModo("foto");
-  }, [recursos.cabine.ativo, modo]);
-
-  useEffect(() => {
-    setTimerValor(recursos.timer.ativo ? recursos.timer.padrao_segundos : 0);
-  }, [recursos.timer.ativo, recursos.timer.padrao_segundos]);
 
   useEffect(() => {
     saiuRef.current = false;
@@ -376,11 +376,11 @@ export function TelaCamera({
 
   const handleAlternarTimer = useCallback(() => {
     const proximo = proximoValorTimer(timerValor);
-    setTimerValor(proximo);
+    onMudarTimer(proximo);
     setRotuloTimer(proximo === 0 ? "Desligado" : `${proximo} s`);
     if (rotuloTimerRef.current !== null) window.clearTimeout(rotuloTimerRef.current);
     rotuloTimerRef.current = window.setTimeout(() => setRotuloTimer(null), 1400);
-  }, [timerValor]);
+  }, [timerValor, onMudarTimer]);
 
   const handleInicio = useCallback(() => {
     saiuRef.current = true;
@@ -605,7 +605,7 @@ export function TelaCamera({
         gravando={gravando || capturandoBoomerang}
         sequenciaAtiva={sequenciaAtiva}
         miniaturasCabine={miniaturasCabine}
-        onMudarModo={setModo}
+        onMudarModo={onMudarModo}
         onAlternarTimer={handleAlternarTimer}
         onInicio={handleInicio}
       />

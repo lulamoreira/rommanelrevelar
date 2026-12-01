@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   PALAVRAS_ESTILO,
   PARAMETROS_MIDIA,
-  PRESET_INICIAL,
   type EstadoEfeitos,
 } from "@/config/filtro";
 import {
@@ -19,7 +18,7 @@ import { TelaDescansoQuiosque } from "./TelaDescansoQuiosque";
 import { TelaErroCamera } from "./TelaErroCamera";
 import { TelaNavegadorApp } from "./TelaNavegadorApp";
 import { TelaResultado } from "./TelaResultado";
-import { obterApliquePadrao } from "@/filtro/puros/apliques";
+import { useEfeitosVisita } from "./useEfeitosVisita";
 import { lerModoQuiosqueDaUrl } from "@/filtro/puros/recursosLoja";
 import { carregarConfiguracaoAtiva } from "@/filtro/configCliente";
 import { definirMetricasAtivas, iniciarColetorMetricas, registrarEvento } from "@/filtro/metricas";
@@ -45,7 +44,8 @@ export default function AppFiltroRevelar() {
   const { tela, navegar, voltar, inicio } = useNavegacaoFiltro(telaInicial);
   const [erroCamera, setErroCamera] = useState<ErroCameraTipo>("permissao_negada");
   const [abrindoCamera, setAbrindoCamera] = useState(false);
-  const [efeitos, setEfeitos] = useState<EstadoEfeitos>(PRESET_INICIAL);
+  const visita = useEfeitosVisita();
+  const { efeitos, atualizar: atualizarEfeitos, aplicarConfiguracao, resetar: resetarEfeitos } = visita;
   const [config, setConfig] = useState<ConfiguracaoSistema>(CONFIG_PADRAO);
   const [codigoLoja, setCodigoLoja] = useState<string | null>(null);
   const [midia, setMidia] = useState<MidiaCapturada | null>(null);
@@ -76,6 +76,7 @@ export default function AppFiltroRevelar() {
     void carregarConfiguracaoAtiva(loja).then((carregada) => {
       if (!ativo) return;
       setConfig(carregada);
+      if (aplicarConfiguracao(carregada.efeitos_iniciais)) roletaRef.current = null;
       definirMetricasAtivas(carregada.recursos.metricas.ativo);
       if (carregada.recursos.quiosque.ativo && telaRef.current === "abertura") {
         navegar("descanso", true);
@@ -85,7 +86,7 @@ export default function AppFiltroRevelar() {
       ativo = false;
       pararMetricas();
     };
-  }, [navegar]);
+  }, [navegar, aplicarConfiguracao]);
 
   // Reseta completamente o quiosque e limpa a memória do tablet
   const resetarParaDescanso = useCallback(() => {
@@ -95,14 +96,15 @@ export default function AppFiltroRevelar() {
     setBoomerangMidia(null);
     setBoomerangStatus("inativo");
     setPalavraCabine(null);
-    setEfeitos(PRESET_INICIAL);
+    resetarEfeitos(config.efeitos_iniciais);
+    roletaRef.current = null;
     try {
       sessionStorage.removeItem("revelar-cadastro-dispensado");
     } catch {
       // ignora em ambiente sem storage
     }
     navegar("descanso", true);
-  }, [navegar]);
+  }, [navegar, resetarEfeitos, config.efeitos_iniciais]);
 
   // Inatividade global no modo quiosque: após descanso_segundos sem toque, volta ao descanso
   useEffect(() => {
@@ -243,9 +245,8 @@ export default function AppFiltroRevelar() {
       roletaRef.current = iniciarRoleta(config.palavras.length > 0 ? config.palavras : PALAVRAS_ESTILO, performance.now(),
         PARAMETROS_MIDIA.roletaDuracaoMs, efeitos.palavraEscolhida);
     }
-    setEfeitos((anterior) => ({ ...anterior, ...parcial,
-      ...(parcial.moldura && parcial.moldura !== anterior.moldura ? { transformacaoAplique: obterApliquePadrao(parcial.moldura) } : {}) }));
-  }, [config.palavras, efeitos.palavraAtiva, efeitos.palavraEscolhida]);
+    atualizarEfeitos(parcial);
+  }, [config.palavras, efeitos.palavraAtiva, efeitos.palavraEscolhida, atualizarEfeitos]);
 
   const handleCapturar = useCallback((resultado: ResultadoCapturaCamera) => {
     registrarEvento({
@@ -326,6 +327,10 @@ export default function AppFiltroRevelar() {
           efeitos={efeitos}
           palavras={config.palavras}
           recursos={config.recursos}
+          modo={visita.modo}
+          onMudarModo={visita.setModo}
+          timerValor={visita.timer}
+          onMudarTimer={visita.setTimer}
           onAtualizarEfeitos={handleAtualizarEfeitos}
           onCapturar={handleCapturar}
           roletaRef={roletaRef}

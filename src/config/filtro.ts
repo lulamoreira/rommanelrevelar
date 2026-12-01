@@ -157,13 +157,14 @@ export const LUZES: readonly ConfigLuz[] = [
   { id: "nenhuma", nome: "Nenhuma" },
 ];
 
-/** Preset inicial "Revelar" aplicado ao abrir a câmera. */
+/** Fallback local de uma nova visita; ajustes gerais/da loja podem substituí-lo. */
 export const PRESET_INICIAL: EstadoEfeitos = {
-  moldura: "polaroid",
-  luz: "dourada",
-  flash: false,
-  grao: "leve",
-  palavraAtiva: true,
+  moldura: "filme",
+  aplique: "nenhum",
+  luz: "nenhuma",
+  flash: true,
+  grao: "desligado",
+  palavraAtiva: false,
   palavraEscolhida: "ÚNICA",
 };
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PALAVRAS_ESTILO } from "@/config/filtro";
+import { EFEITOS_INICIAIS_PADRAO, mesclarEfeitosIniciais, schemaEfeitosIniciais } from "./efeitos-iniciais";
 
 export const LINK_BASE_LOJA = "https://rommanelrevelar.lovable.app";
 export const MIN_PALAVRAS = 4;
@@ -68,6 +69,7 @@ export const schemaRecursos = z.object({
 export const schemaConfiguracao = z.object({
   recursos: schemaRecursos,
   palavras: schemaListaPalavras,
+  efeitos_iniciais: schemaEfeitosIniciais.default(EFEITOS_INICIAIS_PADRAO),
 });
 
 export type RecursosConfig = z.infer<typeof schemaRecursos>;
@@ -92,6 +94,7 @@ export const schemaAjustesLoja = z.object({
     })
     .optional(),
   palavras: schemaListaPalavras.optional(),
+  efeitos_iniciais: schemaEfeitosIniciais.partial().optional(),
 });
 
 export type AjustesLoja = z.infer<typeof schemaAjustesLoja>;
@@ -158,6 +161,7 @@ export const CONFIG_PADRAO: ConfiguracaoSistema = {
     metricas: { ativo: true },
   },
   palavras: [...PALAVRAS_ESTILO],
+  efeitos_iniciais: { ...EFEITOS_INICIAIS_PADRAO },
 };
 
 export const DESCRICOES_RECURSOS = {
@@ -222,6 +226,7 @@ function aplicarParcial(base: ConfiguracaoSistema, camada: unknown): Configuraca
   return {
     recursos,
     palavras: palavrasParsed.success ? palavrasParsed.data : base.palavras,
+    efeitos_iniciais: mesclarEfeitosIniciais(base.efeitos_iniciais, obj["efeitos_iniciais"]),
   };
 }
 

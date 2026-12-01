@@ -40,3 +40,8 @@
 - [x] Adicionar Salvar e saídas Câmera/Início no Resultado e nos links do quiosque.
 - [x] Testar envio síncrono, cancelamento, alternativas, histórico e ausência de novas abas.
 - [ ] Validar o menu nativo no Safari/Chrome do iPhone e Chrome Android — requer aparelhos físicos, indisponíveis neste ambiente.
+
+# Efeitos iniciais
+- [x] Definir padrão Filme, nenhum aplique/luz/grão/palavra, Flashes ligado, Foto e timer desligado.
+- [x] Acrescentar efeitos_iniciais à configuração geral e aos ajustes por loja, com validação e controles no painel.
+- [x] Preservar escolhas na visita e restaurar os efeitos configurados a cada descanso do quiosque; testar os fluxos.

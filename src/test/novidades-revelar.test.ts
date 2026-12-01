@@ -30,7 +30,7 @@ describe("cadastro opcional", () => {
   it("grava somente cadastro e escolhas, sem imagem ou vídeo", () => {
     const payload = prepararCadastro(entrada, { ...PRESET_INICIAL, aplique: "instax" }, "SP-01");
     expect(payload).toEqual({ nome: "Lula Moreira", telefone: "11999991234", email: "lula@example.com", aceite_termos: true,
-      versao_termo: VERSAO_TERMO, loja: "SP-01", moldura: "polaroid", aplique: "instax", palavra: "ÚNICA" });
+      versao_termo: VERSAO_TERMO, loja: "SP-01", moldura: "filme", aplique: "instax", palavra: null });
   });
   it("usa o dia de São Paulo mesmo perto da meia-noite UTC", () => {
     expect(diaSaoPaulo(new Date("2026-12-02T02:59:59Z"))).toBe("2026-12-01");
