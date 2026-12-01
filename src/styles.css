@@ -338,7 +338,10 @@
 .camera-timer-badge { position: absolute; right: 43px; font-size: 11px; font-weight: 600; line-height: 1; color: var(--campanha-rosa); }
 .camera-timer-toast { position: absolute; top: 41px; right: 0; white-space: nowrap; padding: 0 4px; font-size: 10px; line-height: 12px; color: var(--camera-muted); pointer-events: none; }
 .camera-mode-switch { display: inline-flex; gap: 12px; }
-.camera-mode-pill { min-height: 48px; padding: 0; border-radius: 0; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--camera-inactive); transition: color 200ms ease; }
+.camera-mode-pill { min-height: 48px; padding: 0; gap: 6px; border-radius: 0; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--camera-inactive); transition: color 200ms ease; }
+.camera-mode-pill svg { width: 18px; height: 18px; }
+.camera-mode-pill.animate-mode-icon svg { animation: camera-mode-icon 200ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes camera-mode-icon { from { transform: scale(0.85); } to { transform: scale(1); } }
 .camera-mode-pill.is-active { color: var(--papel); }
 .camera-transient-top { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); pointer-events: none; }
 .camera-countdown-track { stroke: var(--camera-countdown-track); }
@@ -373,6 +376,7 @@
 .resultado-seletor-pill.is-active { background: var(--papel); color: var(--ameixa-escura); }
 .resultado-seletor-pill:disabled { opacity: 0.7; }
 @media (prefers-reduced-motion: reduce) {
+  .camera-mode-pill.animate-mode-icon svg { animation: none; }
   .camera-screen *, .camera-screen *::after { transition: none !important; scroll-behavior: auto !important; }
   .resultado-peca.is-revelando, .resultado-peca.is-revelando .resultado-midia, .resultado-veu, .camera-boomerang-dot { animation: none !important; }
   .resultado-veu { display: none !important; }

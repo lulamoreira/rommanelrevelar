@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BotaoRetorno } from "./BotaoRetorno";
@@ -39,6 +40,11 @@ export function ControlesTopoCamera({
   onAlternarTimer,
   onInicio,
 }: ControlesTopoCameraProps) {
+  const [modoAnimado, setModoAnimado] = useState<ModoCamera | null>(null);
+  const selecionarModo = (novo: ModoCamera) => {
+    if (novo !== modo) setModoAnimado(novo);
+    onMudarModo(novo);
+  };
   return (
       <header className="camera-top-bar" aria-label="Controles superiores da câmera">
         <div className="camera-top-side">
@@ -60,23 +66,33 @@ export function ControlesTopoCamera({
           ) : (
             cabineAtiva &&
             (
-              <div role="tablist" aria-label="Modo de captura" className="camera-mode-switch">
+              <div role="radiogroup" aria-label="Modo de captura" className="camera-mode-switch">
                 <Button variant="camera" disabled={gravando || sequenciaAtiva}
                   type="button"
-                  role="tab"
-                  aria-selected={modo === "foto"}
-                  className={cn("camera-mode-pill", modo === "foto" && "is-active")}
-                  onClick={() => onMudarModo("foto")}
+                  role="radio"
+                  aria-checked={modo === "foto"}
+                  className={cn("camera-mode-pill", modo === "foto" && "is-active", modo === "foto" && modoAnimado === "foto" && "animate-mode-icon")}
+                  onClick={() => selecionarModo("foto")}
                 >
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="5" y="3" width="14" height="18" rx="2" />
+                    <rect x="7.5" y="5.5" width="9" height="9" rx="1" />
+                  </svg>
                   FOTO
                 </Button>
                 <Button variant="camera" disabled={gravando || sequenciaAtiva}
                   type="button"
-                  role="tab"
-                  aria-selected={modo === "cabine"}
-                  className={cn("camera-mode-pill", modo === "cabine" && "is-active")}
-                  onClick={() => onMudarModo("cabine")}
+                  role="radio"
+                  aria-checked={modo === "cabine"}
+                  className={cn("camera-mode-pill", modo === "cabine" && "is-active", modo === "cabine" && modoAnimado === "cabine" && "animate-mode-icon")}
+                  onClick={() => selecionarModo("cabine")}
                 >
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="6" y="2" width="12" height="20" rx="2" />
+                    <rect x="8.5" y="4.5" width="7" height="4" rx="0.75" />
+                    <rect x="8.5" y="10" width="7" height="4" rx="0.75" />
+                    <rect x="8.5" y="15.5" width="7" height="4" rx="0.75" />
+                  </svg>
                   CABINE
                 </Button>
               </div>
