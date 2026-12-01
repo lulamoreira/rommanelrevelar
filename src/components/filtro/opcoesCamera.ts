@@ -1,8 +1,8 @@
 import { APLIQUES, LUZES, MOLDURAS, PALAVRAS_ESTILO, type EstadoEfeitos } from "@/config/filtro";
-export type CategoriaEfeito = "moldura" | "aplique" | "luz" | "flash" | "grao" | "palavra";
+export type CategoriaEfeito = "moldura" | "aplique" | "luz" | "flash" | "palavra";
 export const CATEGORIAS: readonly { id: CategoriaEfeito; nome: string }[] = [
   { id: "moldura", nome: "Moldura" }, { id: "aplique", nome: "Aplique" }, { id: "luz", nome: "Luz" },
-  { id: "flash", nome: "Flash" }, { id: "grao", nome: "Grão" }, { id: "palavra", nome: "Palavra" },
+  { id: "flash", nome: "Flash" }, { id: "palavra", nome: "Palavra" },
 ];
 export interface OpcaoCamera {
   id: string;
@@ -25,11 +25,6 @@ export function obterOpcoes(
     case "flash": return [
       { id: "off", nome: "Desligado", parcial: { flash: false }, icone: "sem-raio" },
       { id: "on", nome: "Flashes", parcial: { flash: true }, icone: "raio" },
-    ];
-    case "grao": return [
-      { id: "desligado", nome: "Nenhum", parcial: { grao: "desligado" } },
-      { id: "leve", nome: "Leve", parcial: { grao: "leve" } },
-      { id: "forte", nome: "Forte", parcial: { grao: "forte" } },
     ];
     case "palavra": return [
       { id: "off", nome: "Sem palavra", parcial: { palavraAtiva: false } },

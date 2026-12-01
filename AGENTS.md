@@ -50,3 +50,5 @@ use the editor.
 - The centered carousel option owns QuickTake through a shared gesture hook; native horizontal scrolling remains enabled and displacement cancels capture, so swipes cannot accidentally record.
 - Surprise sequences use cancellable visit-owned combinations and delegate to the existing photo/cabine capture functions with the first countdown already fulfilled, avoiding a second capture pipeline or duplicate timer.
 - Pose notices and countdowns share one cancellable scheduler; callers reserve the displayed word before counting, so its hint matches the captured pose and stale timers cannot trigger a photo.
+
+- Grain is a fixed neutral soft-light layer in the shared renderer, independent of effect state; legacy grain configuration is stripped so all capture paths stay consistent.

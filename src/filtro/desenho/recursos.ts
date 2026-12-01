@@ -57,10 +57,10 @@ function gerarTilesGrao(): HTMLCanvasElement[] {
     for (let i = 0; i < dados.length; i += 4) {
       seed = (seed * 16807) % 2147483647;
       const v = (seed & 0xff);
-      // Tom levemente aquecido para grão fotográfico orgânico
-      dados[i] = Math.min(255, v + 8);
+      // Ruído neutro: mesmos tiles/PRNG, sem aquecimento ou mudança de cor.
+      dados[i] = v;
       dados[i + 1] = v;
-      dados[i + 2] = Math.max(0, v - 6);
+      dados[i + 2] = v;
       dados[i + 3] = 255;
     }
     ctx.putImageData(imgData, 0, 0);

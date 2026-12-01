@@ -23,7 +23,7 @@ function preparar(onContagem: ConfigReveleSe["onContagem"] = vi.fn().mockResolve
 }
 
 describe("sequência cancelável Revele-se", () => {
-  it("sorteia cinco categorias, conta 3 segundos e entrega o token à captura", async () => {
+  it("sorteia quatro categorias sem grão, conta 3 segundos e entrega o token à captura", async () => {
     const contar = vi.fn().mockResolvedValue(true);
     const h = preparar(contar);
     let fim: Promise<void> | undefined;
@@ -34,6 +34,7 @@ describe("sequência cancelável Revele-se", () => {
     expect(h.onCapturar).toHaveBeenCalledWith({ cancelado: false });
     expect(h.efeitosRef.current.palavraAtiva).toBe(true);
     expect(h.efeitosRef.current.aplique).toBe("instax");
+    expect(h.efeitosRef.current).not.toHaveProperty("grao");
     expect(h.anteriorRef.current && mesmaCombinacao(h.anteriorRef.current, h.efeitosRef.current)).toBe(true);
   });
   it("tocar novamente durante o sorteio cancela sem desfazer os efeitos já aplicados", async () => {

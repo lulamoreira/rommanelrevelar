@@ -27,10 +27,11 @@ describe("Revele-se", () => {
     expect(sorteado.palavraAtiva).toBe(true);
     expect(sorteado.palavraEscolhida).toBe("LIVRE");
   });
-  it("grão Leve ocupa 70% dos sorteios e Forte 30%", () => {
-    const resultados = Array.from({ length: 100 }, (_, i) => sortearReveleSe(PRESET_INICIAL, opcoes, null, () => i / 100).grao);
-    expect(resultados.filter((g) => g === "leve")).toHaveLength(70);
-    expect(resultados.filter((g) => g === "forte")).toHaveLength(30);
+  it("não sorteia nem inclui grão nos efeitos", () => {
+    const aleatorio = vi.fn(() => 0.5);
+    const sorteado = sortearReveleSe(PRESET_INICIAL, opcoes, null, aleatorio);
+    expect(sorteado).not.toHaveProperty("grao");
+    expect(aleatorio).toHaveBeenCalledTimes(4);
   });
   it("nunca repete a combinação anterior mesmo com aleatório constante", () => {
     const anterior = sortearReveleSe(PRESET_INICIAL, opcoes, null, () => 0);

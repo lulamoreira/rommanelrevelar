@@ -19,7 +19,6 @@ const CAMPOS: readonly CampoInicial[] = [
   { chave: "moldura", nome: "Moldura", opcoes: MOLDURAS },
   { chave: "aplique", nome: "Aplique", opcoes: [{ id: "nenhum", nome: "Nenhum" }, ...APLIQUES] },
   { chave: "luz", nome: "Luz", opcoes: LUZES },
-  { chave: "grao", nome: "Grão", opcoes: [{ id: "desligado", nome: "Nenhum" }, { id: "leve", nome: "Leve" }, { id: "forte", nome: "Forte" }] },
   { chave: "palavra", nome: "Palavra", opcoes: [{ id: "desligada", nome: "Sem palavra" }, { id: "sortear", nome: "Sortear" }] },
   { chave: "flash", nome: "Flash", opcoes: [{ id: "false", nome: "Desligado" }, { id: "true", nome: "Flashes" }] },
 ];

@@ -1,4 +1,4 @@
-import { CORES, FRASES, type IdLuz, type NivelGrao } from "@/config/filtro";
+import { CORES, FRASES, type IdLuz } from "@/config/filtro";
 import { calcularRecorteCover, type RostoNoCanvas } from "@/filtro/puros/cover";
 import {
   calcularTamanhoBasePalavra,
@@ -161,54 +161,32 @@ export function desenharFlashPaparazzi(
   ctx.restore();
 }
 
-/**
- * Grão analógico + vinheta suave + tom rosado-quente (pele com blush).
- * Nunca usa ctx.filter nem getImageData por quadro.
- */
+/** 25% da opacidade do antigo Leve, sem vinheta, tintura ou clareamento. */
+export const OPACIDADE_GRAO_FIXO = 0.11 * 0.25;
+
+/** Reutiliza os quatro tiles pré-gerados; só textura neutra em soft-light. */
 export function desenharGrao(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
-  nivel: NivelGrao,
   tempoMs: number,
   recursos: CacheRecursos,
 ): void {
-  if (nivel === "desligado") return;
-  const forte = nivel === "forte";
+  const tiles = recursos.tilesGrao;
+  if (tiles.length === 0) return;
+  const tile = tiles[Math.floor(tempoMs / 45) % tiles.length];
+  if (!tile) return;
+  const pattern = ctx.createPattern(tile, "repeat");
+  if (!pattern) return;
 
   ctx.save();
-  // 1) Tom rosado-quente sutil (pele com blush da campanha)
   ctx.globalCompositeOperation = "soft-light";
-  ctx.fillStyle = forte ? "rgba(235, 180, 194, 0.26)" : "rgba(235, 180, 194, 0.16)";
-  ctx.fillRect(0, 0, w, h);
-
-  // 2) Vinheta analógica suave nas bordas
-  ctx.globalCompositeOperation = "multiply";
-  const vinheta = ctx.createRadialGradient(w * 0.5, h * 0.48, w * 0.28, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-  vinheta.addColorStop(0, "rgba(255, 255, 255, 1)");
-  vinheta.addColorStop(0.68, "rgba(246, 236, 242, 0.96)");
-  vinheta.addColorStop(1, forte ? "rgba(110, 74, 112, 0.58)" : "rgba(123, 85, 124, 0.34)");
-  ctx.fillStyle = vinheta;
-  ctx.fillRect(0, 0, w, h);
-
-  // 3) Granulação de filme alternando entre os 4 tiles 256x256 pré-gerados
-  const tiles = recursos.tilesGrao;
-  if (tiles.length > 0) {
-    const idxTile = Math.floor(tempoMs / 45) % tiles.length;
-    const tile = tiles[idxTile];
-    if (tile) {
-      const pattern = ctx.createPattern(tile, "repeat");
-      if (pattern) {
-        const ox = Math.floor((Math.sin(tempoMs * 0.13) * 0.5 + 0.5) * 256);
-        const oy = Math.floor((Math.cos(tempoMs * 0.17) * 0.5 + 0.5) * 256);
-        ctx.globalCompositeOperation = "overlay";
-        ctx.globalAlpha = forte ? 0.22 : 0.11;
-        ctx.translate(-ox, -oy);
-        ctx.fillStyle = pattern;
-        ctx.fillRect(ox, oy, w + 256, h + 256);
-      }
-    }
-  }
+  ctx.globalAlpha = OPACIDADE_GRAO_FIXO;
+  const ox = Math.floor((Math.sin(tempoMs * 0.13) * 0.5 + 0.5) * 256);
+  const oy = Math.floor((Math.cos(tempoMs * 0.17) * 0.5 + 0.5) * 256);
+  ctx.translate(-ox, -oy);
+  ctx.fillStyle = pattern;
+  ctx.fillRect(ox, oy, w + 256, h + 256);
   ctx.restore();
 }
 

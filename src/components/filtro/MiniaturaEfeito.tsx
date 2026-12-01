@@ -24,8 +24,8 @@ export function MiniaturaEfeito({ opcao, categoria, selecionada, quadroRef, onSe
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const origem = document.createElement("canvas");
-    origem.width = categoria === "grao" ? 720 : 180;
-    origem.height = categoria === "grao" ? 1280 : 320;
+    origem.width = 180;
+    origem.height = 320;
     const ctxOrigem = origem.getContext("2d");
     const atualizar = () => {
       if (document.hidden) return;

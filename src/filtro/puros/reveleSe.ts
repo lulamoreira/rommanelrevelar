@@ -18,7 +18,7 @@ export function opcoesReveleSeDisponiveis(apliquesCarregados: readonly string[],
 
 export function mesmaCombinacao(a: EstadoEfeitos, b: EstadoEfeitos): boolean {
   return a.moldura === b.moldura && a.aplique === b.aplique && a.luz === b.luz &&
-    a.grao === b.grao && a.palavraAtiva === b.palavraAtiva && a.palavraEscolhida === b.palavraEscolhida;
+    a.palavraAtiva === b.palavraAtiva && a.palavraEscolhida === b.palavraEscolhida;
 }
 
 /** Bounded draws and deterministic fallback prevent repeated combinations even with a constant RNG. */
@@ -31,11 +31,20 @@ export function sortearReveleSe(atual: EstadoEfeitos, opcoes: OpcoesReveleSe,
     moldura: escolher(opcoes.molduras, atual.moldura),
     aplique: escolher(opcoes.apliques.filter((a) => a !== "nenhum"), atual.aplique ?? "nenhum"),
     luz: escolher(opcoes.luzes.filter((l) => l !== "nenhuma"), atual.luz),
-    grao: aleatorio() < 0.7 ? "leve" : "forte",
     palavraAtiva: opcoes.palavras.length > 0 ? true : atual.palavraAtiva,
     palavraEscolhida: escolher(opcoes.palavras, atual.palavraEscolhida),
   };
-  if (anterior && mesmaCombinacao(nova, anterior)) nova.grao = nova.grao === "leve" ? "forte" : "leve";
+  if (anterior && mesmaCombinacao(nova, anterior)) {
+    // Muda somente uma opção disponível; não depende mais do grão para evitar repetição.
+    const palavra = opcoes.palavras.find((p) => p !== nova.palavraEscolhida);
+    const moldura = opcoes.molduras.find((m) => m !== nova.moldura);
+    const aplique = opcoes.apliques.find((a) => a !== "nenhum" && a !== nova.aplique);
+    const luz = opcoes.luzes.find((l) => l !== "nenhuma" && l !== nova.luz);
+    if (palavra !== undefined) nova.palavraEscolhida = palavra;
+    else if (moldura !== undefined) nova.moldura = moldura;
+    else if (aplique !== undefined) nova.aplique = aplique;
+    else if (luz !== undefined) nova.luz = luz;
+  }
   return nova;
 }
 

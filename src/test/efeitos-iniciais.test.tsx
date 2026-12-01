@@ -7,13 +7,23 @@ import { useEfeitosVisita } from "@/components/filtro/useEfeitosVisita";
 afterEach(cleanup);
 
 describe("efeitos iniciais", () => {
-  it("inicia Filme, Nenhum, Brilho de joia, grão/palavra/Flashes desligados", () => {
-    expect(PRESET_INICIAL).toMatchObject({ moldura: "filme", aplique: "nenhum", luz: "brilho", grao: "desligado", palavraAtiva: false, flash: false });
+  it("inicia Filme, Nenhum, Brilho de joia, palavra/Flashes desligados", () => {
+    expect(PRESET_INICIAL).toMatchObject({ moldura: "filme", aplique: "nenhum", luz: "brilho", palavraAtiva: false, flash: false });
     expect(CONFIG_PADRAO.efeitos_iniciais).toEqual(EFEITOS_INICIAIS_PADRAO);
   });
   it("campos ausentes ou inválidos usam os padrões seguros", () => {
     const config = mesclarConfiguracoes(CONFIG_PADRAO, { efeitos_iniciais: { moldura: "erro", aplique: 4, luz: null, grao: "erro", palavra: true, flash: "sim" } });
-    expect(config.efeitos_iniciais).toEqual({ moldura: "filme", aplique: "nenhum", luz: "brilho", grao: "desligado", palavra: "desligada", flash: false });
+    expect(config.efeitos_iniciais).toEqual({ moldura: "filme", aplique: "nenhum", luz: "brilho", palavra: "desligada", flash: false });
+  });
+  it("ignora grão legado geral e da loja sem alterar os demais efeitos", () => {
+    const config = mesclarConfiguracoes(CONFIG_PADRAO,
+      { efeitos_iniciais: { grao: "forte", luz: "rosa" } },
+      { efeitos_iniciais: { grao: "leve", moldura: "capa" } });
+    expect(config.efeitos_iniciais).not.toHaveProperty("grao");
+    expect(config.efeitos_iniciais).toMatchObject({ luz: "rosa", moldura: "capa" });
+    const loja = schemaLojaInput.parse({ codigo: "teste", nome: "Teste", cidade: "São Paulo", uf: "SP",
+      ajustes: { efeitos_iniciais: { grao: "forte", flash: false } } });
+    expect(loja.ajustes.efeitos_iniciais).toEqual({ flash: false });
   });
   it("loja sobrescreve somente os itens definidos e ausentes herdam a geral", () => {
     const config = mesclarConfiguracoes(CONFIG_PADRAO, { efeitos_iniciais: { moldura: "post", luz: "rosa", flash: false } }, { efeitos_iniciais: { moldura: "capa" } });

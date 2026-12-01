@@ -52,7 +52,7 @@ export function useReveleSe(props: ConfigReveleSe) {
     try {
       const opcoes = opcoesReveleSeDisponiveis(Object.keys(obterRecursosSincrono().apliques), p.palavras);
       const sorteado = sortearReveleSe(p.efeitosRef.current, opcoes, p.anteriorRef.current);
-      const etapas: CategoriaEfeito[] = ["moldura", "aplique", "luz", "grao", "palavra"];
+      const etapas: CategoriaEfeito[] = ["moldura", "aplique", "luz", "palavra"];
       for (const etapa of etapas) {
         if (token.cancelado) return;
         const lista = obterOpcoes(etapa, p.palavras).filter((o) => etapa !== "aplique" || opcoes.apliques.includes(o.parcial.aplique ?? "nenhum"));
@@ -65,7 +65,6 @@ export function useReveleSe(props: ConfigReveleSe) {
             etapa === "moldura" ? { moldura: sorteado.moldura } :
             etapa === "aplique" ? { aplique: sorteado.aplique ?? "nenhum" } :
             etapa === "luz" ? { luz: sorteado.luz } :
-            etapa === "grao" ? { grao: sorteado.grao } :
             { palavraAtiva: sorteado.palavraAtiva, palavraEscolhida: sorteado.palavraEscolhida };
           p.onAtualizar({ ...parcial, ...(parcial.moldura ? { transformacaoAplique: obterApliquePadrao(parcial.moldura) } : {}) });
           await new Promise<void>((resolve) => window.setTimeout(resolve, 83));

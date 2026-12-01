@@ -7,7 +7,6 @@
 
 export type IdMoldura = "polaroid" | "filme" | "post" | "capa" | "livre";
 export type IdLuz = "dourada" | "rosa" | "brilho" | "nenhuma";
-export type NivelGrao = "desligado" | "leve" | "forte";
 export type IdAplique = "nenhum" | "polaroid" | "instax" | "bicamera";
 export interface TransformacaoAplique { x: number; y: number; largura: number; rotacao: number }
 export const APLIQUES = [
@@ -56,7 +55,6 @@ export interface EstadoEfeitos {
   moldura: IdMoldura;
   luz: IdLuz;
   flash: boolean;
-  grao: NivelGrao;
   palavraAtiva: boolean;
   palavraEscolhida: string;
 }
@@ -163,7 +161,6 @@ export const PRESET_INICIAL: EstadoEfeitos = {
   aplique: "nenhum",
   luz: "brilho",
   flash: false,
-  grao: "desligado",
   palavraAtiva: false,
   palavraEscolhida: "ÚNICA",
 };

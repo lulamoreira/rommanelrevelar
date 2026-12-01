@@ -71,3 +71,9 @@
 - [x] Adicionar dicas por palavra e campo opcional no editor administrativo.
 - [x] Unificar aviso de 1,2 s, contagem, pulsos e cancelamento em Revele-se, timer e Cabine.
 - [x] Validar dicas, tempos, cancelamentos, captura e edição/releitura no admin.
+
+# Grão fixo suave
+- [x] Remover categoria, opções e ajuste administrativo de grão; ignorar valores legados.
+- [x] Aplicar textura neutra fixa a 25% do antigo Leve no pipeline compartilhado.
+- [x] Remover sorteio de grão e preservar combinações distintas; conferir métricas.
+- [x] Validar 170 testes, foto/Revele-se em 393 e 360 px e comparação visual: diferença média <1 nível RGB, sem mudança perceptível de cor.

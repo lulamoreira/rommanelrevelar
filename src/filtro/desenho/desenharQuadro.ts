@@ -42,7 +42,7 @@ export interface DadosQuadro {
  * 1. Vídeo da câmera em "cover" 9:16 ESPELHADO apenas nesta camada (ctx.scale(-1, 1))
  * 2. Luz (Dourada / Rosa / Brilho de joia / Nenhuma)
  * 3. Flashes paparazzi
- * 4. Grão analógico + vinheta + tom rosado-quente
+ * 4. Textura neutra fixa e bem suave
  * 5. Moldura (Polaroid / Filme / Post / Capa / Livre ou PNG 1080x1920 substituto) em orientação normal
  * 6. Palavra de estilo por último, sempre dentro da área segura e sem corte pela moldura
  */
@@ -71,8 +71,8 @@ export function desenharQuadro(
     desenharFlashPaparazzi(ctx, largura, altura, estado.flashAtivo, tempoMs);
   }
 
-  // 4. Grão analógico + vinheta + tom rosado
-  desenharGrao(ctx, largura, altura, estado.efeitos.grao, tempoMs, recursos);
+  // 4. Textura neutra fixa e bem suave
+  desenharGrao(ctx, largura, altura, tempoMs, recursos);
 
   if (estado.somenteCamadasBase) {
     return;
