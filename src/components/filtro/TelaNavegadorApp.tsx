@@ -1,4 +1,5 @@
 import { ExternalLink, MoreHorizontal } from "lucide-react";
+import { BotaoRetorno } from "./BotaoRetorno";
 import {
   BlocoColecaoRevelar,
   LogoRommanelRodape,
@@ -7,12 +8,14 @@ import {
 
 export interface TelaNavegadorAppProps {
   onContinuarMesmoAssim: () => void;
+  onInicio: () => void;
 }
 
-export function TelaNavegadorApp({ onContinuarMesmoAssim }: TelaNavegadorAppProps) {
+export function TelaNavegadorApp({ onContinuarMesmoAssim, onInicio }: TelaNavegadorAppProps) {
   return (
     <main className="bg-campanha safe-pt safe-pb relative flex min-h-dvh w-full flex-col items-center justify-between overflow-hidden px-10 text-center text-papel">
       <TiraFilmeDecorativa />
+      <header className="screen-return-bar"><BotaoRetorno onClick={onInicio} /></header>
 
       <div className="relative z-10 mt-6">
         <BlocoColecaoRevelar />

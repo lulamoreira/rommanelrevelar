@@ -6,6 +6,7 @@ import { baixarMidia, compartilharMidia } from "@/filtro/compartilhar";
 import { registrarEvento } from "@/filtro/metricas";
 import { CONFIG_PADRAO, type RecursosConfig } from "@/lib/config-dinamica";
 import { cn } from "@/lib/utils";
+import { BotaoRetorno } from "./BotaoRetorno";
 const CadastroOpcional = lazy(() => import("./CadastroOpcional"));
 const CarrosselProdutos = lazy(() => import("./CarrosselProdutos"));
 const ModalQuiosqueQr = lazy(() => import("./ModalQuiosqueQr"));
@@ -24,6 +25,8 @@ export interface TelaResultadoProps {
   onConcluirQuiosque?: () => void;
   efeitos: EstadoEfeitos;
   mostrarCadastro?: boolean;
+  cadastroAberto?: boolean;
+  onCadastroChange?: (aberto: boolean) => void;
 }
 
 export function TelaResultado({
@@ -40,6 +43,8 @@ export function TelaResultado({
   mostrarCadastro = true,
   onTirarOutra,
   onConcluirQuiosque,
+  cadastroAberto = false,
+  onCadastroChange,
 }: TelaResultadoProps) {
   const [compartilhando, setCompartilhando] = useState(false);
   const [selecao, setSelecao] = useState<"foto" | "boomerang">("foto");
@@ -97,6 +102,7 @@ export function TelaResultado({
 
   return (
     <main className="bg-campanha safe-pt safe-pb flex min-h-dvh w-full flex-col items-center justify-between overflow-hidden px-5 text-center text-papel">
+      <header className="screen-return-bar"><BotaoRetorno destino="Câmera" onClick={onTirarOutra} /></header>
       {/* Peça final inclinada (-2°) com sombra suave, como uma foto apoiada na mesa */}
       <div className="my-auto flex w-full max-w-[330px] flex-col items-center gap-3 py-4">
         <div
@@ -220,6 +226,8 @@ export function TelaResultado({
               efeitos={efeitos}
               brinde={recursos.brinde}
               loja={loja}
+              abertoControlado={cadastroAberto}
+              onAbertoChange={onCadastroChange}
             />
           </Suspense>
         )}

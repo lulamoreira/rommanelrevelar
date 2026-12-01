@@ -29,3 +29,8 @@
 - [x] Integrar busca de config (timeout 2s, fallback seguro) e disparo de eventos no app da cliente.
 - [x] Construir abas Configurações, Lojas (com QR Code PNG/SVG), Resultados (gráfico e rankings) e Diagnóstico no /admin.
 - [x] Validar testes unitários, banco, fluxo da cliente e todas as abas do /admin.
+
+# Topo e retorno da câmera
+- [x] Separar barra superior da prévia, adicionar Início/Câmera e rótulo Sortear.
+- [x] Integrar telas e cadastro ao histórico, cancelar capturas ao sair e reter câmera por 60 s na Abertura.
+- [x] Testar navegação, cancelamento, temporização e ausência de botões sobre a prévia em celular e desktop.

@@ -24,14 +24,17 @@ import { lerModoQuiosqueDaUrl } from "@/filtro/puros/recursosLoja";
 import { carregarConfiguracaoAtiva } from "@/filtro/configCliente";
 import { definirMetricasAtivas, iniciarColetorMetricas, registrarEvento } from "@/filtro/metricas";
 import { CONFIG_PADRAO, type ConfiguracaoSistema } from "@/lib/config-dinamica";
+import { useNavegacaoFiltro } from "./useNavegacaoFiltro";
+import type { TelaFiltro } from "@/filtro/puros/navegacao";
+import { useRetencaoCamera } from "./useRetencaoCamera";
 
-type TelaAtiva = "descanso" | "abertura" | "navegador_app" | "camera" | "resultado" | "erro";
+type TelaAtiva = TelaFiltro;
 
 export default function AppFiltroRevelar() {
   const [quiosquePorUrl] = useState<boolean>(() =>
     typeof window !== "undefined" ? lerModoQuiosqueDaUrl(window.location.search) : false,
   );
-  const [tela, setTela] = useState<TelaAtiva>(() => {
+  const [telaInicial] = useState<TelaAtiva>(() => {
     if (typeof window !== "undefined" && lerModoQuiosqueDaUrl(window.location.search)) {
       return "descanso";
     }
@@ -39,6 +42,7 @@ export default function AppFiltroRevelar() {
       ? "navegador_app"
       : "abertura";
   });
+  const { tela, navegar, voltar, inicio } = useNavegacaoFiltro(telaInicial);
   const [erroCamera, setErroCamera] = useState<ErroCameraTipo>("permissao_negada");
   const [abrindoCamera, setAbrindoCamera] = useState(false);
   const [efeitos, setEfeitos] = useState<EstadoEfeitos>(PRESET_INICIAL);
@@ -74,14 +78,14 @@ export default function AppFiltroRevelar() {
       setConfig(carregada);
       definirMetricasAtivas(carregada.recursos.metricas.ativo);
       if (carregada.recursos.quiosque.ativo && telaRef.current === "abertura") {
-        setTela("descanso");
+        navegar("descanso", true);
       }
     });
     return () => {
       ativo = false;
       pararMetricas();
     };
-  }, []);
+  }, [navegar]);
 
   // Reseta completamente o quiosque e limpa a memória do tablet
   const resetarParaDescanso = useCallback(() => {
@@ -97,8 +101,8 @@ export default function AppFiltroRevelar() {
     } catch {
       // ignora em ambiente sem storage
     }
-    setTela("descanso");
-  }, []);
+    navegar("descanso", true);
+  }, [navegar]);
 
   // Inatividade global no modo quiosque: após descanso_segundos sem toque, volta ao descanso
   useEffect(() => {
@@ -122,6 +126,7 @@ export default function AppFiltroRevelar() {
   const abrirOuReaproveitarCamera = useCallback(async () => {
     const gerenciador = gerenciadorRef.current;
     if (!gerenciador) return;
+    const telaOrigem = telaRef.current;
 
     setAbrindoCamera(true);
     try {
@@ -135,8 +140,10 @@ export default function AppFiltroRevelar() {
       if (videoRef.current) {
         await gerenciador.anexarAoVideo(videoRef.current, stream);
       }
+      // A pending camera request must not bring a user back after navigation.
+      if (telaRef.current !== telaOrigem) return;
       registrarEvento({ tipo: "camera_ok" });
-      setTela("camera");
+      navegar("camera", telaOrigem === "camera" || telaOrigem === "erro");
     } catch (erro) {
       if (erro instanceof ErroCamera) {
         setErroCamera(erro.tipo);
@@ -144,11 +151,11 @@ export default function AppFiltroRevelar() {
       } else {
         setErroCamera("indisponivel");
       }
-      setTela("erro");
+      if (telaRef.current === telaOrigem) navegar("erro", telaOrigem === "camera" || telaOrigem === "erro");
     } finally {
       setAbrindoCamera(false);
     }
-  }, []);
+  }, [navegar]);
 
   // Ciclo de vida da câmera: pagehide, 30 s em segundo plano e reconexão ao voltar
   useEffect(() => {
@@ -193,6 +200,20 @@ export default function AppFiltroRevelar() {
     }, PARAMETROS_MIDIA.cameraTimeoutResultadoMs);
     return () => window.clearTimeout(timer);
   }, [tela]);
+
+  const desligarCamera = useCallback(() => gerenciadorRef.current?.desligar(), []);
+  useRetencaoCamera(tela, desligarCamera);
+
+  useEffect(() => {
+    if (tela === "camera") {
+      if (!gerenciadorRef.current?.estaAtiva()) void abrirOuReaproveitarCamera();
+    } else if (tela !== "resultado" && tela !== "cadastro") {
+      boomerangIdRef.current += 1;
+      setMidia(null);
+      setBoomerangMidia(null);
+      setBoomerangStatus("inativo");
+    }
+  }, [tela, abrirOuReaproveitarCamera]);
 
   // Revoga ObjectURL anterior quando muda ou desmonta
   useEffect(() => {
@@ -255,25 +276,12 @@ export default function AppFiltroRevelar() {
     } else {
       setBoomerangStatus("inativo");
     }
-    setTela("resultado");
-  }, [efeitos]);
+    navegar("resultado");
+  }, [efeitos, navegar]);
 
   const handleTirarOutra = useCallback(() => {
-    boomerangIdRef.current += 1;
-    setMidia(null);
-    setBoomerangMidia(null);
-    setBoomerangStatus("inativo");
-    // Reaproveita a mesma stream se ainda ativa (evita novo popup de permissão no iOS)
-    if (gerenciadorRef.current?.estaAtiva()) {
-      setTela("camera");
-      const stream = gerenciadorRef.current.obterStreamAtual();
-      if (stream && videoRef.current) {
-        void gerenciadorRef.current.anexarAoVideo(videoRef.current, stream);
-      }
-    } else {
-      void abrirOuReaproveitarCamera();
-    }
-  }, [abrirOuReaproveitarCamera]);
+    voltar();
+  }, [voltar]);
 
   return (
     <>
@@ -288,11 +296,11 @@ export default function AppFiltroRevelar() {
       />
 
       {tela === "navegador_app" && (
-        <TelaNavegadorApp onContinuarMesmoAssim={() => setTela("abertura")} />
+        <TelaNavegadorApp onInicio={inicio} onContinuarMesmoAssim={() => navegar("abertura", true)} />
       )}
 
       {tela === "descanso" && (
-        <TelaDescansoQuiosque onComecar={() => setTela("abertura")} />
+        <TelaDescansoQuiosque onComecar={() => navegar("abertura", true)} />
       )}
 
       {tela === "abertura" && (
@@ -313,10 +321,11 @@ export default function AppFiltroRevelar() {
           onAtualizarEfeitos={handleAtualizarEfeitos}
           onCapturar={handleCapturar}
           roletaRef={roletaRef}
+          onInicio={inicio}
         />
       )}
 
-      {tela === "resultado" && midia && (
+      {(tela === "resultado" || tela === "cadastro") && midia && (
         <TelaResultado
           midia={midia}
           modoCaptura={modoMidia}
@@ -337,6 +346,11 @@ export default function AppFiltroRevelar() {
           mostrarCadastro={config.recursos.cadastro.ativo}
           onTirarOutra={handleTirarOutra}
           onConcluirQuiosque={resetarParaDescanso}
+          cadastroAberto={tela === "cadastro"}
+          onCadastroChange={(aberto) => {
+            if (aberto) navegar("cadastro");
+            else if (telaRef.current === "cadastro") voltar();
+          }}
         />
       )}
 
@@ -344,6 +358,7 @@ export default function AppFiltroRevelar() {
         <TelaErroCamera
           tipo={erroCamera}
           onTentarDeNovo={() => void abrirOuReaproveitarCamera()}
+          onInicio={inicio}
         />
       )}
     </>

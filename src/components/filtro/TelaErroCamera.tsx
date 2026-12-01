@@ -1,5 +1,6 @@
 import { CameraOff, RefreshCw } from "lucide-react";
 import type { ErroCameraTipo } from "@/filtro/camera/gerenciadorCamera";
+import { BotaoRetorno } from "./BotaoRetorno";
 import {
   BlocoColecaoRevelar,
   LogoRommanelRodape,
@@ -9,14 +10,16 @@ import {
 export interface TelaErroCameraProps {
   tipo: ErroCameraTipo;
   onTentarDeNovo: () => void;
+  onInicio: () => void;
 }
 
-export function TelaErroCamera({ tipo, onTentarDeNovo }: TelaErroCameraProps) {
+export function TelaErroCamera({ tipo, onTentarDeNovo, onInicio }: TelaErroCameraProps) {
   const permissaoNegada = tipo === "permissao_negada";
 
   return (
     <main className="bg-campanha safe-pt safe-pb relative flex min-h-dvh w-full flex-col items-center justify-between overflow-hidden px-10 text-center text-papel">
       <TiraFilmeDecorativa />
+      <header className="screen-return-bar"><BotaoRetorno onClick={onInicio} /></header>
 
       <div className="relative z-10 mt-6">
         <BlocoColecaoRevelar />

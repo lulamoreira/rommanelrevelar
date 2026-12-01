@@ -1,4 +1,6 @@
-import { ChevronLeft, Timer } from "lucide-react";
+import { Timer } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { BotaoRetorno } from "./BotaoRetorno";
 import { cn } from "@/lib/utils";
 import type { ValorTimer } from "@/filtro/puros/experiencia";
 
@@ -17,13 +19,11 @@ export interface ControlesTopoCameraProps {
   timerValor: ValorTimer;
   rotuloTimer: string | null;
   gravando: boolean;
-  capturandoBoomerang: boolean;
   sequenciaAtiva: boolean;
   miniaturasCabine: readonly string[];
-  contagem: ContagemOverlay | null;
   onMudarModo: (modo: ModoCamera) => void;
   onAlternarTimer: () => void;
-  onCancelarSequencia: () => void;
+  onInicio: () => void;
 }
 
 export function ControlesTopoCamera({
@@ -33,41 +33,20 @@ export function ControlesTopoCamera({
   timerValor,
   rotuloTimer,
   gravando,
-  capturandoBoomerang,
   sequenciaAtiva,
   miniaturasCabine,
-  contagem,
   onMudarModo,
   onAlternarTimer,
-  onCancelarSequencia,
+  onInicio,
 }: ControlesTopoCameraProps) {
-  const raio = 54;
-  const circ = Math.PI * 2 * raio;
-
   return (
-    <>
-      {/* Barra superior em vidro sobre a prévia */}
-      <div className="camera-top-bar">
+      <header className="camera-top-bar" aria-label="Controles superiores da câmera">
         <div className="camera-top-side">
-          {sequenciaAtiva && (
-            <button
-              type="button"
-              aria-label="Cancelar e voltar"
-              onClick={onCancelarSequencia}
-              className="camera-glass-circle"
-            >
-              <ChevronLeft size={22} strokeWidth={1.5} aria-hidden="true" />
-            </button>
-          )}
+          <BotaoRetorno onClick={onInicio} />
         </div>
 
         <div className="camera-top-center">
-          {capturandoBoomerang ? (
-            <span role="status" className="camera-boomerang-pill">
-              <span className="camera-boomerang-dot" aria-hidden="true" />
-              BOOMERANG
-            </span>
-          ) : miniaturasCabine.length > 0 ? (
+          {miniaturasCabine.length > 0 ? (
             <div className="camera-cabine-thumbs" aria-label="Poses capturadas">
               {miniaturasCabine.map((src, i) => (
                 <img
@@ -80,36 +59,35 @@ export function ControlesTopoCamera({
             </div>
           ) : (
             cabineAtiva &&
-            !gravando &&
-            !sequenciaAtiva && (
+            (
               <div role="tablist" aria-label="Modo de captura" className="camera-mode-switch">
-                <button
+                <Button variant="camera" disabled={gravando || sequenciaAtiva}
                   type="button"
                   role="tab"
                   aria-selected={modo === "foto"}
                   className={cn("camera-mode-pill", modo === "foto" && "is-active")}
                   onClick={() => onMudarModo("foto")}
                 >
-                  Foto
-                </button>
-                <button
+                  FOTO
+                </Button>
+                <Button variant="camera" disabled={gravando || sequenciaAtiva}
                   type="button"
                   role="tab"
                   aria-selected={modo === "cabine"}
                   className={cn("camera-mode-pill", modo === "cabine" && "is-active")}
                   onClick={() => onMudarModo("cabine")}
                 >
-                  Cabine
-                </button>
+                  CABINE
+                </Button>
               </div>
             )
           )}
         </div>
 
         <div className="camera-top-side justify-end">
-          {timerAtivo && !gravando && !sequenciaAtiva && !capturandoBoomerang && (
+          {timerAtivo && (
             <div className="relative">
-              <button
+              <Button variant="camera" disabled={gravando || sequenciaAtiva}
                 type="button"
                 aria-label={
                   timerValor === 0
@@ -121,7 +99,7 @@ export function ControlesTopoCamera({
               >
                 <Timer size={20} strokeWidth={1.5} aria-hidden="true" />
                 {timerValor > 0 && <span className="camera-timer-badge">{timerValor}s</span>}
-              </button>
+              </Button>
               {rotuloTimer && (
                 <span role="status" className="camera-timer-toast">
                   {rotuloTimer}
@@ -130,31 +108,6 @@ export function ControlesTopoCamera({
             </div>
           )}
         </div>
-      </div>
-
-      {/* Contagem regressiva grande em Anton branco com anel de progresso */}
-      {contagem && (
-        <div className="camera-countdown-overlay" role="status" aria-live="assertive">
-          <div className="camera-countdown-ring-wrap">
-            <svg viewBox="0 0 120 120" className="camera-countdown-svg" aria-hidden="true">
-              <circle cx="60" cy="60" r={raio} fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="5" />
-              <circle
-                cx="60"
-                cy="60"
-                r={raio}
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="5"
-                strokeLinecap="round"
-                strokeDasharray={circ}
-                strokeDashoffset={circ * (1 - Math.max(0, Math.min(1, contagem.progresso)))}
-              />
-            </svg>
-            <span className="camera-countdown-number">{contagem.numero}</span>
-          </div>
-          {contagem.subtitulo && <p className="camera-countdown-sub">{contagem.subtitulo}</p>}
-        </div>
-      )}
-    </>
+      </header>
   );
 }

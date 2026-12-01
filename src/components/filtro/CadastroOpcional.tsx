@@ -25,6 +25,8 @@ export interface CadastroOpcionalProps {
   efeitos: EstadoEfeitos;
   brinde?: BrindeConfig;
   loja?: string | null;
+  abertoControlado?: boolean;
+  onAbertoChange?: ((aberto: boolean) => void) | undefined;
 }
 
 function formatarValidade(iso: string | undefined): string | null {
@@ -37,8 +39,16 @@ export default function CadastroOpcional({
   efeitos,
   brinde = BRINDE_PADRAO,
   loja: lojaProp = null,
+  abertoControlado,
+  onAbertoChange,
 }: CadastroOpcionalProps) {
-  const [aberto, setAberto] = useState(false);
+  const [abertoLocal, setAbertoLocal] = useState(false);
+  const aberto = abertoControlado ?? abertoLocal;
+  const setAberto = (valor: boolean) => {
+    if (valor === aberto) return;
+    if (onAbertoChange) onAbertoChange(valor);
+    else setAbertoLocal(valor);
+  };
   const [oculto, setOculto] = useState(false);
   const [sucesso, setSucesso] = useState(false);
   const [brindeRecebido, setBrindeRecebido] = useState<RespostaBrinde | null>(null);
@@ -119,7 +129,7 @@ export default function CadastroOpcional({
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => void copiarCodigo(brindeRecebido.codigo!)}
+                  onClick={() => { if (brindeRecebido.codigo) void copiarCodigo(brindeRecebido.codigo); }}
                 >
                   {copiado ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                   {copiado ? "Copiado" : "Copiar"}

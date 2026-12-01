@@ -42,6 +42,7 @@ import {
 import { BarraEfeitos } from "./BarraEfeitos";
 import { ControlesDisparo } from "./ControlesDisparo";
 import { ControlesTopoCamera, type ContagemOverlay, type ModoCamera } from "./ControlesTopoCamera";
+import { OverlaysCamera } from "./OverlaysCamera";
 import type { QuadroMiniaturas } from "./MiniaturaEfeito";
 import { useGestosAplique } from "./useGestosAplique";
 import type { RecursosConfig } from "@/lib/config-dinamica";
@@ -61,6 +62,7 @@ export interface TelaCameraProps {
   onAtualizarEfeitos: (parcial: Partial<EstadoEfeitos>) => void;
   onCapturar: (resultado: ResultadoCapturaCamera) => void;
   roletaRef: React.RefObject<EstadoRoleta | null>;
+  onInicio: () => void;
 }
 
 export function TelaCamera({
@@ -71,6 +73,7 @@ export function TelaCamera({
   onAtualizarEfeitos,
   onCapturar,
   roletaRef,
+  onInicio,
 }: TelaCameraProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const efeitosRef = useRef(efeitos);
@@ -95,6 +98,7 @@ export function TelaCamera({
   const gravacaoRef = useRef<GravacaoEmAndamento | null>(null);
   const quadroMiniaturasRef = useRef<QuadroMiniaturas | null>(null);
   const finalizandoRef = useRef(false);
+  const saiuRef = useRef(false);
 
   const [suporteVideo] = useState(() => detectarSuporteVideoMp4());
   const [gravando, setGravando] = useState(false);
@@ -122,7 +126,9 @@ export function TelaCamera({
   }, [recursos.timer.ativo, recursos.timer.padrao_segundos]);
 
   useEffect(() => {
+    saiuRef.current = false;
     return () => {
+      saiuRef.current = true;
       cancelamentoSeqRef.current.cancelado = true;
       if (rotuloTimerRef.current !== null) window.clearTimeout(rotuloTimerRef.current);
     };
@@ -158,10 +164,12 @@ export function TelaCamera({
     setCapturandoFoto(true);
     try {
       const midia = await atual.parar();
-      if (midia) {
+      if (midia && !saiuRef.current) {
         const palavra = quadroMiniaturasRef.current?.dados.palavraAtual;
         if (palavra) onAtualizarEfeitos({ palavraEscolhida: palavra });
         onCapturar({ midia, modo: "video" });
+      } else if (midia) {
+        URL.revokeObjectURL(midia.url);
       }
     } catch {
       setErroCaptura("Não foi possível salvar o vídeo. Tente novamente.");
@@ -374,14 +382,13 @@ export function TelaCamera({
     rotuloTimerRef.current = window.setTimeout(() => setRotuloTimer(null), 1400);
   }, [timerValor]);
 
-  const handleCancelarSequencia = useCallback(() => {
+  const handleInicio = useCallback(() => {
+    saiuRef.current = true;
     cancelamentoSeqRef.current.cancelado = true;
-    setContagem(null);
-    setMiniaturasCabine([]);
-    setSequenciaAtiva(false);
-    setCapturandoFoto(false);
-    setCapturandoBoomerang(false);
-  }, []);
+    gravacaoRef.current?.cancelar();
+    gravacaoRef.current = null;
+    onInicio();
+  }, [onInicio]);
 
   const dispararFlashTela = useCallback(() => {
     setFlashObturador(true);
@@ -439,6 +446,8 @@ export function TelaCamera({
           modo: "cabine",
           palavraPrimeiraPose: poses[0]?.palavra ?? null,
         });
+      } else {
+        URL.revokeObjectURL(midiaCabine.url);
       }
     } catch {
       if (!token.cancelado) {
@@ -511,6 +520,10 @@ export function TelaCamera({
         agora,
         rostoValido,
       );
+      if (token.cancelado || saiuRef.current) {
+        URL.revokeObjectURL(midia.url);
+        return;
+      }
       onAtualizarEfeitos({ palavraEscolhida: quadroRoleta.palavraAtual });
 
       // Boomerang opcional (só no modo Foto e se aparelho grava MP4)
@@ -518,6 +531,11 @@ export function TelaCamera({
       if (recursos.boomerang.ativo && suporteVideo.suportado && suporteVideo.mime && videoRef.current) {
         setCapturandoBoomerang(true);
         const quadros = await capturarQuadrosBoomerang(videoRef.current);
+        if (token.cancelado || saiuRef.current) {
+          for (const quadro of quadros) quadro.close();
+          URL.revokeObjectURL(midia.url);
+          return;
+        }
         setCapturandoBoomerang(false);
         if (quadros.length >= 4) {
           boomerangPromessa = montarVideoBoomerang(
@@ -578,6 +596,19 @@ export function TelaCamera({
 
   return (
     <main className="camera-screen relative flex h-dvh w-full flex-col items-center overflow-hidden">
+      <ControlesTopoCamera
+        modo={modo}
+        cabineAtiva={recursos.cabine.ativo}
+        timerAtivo={recursos.timer.ativo}
+        timerValor={timerValor}
+        rotuloTimer={rotuloTimer}
+        gravando={gravando || capturandoBoomerang}
+        sequenciaAtiva={sequenciaAtiva}
+        miniaturasCabine={miniaturasCabine}
+        onMudarModo={setModo}
+        onAlternarTimer={handleAlternarTimer}
+        onInicio={handleInicio}
+      />
       {/* A área restante contém o 9:16 inteiro; os controles ficam fora e nunca cobrem a peça. */}
       <div className="camera-preview-area">
         <div className="camera-preview-piece" {...gestosAplique}>
@@ -588,21 +619,7 @@ export function TelaCamera({
           aria-label="Pré-visualização ao vivo do Filtro REVELAR"
           className="h-full w-full"
         />
-        <ControlesTopoCamera
-          modo={modo}
-          cabineAtiva={recursos.cabine.ativo}
-          timerAtivo={recursos.timer.ativo}
-          timerValor={timerValor}
-          rotuloTimer={rotuloTimer}
-          gravando={gravando}
-          capturandoBoomerang={capturandoBoomerang}
-          sequenciaAtiva={sequenciaAtiva}
-          miniaturasCabine={miniaturasCabine}
-          contagem={contagem}
-          onMudarModo={setModo}
-          onAlternarTimer={handleAlternarTimer}
-          onCancelarSequencia={handleCancelarSequencia}
-        />
+        <OverlaysCamera contagem={contagem} capturandoBoomerang={capturandoBoomerang} />
         {gravando && <span role="status" aria-label="Tempo de gravação" className="camera-recording-time">
           {`0:${String(Math.floor(progressoVideo * PARAMETROS_MIDIA.videoDuracaoMaxMs / 1000)).padStart(2, "0")}`}
         </span>}

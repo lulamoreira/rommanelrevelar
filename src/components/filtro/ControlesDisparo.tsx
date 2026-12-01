@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Dice5 } from "lucide-react";
+import { Dices } from "lucide-react";
 import { PARAMETROS_MIDIA } from "@/config/filtro";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -51,7 +51,8 @@ export function ControlesDisparo({ suportaVideo, gravando, progressoVideo, captu
       <div className="camera-shoot-side">
         {palavraAtiva && !gravando && <Button variant="camera" aria-label="Sortear de novo" title="Sortear"
           disabled={capturandoFoto} onClick={onSortear} className="camera-dice">
-          <Dice5 size={22} strokeWidth={1.5} aria-hidden="true" />
+          <span className="camera-dice-circle"><Dices size={22} strokeWidth={1.5} aria-hidden="true" /></span>
+          <span className="camera-dice-label">Sortear</span>
         </Button>}
       </div>
       <Button variant="camera" aria-label={gravando ? "Gravando vídeo; solte para encerrar" : "Tirar foto"}
