@@ -1,6 +1,7 @@
 import { FRASES } from "@/config/filtro";
 import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
 import { ehIOS } from "@/filtro/puros/ambiente";
+import { registrarErroApp } from "@/filtro/errosApp";
 
 export type AcaoMidia = "salvar" | "compartilhar";
 export type ResultadoCompartilhamento = "salvo_menu" | "compartilhado" | "cancelado" | "baixado" | "sobreposicao";
@@ -20,7 +21,7 @@ export function dicaSalvar(midia: MidiaCapturada): string {
     : "Escolha Galeria ou Fotos";
 }
 
-function downloadDireto(midia: MidiaCapturada): ResultadoCompartilhamento {
+function downloadDireto(midia: MidiaCapturada, acao: AcaoMidia, aoFalhar?: () => void): ResultadoCompartilhamento {
   const link = document.createElement("a");
   try {
     if (!("download" in link)) return "sobreposicao";
@@ -31,7 +32,9 @@ function downloadDireto(midia: MidiaCapturada): ResultadoCompartilhamento {
     link.click();
     // Browsers do not expose confirmation that a file was written to Downloads.
     return "baixado";
-  } catch {
+  } catch (erro) {
+    registrarErroApp(acao, erro);
+    aoFalhar?.();
     return "sobreposicao";
   } finally {
     link.remove();
@@ -39,7 +42,7 @@ function downloadDireto(midia: MidiaCapturada): ResultadoCompartilhamento {
 }
 
 export function executarAcaoMidia(
-  midia: MidiaCapturada, arquivo: File, acao: AcaoMidia, aoAbrirMenu?: () => void,
+  midia: MidiaCapturada, arquivo: File, acao: AcaoMidia, aoAbrirMenu?: () => void, aoFalhar?: () => void,
 ): Promise<ResultadoCompartilhamento> {
   try {
     if (typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [arquivo] })) {
@@ -50,11 +53,15 @@ export function executarAcaoMidia(
       aoAbrirMenu?.();
       return envio.then(() => acao === "salvar" ? "salvo_menu" : "compartilhado", (erro: unknown) => {
         if (foiCancelado(erro)) return "cancelado";
-        return downloadDireto(midia);
+        registrarErroApp(acao, erro);
+        aoFalhar?.();
+        return downloadDireto(midia, acao, aoFalhar);
       });
     }
   } catch (erro) {
     if (foiCancelado(erro)) return Promise.resolve("cancelado");
+    registrarErroApp(acao, erro);
+    aoFalhar?.();
   }
-  return Promise.resolve(downloadDireto(midia));
+  return Promise.resolve(downloadDireto(midia, acao, aoFalhar));
 }

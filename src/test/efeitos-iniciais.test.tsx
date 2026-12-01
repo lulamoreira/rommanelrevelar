@@ -7,13 +7,13 @@ import { useEfeitosVisita } from "@/components/filtro/useEfeitosVisita";
 afterEach(cleanup);
 
 describe("efeitos iniciais", () => {
-  it("inicia Filme, Nenhum, Nenhuma, grão e palavra desligados e Flashes ligado", () => {
-    expect(PRESET_INICIAL).toMatchObject({ moldura: "filme", aplique: "nenhum", luz: "nenhuma", grao: "desligado", palavraAtiva: false, flash: true });
+  it("inicia Filme, Nenhum, Brilho de joia, grão/palavra/Flashes desligados", () => {
+    expect(PRESET_INICIAL).toMatchObject({ moldura: "filme", aplique: "nenhum", luz: "brilho", grao: "desligado", palavraAtiva: false, flash: false });
     expect(CONFIG_PADRAO.efeitos_iniciais).toEqual(EFEITOS_INICIAIS_PADRAO);
   });
   it("campos ausentes ou inválidos usam os padrões seguros", () => {
     const config = mesclarConfiguracoes(CONFIG_PADRAO, { efeitos_iniciais: { moldura: "erro", aplique: 4, luz: null, grao: "erro", palavra: true, flash: "sim" } });
-    expect(config.efeitos_iniciais).toEqual({ moldura: "filme", aplique: "nenhum", luz: "nenhuma", grao: "desligado", palavra: "desligada", flash: true });
+    expect(config.efeitos_iniciais).toEqual({ moldura: "filme", aplique: "nenhum", luz: "brilho", grao: "desligado", palavra: "desligada", flash: false });
   });
   it("loja sobrescreve somente os itens definidos e ausentes herdam a geral", () => {
     const config = mesclarConfiguracoes(CONFIG_PADRAO, { efeitos_iniciais: { moldura: "post", luz: "rosa", flash: false } }, { efeitos_iniciais: { moldura: "capa" } });
@@ -52,7 +52,7 @@ describe("efeitos da visita", () => {
     const { result } = renderHook(() => useEfeitosVisita());
     act(() => { result.current.atualizar({ moldura: "post", palavraAtiva: true }); result.current.setModo("cabine"); result.current.setTimer(10); });
     act(() => result.current.resetar({ ...EFEITOS_INICIAIS_PADRAO, moldura: "capa" }));
-    expect(result.current.efeitos).toMatchObject({ moldura: "capa", palavraAtiva: false, flash: true, aplique: "nenhum" });
+    expect(result.current.efeitos).toMatchObject({ moldura: "capa", luz: "brilho", palavraAtiva: false, flash: false, aplique: "nenhum" });
     expect(result.current.modo).toBe("foto");
     expect(result.current.timer).toBe(0);
   });

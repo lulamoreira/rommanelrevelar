@@ -20,6 +20,8 @@ export function ControlesDisparo({ suportaVideo, gravando, progressoVideo, captu
   const timerRef = useRef<number | null>(null);
   const ponteiroRef = useRef<number | null>(null);
   const iniciouVideoRef = useRef(false);
+  const alvoRef = useRef<HTMLButtonElement | null>(null);
+  const encerrarRef = useRef<(cancelado: boolean) => void>(() => undefined);
   const [pressionado, setPressionado] = useState(false);
   const [dica, setDica] = useState(false);
   useEffect(() => {
@@ -32,17 +34,38 @@ export function ControlesDisparo({ suportaVideo, gravando, progressoVideo, captu
     const timer = window.setTimeout(() => setDica(false), 3000);
     return () => window.clearTimeout(timer);
   }, []);
-  useEffect(() => () => { if (timerRef.current !== null) window.clearTimeout(timerRef.current); }, []);
+  useEffect(() => {
+    const soltar = (e: PointerEvent) => { if (e.pointerId === ponteiroRef.current) encerrarRef.current(false); };
+    const cancelar = (e: PointerEvent) => { if (e.pointerId === ponteiroRef.current) encerrarRef.current(true); };
+    const ocultar = () => { if (document.hidden) encerrarRef.current(true); };
+    // Also serves as the fallback when setPointerCapture fails on an inactive pointer.
+    document.addEventListener("pointerup", soltar);
+    document.addEventListener("pointercancel", cancelar);
+    document.addEventListener("visibilitychange", ocultar);
+    window.addEventListener("blur", ocultar);
+    return () => {
+      encerrarRef.current(true);
+      document.removeEventListener("pointerup", soltar);
+      document.removeEventListener("pointercancel", cancelar);
+      document.removeEventListener("visibilitychange", ocultar);
+      window.removeEventListener("blur", ocultar);
+    };
+  }, []);
   const encerrar = (cancelado: boolean) => {
     if (ponteiroRef.current === null) return;
+    const id = ponteiroRef.current;
     ponteiroRef.current = null;
     if (timerRef.current !== null) { window.clearTimeout(timerRef.current); timerRef.current = null; }
+    // Clear the active pointer before releasing: lostpointercapture may fire synchronously.
+    try { alvoRef.current?.releasePointerCapture(id); } catch { /* Pointer already ended; document listeners remain safe. */ }
+    alvoRef.current = null;
     setPressionado(false);
     if (iniciouVideoRef.current) {
       iniciouVideoRef.current = false;
       onPararVideo();
     } else if (!cancelado) onTirarFoto();
   };
+  encerrarRef.current = encerrar;
   const raio = 34;
   const circunferencia = Math.PI * 2 * raio;
   return (
@@ -61,8 +84,9 @@ export function ControlesDisparo({ suportaVideo, gravando, progressoVideo, captu
         onPointerDown={(e) => {
           if (e.button !== 0 || ponteiroRef.current !== null || gravando) return;
           e.preventDefault();
-          e.currentTarget.setPointerCapture(e.pointerId);
           ponteiroRef.current = e.pointerId;
+          alvoRef.current = e.currentTarget;
+          try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* Continue QuickTake with document listeners. */ }
           iniciouVideoRef.current = false;
           setPressionado(true);
           if (suportaVideo) timerRef.current = window.setTimeout(() => {

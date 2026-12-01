@@ -26,16 +26,16 @@ export const obterConfiguracaoAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<ConfiguracaoAdminDTO> => {
     await exigirAdmin(context.supabase, context.userId);
-    const { data, error } = await context.supabase
-      .from("configuracoes")
-      .select("dados, atualizado_em, atualizado_por_email")
-      .eq("id", 1)
-      .maybeSingle();
-    if (error) throw new Error("Não foi possível carregar as configurações.");
+    const [{ data, error }, historico] = await Promise.all([
+      context.supabase.from("configuracoes").select("dados, atualizado_em").eq("id", 1).maybeSingle(),
+      context.supabase.from("configuracoes_historico").select("salvo_em, salvo_por_email")
+        .order("salvo_em", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    if (error || historico.error) throw new Error("Não foi possível carregar as configurações.");
     return {
       dados: mesclarConfiguracoes(CONFIG_PADRAO, data?.dados),
-      atualizado_em: data?.atualizado_em ?? null,
-      atualizado_por_email: data?.atualizado_por_email ?? null,
+      atualizado_em: historico.data?.salvo_em ?? data?.atualizado_em ?? null,
+      atualizado_por_email: historico.data?.salvo_por_email ?? null,
     };
   });
 
@@ -56,20 +56,12 @@ export const salvarConfiguracaoAdmin = createServerFn({ method: "POST" })
           id: 1,
           dados: jsonDados,
           atualizado_em: agora,
-          atualizado_por: context.userId,
-          atualizado_por_email: email,
         },
         { onConflict: "id" },
       );
     if (errUp) throw new Error("Não foi possível salvar as configurações.");
 
-    const { error: errHist } = await context.supabase.from("configuracoes_historico").insert({
-      dados: jsonDados,
-      salvo_em: agora,
-      salvo_por: context.userId,
-      salvo_por_email: email,
-    });
-    if (errHist) throw new Error("Configuração salva, mas não foi possível registrar o histórico.");
+    // Database trigger writes the private history atomically with this configuration.
 
     return {
       dados: data,

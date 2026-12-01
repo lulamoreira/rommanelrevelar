@@ -10,6 +10,8 @@ import { mascararTelefone, prepararCadastro, schemaCadastro, type CamposCadastro
 import { BRINDE_PADRAO, brindeAtivoParaLoja, type BrindeConfig } from "@/lib/config-dinamica";
 import { supabase } from "@/integrations/supabase/client";
 import { registrarEvento } from "@/filtro/metricas";
+import { registrarErroApp } from "@/filtro/errosApp";
+import { toast } from "sonner";
 
 interface RespostaBrinde {
   titulo?: string;
@@ -84,7 +86,7 @@ export default function CadastroOpcional({
           ...(payload.palavra ? { p_palavra: payload.palavra } : {}),
           p_dry_run: false,
         });
-        if (error) throw new Error("Falha no envio");
+        if (error) throw error;
         const resp = data as { ok?: boolean; brinde?: RespostaBrinde | null } | null;
         if (resp?.brinde) setBrindeRecebido(resp.brinde);
         registrarEvento({
@@ -96,7 +98,11 @@ export default function CadastroOpcional({
         });
       }
       setSucesso(true); setAberto(false); dispensar();
-    } catch { setErro("Não foi possível enviar agora. Sua foto continua disponível; tente novamente."); }
+    } catch (falha) {
+      registrarErroApp("cadastro", falha);
+      setErro("Não foi possível enviar agora. Sua foto continua disponível; tente novamente.");
+      toast.error("Não conseguimos enviar. Sua foto continua disponível.");
+    }
   });
 
   const copiarCodigo = async (codigo: string) => {
@@ -104,7 +110,7 @@ export default function CadastroOpcional({
       await navigator.clipboard.writeText(codigo);
       setCopiado(true);
       window.setTimeout(() => setCopiado(false), 2000);
-    } catch { /* fallback silencioso */ }
+    } catch (falha) { registrarErroApp("cadastro", falha); toast.error("Não conseguimos copiar. Tente novamente."); }
   };
 
   const validadeFmt = formatarValidade(brindeRecebido?.validade);

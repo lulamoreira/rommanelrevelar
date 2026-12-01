@@ -4,10 +4,10 @@ import { PRESET_INICIAL, PADROES_APLIQUE, type EstadoEfeitos } from "@/config/fi
 export const schemaEfeitosIniciais = z.object({
   moldura: z.enum(["filme", "polaroid", "post", "capa", "livre"]).catch("filme"),
   aplique: z.enum(["nenhum", "polaroid", "instax", "bicamera"]).catch("nenhum"),
-  luz: z.enum(["nenhuma", "dourada", "rosa", "brilho"]).catch("nenhuma"),
+  luz: z.enum(["nenhuma", "dourada", "rosa", "brilho"]).catch("brilho"),
   grao: z.enum(["desligado", "leve", "forte"]).catch("desligado"),
   palavra: z.enum(["desligada", "sortear"]).catch("desligada"),
-  flash: z.boolean().catch(true),
+  flash: z.boolean().catch(false),
 });
 
 export type EfeitosIniciais = z.infer<typeof schemaEfeitosIniciais>;

@@ -279,6 +279,18 @@ export function AbaDiagnostico() {
       });
     }
 
+    try {
+      const { error } = await anon.from("erros_app").insert({
+        etapa: "outro", mensagem: "Teste diagnóstico anônimo", detalhe: "Diagnóstico administrativo, sem dados pessoais",
+        plataforma: detectarPlataforma(navigator.userAgent, navigator.maxTouchPoints), navegador: "Diagnóstico",
+        modelo_tela: `${window.innerWidth} x ${window.innerHeight} x ${window.devicePixelRatio || 1}`,
+        versao_app: import.meta.env["VITE_APP_BUILD_DATE"] ?? "2026-12-01",
+      });
+      if (error) throw error;
+      resultados.push({ id: "erro-app", nome: "Inserir erro de teste (anônimo)", status: "ok", detalhe: "Registro anônimo OK, sem dados pessoais." });
+    } catch (e) {
+      resultados.push({ id: "erro-app", nome: "Inserir erro de teste (anônimo)", status: "erro", detalhe: e instanceof Error ? e.message : "Não foi possível inserir erro de teste." });
+    }
     setItens(resultados);
     setRodando(false);
   };

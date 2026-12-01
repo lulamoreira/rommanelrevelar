@@ -43,3 +43,6 @@ use the editor.
 - Sticker transforms and protected brand zones use normalized 9:16 coordinates; cached alpha-outline rasters enter the shared renderer between frame and word so every output has identical safe composition.
 - Optional registrations use direct minimal anonymous INSERT with column grants, database validation and São Paulo-day uniqueness; RLS restricts reads/deletes to verified administrator roles and keeps media entirely local.
 - Admin queries use authenticated server functions with 50-row stable pagination, exact counts and 1000-row keyset export batches; role bootstrap uses only the configured verified auth email, never user metadata.
+- Public configuration exposes only id/data/update time through column grants; atomic triggers erase legacy identity fields and write author details to private history, preventing public identity leaks even from old clients.
+- Client error reporting uses one anonymous, sanitized, visit-scoped budget shared by global listeners and handled errors; campaign boundaries recover child screens while retaining the persistent camera manager.
+- QuickTake installs document release/cancel listeners and guards pointer capture/release; recorder failures settle bounded completion promises, avoiding stranded capture locks when a mobile device loses its pointer or encoder.

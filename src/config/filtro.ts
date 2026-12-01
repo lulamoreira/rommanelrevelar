@@ -161,8 +161,8 @@ export const LUZES: readonly ConfigLuz[] = [
 export const PRESET_INICIAL: EstadoEfeitos = {
   moldura: "filme",
   aplique: "nenhum",
-  luz: "nenhuma",
-  flash: true,
+  luz: "brilho",
+  flash: false,
   grao: "desligado",
   palavraAtiva: false,
   palavraEscolhida: "ÚNICA",

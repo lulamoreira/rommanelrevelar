@@ -9,6 +9,7 @@ import { BotaoRetorno } from "@/components/filtro/BotaoRetorno";
 import { Button } from "@/components/ui/button";
 import { gerarNomeArquivo } from "@/filtro/puros/ambiente";
 import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
+import { registrarErroApp } from "@/filtro/errosApp";
 import {
   linkQuiosqueExpirado,
   validarParametrosQuiosque,
@@ -79,7 +80,8 @@ function PaginaArquivoQuiosque() {
           mimeType: ehVideo ? "video/mp4" : "image/jpeg",
           nomeArquivo: gerarNomeArquivo(new Date(), ehVideo ? "mp4" : "jpg"),
         });
-      } catch {
+      } catch (erro) {
+        registrarErroApp("quiosque", erro);
         if (ativo) setIndisponivel(true);
       } finally {
         if (ativo) setCarregando(false);

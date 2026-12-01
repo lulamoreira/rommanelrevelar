@@ -2,6 +2,7 @@ import { PARAMETROS_MIDIA } from "@/config/filtro";
 import { desenharQuadro, type DadosQuadro } from "@/filtro/desenho/desenharQuadro";
 import { carregarFontesCampanha } from "@/filtro/desenho/recursos";
 import { escolherMimeVideo, gerarNomeArquivo } from "@/filtro/puros/ambiente";
+import { registrarErroApp } from "@/filtro/errosApp";
 import {
   converterRostoParaEspelhado,
   type RostoNormalizado,
@@ -103,7 +104,7 @@ export interface GravacaoEmAndamento {
 /**
  * Inicia gravação de VÍDEO em canvas próprio 720x1280 (dimensões pares), 30 fps, sem áudio.
  */
-export function iniciarGravacaoVideo(mime: string): GravacaoEmAndamento {
+export function iniciarGravacaoVideo(mime: string, onFalha?: () => void): GravacaoEmAndamento {
   const canvas = document.createElement("canvas");
   canvas.width = PARAMETROS_MIDIA.previewLargura;
   canvas.height = PARAMETROS_MIDIA.previewAltura;
@@ -113,10 +114,14 @@ export function iniciarGravacaoVideo(mime: string): GravacaoEmAndamento {
   }
 
   const stream = canvas.captureStream(PARAMETROS_MIDIA.fpsDesenho);
-  const recorder = new MediaRecorder(stream, {
-    mimeType: mime,
-    videoBitsPerSecond: 4_000_000,
-  });
+  let recorder: MediaRecorder;
+  try {
+    recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_000_000 });
+  } catch (erro) {
+    stream.getTracks().forEach((t) => t.stop());
+    registrarErroApp("video", erro);
+    throw erro;
+  }
 
   const pedacos: BlobPart[] = [];
   recorder.ondataavailable = (ev) => {
@@ -127,51 +132,71 @@ export function iniciarGravacaoVideo(mime: string): GravacaoEmAndamento {
 
   let finalizado = false;
   let cancelado = false;
+  let falha: unknown = null;
+  let concluir: (midia: MidiaCapturada | null) => void = () => undefined;
+  let limiteParada: ReturnType<typeof setTimeout> | null = null;
   const iniciadaEmMs = performance.now();
 
   const promessaConclusao = new Promise<MidiaCapturada | null>((resolve) => {
+    concluir = (midia) => { if (limiteParada) clearTimeout(limiteParada); resolve(midia); };
     recorder.onstop = () => {
       stream.getTracks().forEach((t) => t.stop());
-      if (cancelado || pedacos.length === 0) {
-        resolve(null);
+      if (cancelado || falha || pedacos.length === 0) {
+        if (!cancelado && !falha) falha = new Error("O gravador não gerou quadros de vídeo");
+        concluir(null);
         return;
       }
+      try {
       const mimeFinal = recorder.mimeType || mime;
       const ehMp4 = mimeFinal.includes("mp4");
       const blob = new Blob(pedacos, { type: mimeFinal });
-      resolve({
+      concluir({
         tipo: "video",
         blob,
         url: URL.createObjectURL(blob),
         nomeArquivo: gerarNomeArquivo(new Date(), ehMp4 ? "mp4" : "webm"),
         mimeType: mimeFinal,
       });
+      } catch (erro) { falha = erro; registrarErroApp("video", erro); concluir(null); }
+    };
+    recorder.onerror = (evento) => {
+      falha = "error" in evento ? evento.error : new Error("Falha do MediaRecorder");
+      registrarErroApp("video", falha);
+      stream.getTracks().forEach((t) => t.stop());
+      concluir(null);
+      if (!cancelado) onFalha?.();
     };
   });
 
-  recorder.start(250);
+  try { recorder.start(250); }
+  catch (erro) { stream.getTracks().forEach((t) => t.stop()); registrarErroApp("video", erro); throw erro; }
+  const pararRecorder = () => {
+    if (finalizado) return;
+    finalizado = true;
+    try {
+      if (recorder.state !== "inactive") {
+        limiteParada = setTimeout(() => {
+          falha = new Error("Tempo excedido ao concluir o vídeo");
+          registrarErroApp("video", falha);
+          stream.getTracks().forEach((t) => t.stop()); concluir(null);
+        }, 4000);
+        recorder.stop();
+      } else concluir(null);
+    } catch (erro) { falha = erro; registrarErroApp("video", erro); stream.getTracks().forEach((t) => t.stop()); concluir(null); }
+  };
 
   return {
     canvas,
     ctx,
     iniciadaEmMs,
     parar: () => {
-      if (!finalizado) {
-        finalizado = true;
-        if (recorder.state !== "inactive") {
-          recorder.stop();
-        }
-      }
-      return promessaConclusao;
+      pararRecorder();
+      return promessaConclusao.then((midia) => { if (falha && !cancelado) throw falha; return midia; });
     },
     cancelar: () => {
       cancelado = true;
-      if (!finalizado) {
-        finalizado = true;
-        if (recorder.state !== "inactive") {
-          recorder.stop();
-        }
-      }
+      pararRecorder();
+      stream.getTracks().forEach((t) => t.stop());
     },
   };
 }

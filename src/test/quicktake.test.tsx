@@ -6,6 +6,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("PointerEvent", MouseEvent);
   HTMLElement.prototype.setPointerCapture = vi.fn();
+  HTMLElement.prototype.releasePointerCapture = vi.fn();
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 function preparar(suportaVideo = true) {
@@ -59,5 +60,34 @@ describe("disparo único QuickTake", () => {
     act(() => vi.advanceTimersByTime(1000));
     expect(foto).not.toHaveBeenCalled();
     expect(iniciar).not.toHaveBeenCalled();
+  });
+  it("captura de ponteiro falha e soltar no document ainda encerra uma vez", () => {
+    HTMLElement.prototype.setPointerCapture = vi.fn(() => { throw new DOMException("Inativo", "NotFoundError"); });
+    const { botao, iniciar, parar, foto } = preparar();
+    expect(() => fireEvent.pointerDown(botao, { button: 0 })).not.toThrow();
+    act(() => vi.advanceTimersByTime(350));
+    expect(iniciar).toHaveBeenCalledTimes(1);
+    fireEvent.pointerUp(document);
+    expect(parar).toHaveBeenCalledTimes(1);
+    expect(foto).not.toHaveBeenCalled();
+  });
+  it("releasePointerCapture pode falhar sem impedir o encerramento", () => {
+    HTMLElement.prototype.releasePointerCapture = vi.fn(() => { throw new DOMException("Inativo", "NotFoundError"); });
+    const { botao, parar } = preparar();
+    fireEvent.pointerDown(botao, { button: 0 });
+    act(() => vi.advanceTimersByTime(350));
+    expect(() => fireEvent.pointerUp(botao)).not.toThrow();
+    expect(HTMLElement.prototype.releasePointerCapture).toHaveBeenCalledTimes(1);
+    expect(parar).toHaveBeenCalledTimes(1);
+  });
+  it("aba oculta encerra sem capturar foto", () => {
+    const { botao, parar, foto } = preparar();
+    fireEvent.pointerDown(botao, { button: 0 });
+    act(() => vi.advanceTimersByTime(350));
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    fireEvent(document, new Event("visibilitychange"));
+    expect(parar).toHaveBeenCalledTimes(1);
+    expect(foto).not.toHaveBeenCalled();
+    hidden.mockRestore();
   });
 });

@@ -2,6 +2,7 @@ import { MEDIAPIPE_CONFIG } from "@/config/filtro";
 import type { RostoNormalizado } from "@/filtro/puros/cover";
 import { extrairGeometriaRosto } from "@/filtro/puros/geometriaRosto";
 import { FiltroOneEuro } from "@/filtro/puros/oneEuro";
+import { registrarErroApp } from "@/filtro/errosApp";
 
 interface FaceLandmarkerLike {
   detectForVideo(
@@ -49,7 +50,8 @@ export class DetectorRosto {
             runningMode: "VIDEO",
             numFaces: 1,
           });
-        } catch {
+        } catch (erro) {
+          registrarErroApp("modelo_rosto", erro);
           // Fallback automático para CPU quando GPU não está disponível no aparelho
           this.landmarker = await visao.FaceLandmarker.createFromOptions(fileset, {
             baseOptions: {
@@ -60,7 +62,8 @@ export class DetectorRosto {
             numFaces: 1,
           });
         }
-      } catch {
+      } catch (erro) {
+        registrarErroApp("modelo_rosto", erro);
         this.falhou = true;
       } finally {
         this.carregando = null;
@@ -89,7 +92,8 @@ export class DetectorRosto {
       // Limites e âncora vêm do MESMO frame sem atraso. A suavização ocorre no destino
       // da palavra e é revalidada contra estes limites atuais antes de cada desenho.
       return extrairGeometriaRosto(pontos, agoraMs);
-    } catch {
+    } catch (erro) {
+      registrarErroApp("modelo_rosto", erro);
       return null;
     }
   }
@@ -103,7 +107,8 @@ export class DetectorRosto {
   destruir(): void {
     try {
       this.landmarker?.close();
-    } catch {
+    } catch (erro) {
+      registrarErroApp("modelo_rosto", erro);
       // Ignora erro ao fechar
     }
     this.landmarker = null;

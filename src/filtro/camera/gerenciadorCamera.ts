@@ -5,6 +5,7 @@
  * - Detecta quando o iOS encerra a track em segundo plano e reconecta ao voltar.
  */
 
+import { registrarErroApp } from "@/filtro/errosApp";
 export type ErroCameraTipo = "permissao_negada" | "indisponivel";
 
 export class ErroCamera extends Error {
@@ -73,6 +74,7 @@ export class GerenciadorCamera {
 
         return stream;
       } catch (erro) {
+        registrarErroApp("camera", erro);
         this.stream = null;
         const nome = erro instanceof DOMException ? erro.name : "";
         if (nome === "NotAllowedError" || nome === "PermissionDeniedError" || nome === "SecurityError") {
@@ -101,12 +103,13 @@ export class GerenciadorCamera {
 
     try {
       await video.play();
-    } catch {
+    } catch (erro) {
+      registrarErroApp("camera", erro);
       // Alguns navegadores precisam aguardar loadedmetadata antes do play()
       await new Promise<void>((resolve) => {
         const onReady = () => {
           video.removeEventListener("loadedmetadata", onReady);
-          void video.play().catch(() => undefined).finally(resolve);
+          void video.play().catch((falha: unknown) => registrarErroApp("camera", falha)).finally(resolve);
         };
         video.addEventListener("loadedmetadata", onReady, { once: true });
       });
@@ -120,7 +123,8 @@ export class GerenciadorCamera {
       track.onended = null;
       try {
         track.stop();
-      } catch {
+      } catch (erro) {
+        registrarErroApp("camera", erro);
         // Ignora erro de track já encerrada
       }
     }

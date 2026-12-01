@@ -43,6 +43,27 @@
       "when": 1796159030814,
       "tag": "0005_proteger_autoria_registrar_erros_quiosque",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796159428205,
+      "tag": "0006_validar_relato_anonimo_erros",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796159623762,
+      "tag": "0007_leitura_configuracao_unica_publica",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796159673662,
+      "tag": "0008_privilegios_minimos_erros_app",
+      "breakpoints": true
     }
   ]
 }

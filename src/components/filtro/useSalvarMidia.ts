@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
 import { criarArquivoMidia, dicaSalvar, executarAcaoMidia, type AcaoMidia, type ResultadoCompartilhamento } from "@/filtro/compartilhar";
+import { toast } from "sonner";
+import { registrarErroApp } from "@/filtro/errosApp";
 
 export function useSalvarMidia(midia: MidiaCapturada | null, onResultado?: (resultado: ResultadoCompartilhamento) => void) {
   const arquivo = useMemo(() => midia ? criarArquivoMidia(midia) : null, [midia]);
@@ -35,7 +37,8 @@ export function useSalvarMidia(midia: MidiaCapturada | null, onResultado?: (resu
   const executar = (acao: AcaoMidia) => {
     if (!midia || !arquivo || ocupado) return;
     // No await, fetching or file conversion before the native share call.
-    const promessa = executarAcaoMidia(midia, arquivo, acao, () => mostrarDica(dicaSalvar(midia)));
+    const promessa = executarAcaoMidia(midia, arquivo, acao, () => mostrarDica(dicaSalvar(midia)),
+      () => toast.error("O menu não abriu. Vamos tentar salvar de outra forma."));
     setOcupado(true);
     void promessa.then((resultado) => {
       if (!ativo.current) return;
@@ -44,6 +47,11 @@ export function useSalvarMidia(midia: MidiaCapturada | null, onResultado?: (resu
       if (resultado === "sobreposicao") { setDica(null); abrirSobreposicao(); }
       if (resultado === "cancelado") setDica(null);
       onResultado?.(resultado);
+    }).catch((erro: unknown) => {
+      registrarErroApp(acao, erro);
+      if (!ativo.current) return;
+      setOcupado(false);
+      toast.error("Não foi possível concluir. Tente novamente.");
     });
   };
   return { ocupado, dica, sobreposicao, fechar, executar };

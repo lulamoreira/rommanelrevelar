@@ -6,6 +6,7 @@ import type { IdAplique, IdMoldura } from "@/config/filtro";
 import { supabase } from "@/integrations/supabase/client";
 import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
 import { registrarEvento } from "@/filtro/metricas";
+import { registrarErroApp } from "@/filtro/errosApp";
 import {
   montarCaminhoQuiosque,
   TAMANHO_MAX_QUIOSQUE_BYTES,
@@ -89,6 +90,7 @@ export default function ModalQuiosqueQr({
           modo,
         });
       } catch (e) {
+        registrarErroApp("quiosque", e);
         if (!ativo) return;
         setErroMsg(e instanceof Error ? e.message : "Erro ao enviar para o QR Code.");
         setStatus("erro");

@@ -46,6 +46,7 @@ import { OverlaysCamera } from "./OverlaysCamera";
 import type { QuadroMiniaturas } from "./MiniaturaEfeito";
 import { useGestosAplique } from "./useGestosAplique";
 import type { RecursosConfig } from "@/lib/config-dinamica";
+import { registrarErroApp } from "@/filtro/errosApp";
 
 export interface ResultadoCapturaCamera {
   midia: MidiaCapturada;
@@ -171,7 +172,8 @@ export function TelaCamera({
       } else if (midia) {
         URL.revokeObjectURL(midia.url);
       }
-    } catch {
+    } catch (erro) {
+      registrarErroApp("video", erro);
       setErroCaptura("Não foi possível salvar o vídeo. Tente novamente.");
     } finally {
       finalizandoRef.current = false;
@@ -449,7 +451,8 @@ export function TelaCamera({
       } else {
         URL.revokeObjectURL(midiaCabine.url);
       }
-    } catch {
+    } catch (erro) {
+      registrarErroApp("cabine", erro);
       if (!token.cancelado) {
         setErroCaptura("Não foi possível montar as 4 poses. Tente novamente.");
       }
@@ -553,7 +556,8 @@ export function TelaCamera({
         modo: "foto",
         ...(boomerangPromessa ? { boomerangPromessa } : {}),
       });
-    } catch {
+    } catch (erro) {
+      registrarErroApp("captura", erro);
       setErroCaptura("Não foi possível tirar a foto. Tente novamente.");
     } finally {
       setCapturandoBoomerang(false);
@@ -582,17 +586,18 @@ export function TelaCamera({
       finalizandoRef.current || capturandoFoto) return false;
     setErroCaptura(null);
     try {
-      gravacaoRef.current = iniciarGravacaoVideo(suporteVideo.mime);
+      gravacaoRef.current = iniciarGravacaoVideo(suporteVideo.mime, () => void finalizarGravacao());
       setGravando(true);
       setProgressoVideo(0);
       return true;
-    } catch {
+    } catch (erro) {
+      registrarErroApp("video", erro);
       gravacaoRef.current = null;
       setGravando(false);
       setErroCaptura("Não foi possível gravar o vídeo neste aparelho.");
       return false;
     }
-  }, [capturandoFoto, suporteVideo.mime, suporteVideo.suportado]);
+  }, [capturandoFoto, suporteVideo.mime, suporteVideo.suportado, finalizarGravacao]);
 
   return (
     <main className="camera-screen relative flex h-dvh w-full flex-col items-center overflow-hidden">

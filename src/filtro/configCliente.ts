@@ -1,11 +1,12 @@
 import { supabase } from "@/integrations/supabase/client";
+import { registrarErroApp } from "@/filtro/errosApp";
 import {
   CONFIG_PADRAO,
   mesclarConfiguracoes,
   type ConfiguracaoSistema,
 } from "@/lib/config-dinamica";
 
-const CHAVE_STORAGE = "revelar_config_ativa";
+const CHAVE_STORAGE = "revelar_config_ativa_v2";
 const TIMEOUT_MS = 2000;
 
 interface CacheConfig {
@@ -57,7 +58,9 @@ export async function carregarConfiguracaoAtiva(
         : Promise.resolve({ data: null, error: null }),
     ]);
 
-    if (resConfig.error && resLoja.error) {
+    if (resConfig.error) registrarErroApp("abertura", resConfig.error);
+    if (resLoja.error) registrarErroApp("abertura", resLoja.error);
+    if (resConfig.error && (!slugLoja || resLoja.error)) {
       return fallback;
     }
 
@@ -76,7 +79,7 @@ export async function carregarConfiguracaoAtiva(
   });
 
   try {
-    return await Promise.race([busca.catch(() => fallback), timeout]);
+    return await Promise.race([busca.catch((erro: unknown) => { registrarErroApp("abertura", erro); return fallback; }), timeout]);
   } finally {
     if (timer !== null) clearTimeout(timer);
   }

@@ -26,6 +26,8 @@ import { CONFIG_PADRAO, type ConfiguracaoSistema } from "@/lib/config-dinamica";
 import { useNavegacaoFiltro } from "./useNavegacaoFiltro";
 import type { TelaFiltro } from "@/filtro/puros/navegacao";
 import { useRetencaoCamera } from "./useRetencaoCamera";
+import { LimiteErroApp } from "./LimiteErroApp";
+import { definirContextoErros, registrarErroApp } from "@/filtro/errosApp";
 
 type TelaAtiva = TelaFiltro;
 
@@ -61,6 +63,7 @@ export default function AppFiltroRevelar() {
   const roletaRef = useRef<EstadoRoleta | null>(null);
   const telaRef = useRef<TelaAtiva>(tela);
   telaRef.current = tela;
+  definirContextoErros(tela === "descanso" ? "quiosque" : tela === "erro" ? "camera" : tela === "navegador_app" ? "abertura" : tela, codigoLoja);
 
   if (!gerenciadorRef.current) {
     gerenciadorRef.current = new GerenciadorCamera();
@@ -147,6 +150,7 @@ export default function AppFiltroRevelar() {
       registrarEvento({ tipo: "camera_ok" });
       navegar("camera", telaOrigem === "camera" || telaOrigem === "erro");
     } catch (erro) {
+      registrarErroApp("camera", erro);
       if (erro instanceof ErroCamera) {
         setErroCamera(erro.tipo);
         if (erro.tipo === "permissao_negada") registrarEvento({ tipo: "camera_negada" });
@@ -291,6 +295,11 @@ export default function AppFiltroRevelar() {
   const handleTirarOutra = useCallback(() => {
     voltar();
   }, [voltar]);
+  const recomecar = useCallback(() => {
+    boomerangIdRef.current += 1;
+    setMidia(null); setBoomerangMidia(null); setBoomerangStatus("inativo");
+    navegar("abertura", true);
+  }, [navegar]);
 
   return (
     <>
@@ -304,6 +313,7 @@ export default function AppFiltroRevelar() {
         className="pointer-events-none fixed h-px w-px opacity-0"
       />
 
+      <LimiteErroApp onRecomecar={recomecar} etapa={tela === "camera" ? "camera" : "resultado"}>
       {tela === "navegador_app" && (
         <TelaNavegadorApp onInicio={inicio} onContinuarMesmoAssim={() => navegar("abertura", true)} />
       )}
@@ -375,6 +385,7 @@ export default function AppFiltroRevelar() {
           onInicio={inicio}
         />
       )}
+      </LimiteErroApp>
     </>
   );
 }

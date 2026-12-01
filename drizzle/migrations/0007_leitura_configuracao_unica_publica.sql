@@ -1,0 +1,1 @@
+ALTER POLICY configuracoes_leitura_publica ON public.configuracoes TO anon, authenticated USING (id = 1);
