@@ -22,6 +22,13 @@
       "when": 1796154035976,
       "tag": "0002_grants_minimos_cadastros",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796155672310,
+      "tag": "0003_painel_controle_config_lojas_metricas",
+      "breakpoints": true
     }
   ]
 }

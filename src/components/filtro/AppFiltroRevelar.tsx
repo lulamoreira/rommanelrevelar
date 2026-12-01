@@ -19,6 +19,9 @@ import { TelaErroCamera } from "./TelaErroCamera";
 import { TelaNavegadorApp } from "./TelaNavegadorApp";
 import { TelaResultado } from "./TelaResultado";
 import { obterApliquePadrao } from "@/filtro/puros/apliques";
+import { carregarConfiguracaoAtiva } from "@/filtro/configCliente";
+import { definirMetricasAtivas, iniciarColetorMetricas, registrarEvento } from "@/filtro/metricas";
+import { CONFIG_PADRAO, type ConfiguracaoSistema } from "@/lib/config-dinamica";
 
 type TelaAtiva = "abertura" | "navegador_app" | "camera" | "resultado" | "erro";
 
@@ -31,6 +34,7 @@ export default function AppFiltroRevelar() {
   const [erroCamera, setErroCamera] = useState<ErroCameraTipo>("permissao_negada");
   const [abrindoCamera, setAbrindoCamera] = useState(false);
   const [efeitos, setEfeitos] = useState<EstadoEfeitos>(PRESET_INICIAL);
+  const [config, setConfig] = useState<ConfiguracaoSistema>(CONFIG_PADRAO);
   const [midia, setMidia] = useState<MidiaCapturada | null>(null);
 
   const gerenciadorRef = useRef<GerenciadorCamera | null>(null);
@@ -45,7 +49,19 @@ export default function AppFiltroRevelar() {
 
   // Lê ?loja=CODIGO da URL e guarda em sessionStorage
   useEffect(() => {
-    salvarCodigoLojaDaUrl();
+    const loja = salvarCodigoLojaDaUrl();
+    const pararMetricas = iniciarColetorMetricas();
+    registrarEvento({ tipo: "abriu", loja });
+    let ativo = true;
+    void carregarConfiguracaoAtiva(loja).then((carregada) => {
+      if (!ativo) return;
+      setConfig(carregada);
+      definirMetricasAtivas(carregada.recursos.metricas.ativo);
+    });
+    return () => {
+      ativo = false;
+      pararMetricas();
+    };
   }, []);
 
   const abrirOuReaproveitarCamera = useCallback(async () => {
@@ -64,10 +80,12 @@ export default function AppFiltroRevelar() {
       if (videoRef.current) {
         await gerenciador.anexarAoVideo(videoRef.current, stream);
       }
+      registrarEvento({ tipo: "camera_ok" });
       setTela("camera");
     } catch (erro) {
       if (erro instanceof ErroCamera) {
         setErroCamera(erro.tipo);
+        if (erro.tipo === "permissao_negada") registrarEvento({ tipo: "camera_negada" });
       } else {
         setErroCamera("indisponivel");
       }
@@ -132,17 +150,24 @@ export default function AppFiltroRevelar() {
     // Reinicia sincronicamente, antes de uma escolha explícita fixar sua palavra.
     // Um efeito pós-render sobrescreveria a escolha ao sair de "Sem palavra".
     if (parcial.palavraAtiva && !efeitos.palavraAtiva && !parcial.palavraEscolhida) {
-      roletaRef.current = iniciarRoleta(PALAVRAS_ESTILO, performance.now(),
+      roletaRef.current = iniciarRoleta(config.palavras.length > 0 ? config.palavras : PALAVRAS_ESTILO, performance.now(),
         PARAMETROS_MIDIA.roletaDuracaoMs, efeitos.palavraEscolhida);
     }
     setEfeitos((anterior) => ({ ...anterior, ...parcial,
       ...(parcial.moldura && parcial.moldura !== anterior.moldura ? { transformacaoAplique: obterApliquePadrao(parcial.moldura) } : {}) }));
-  }, [efeitos.palavraAtiva, efeitos.palavraEscolhida]);
+  }, [config.palavras, efeitos.palavraAtiva, efeitos.palavraEscolhida]);
 
   const handleCapturar = useCallback((novaMidia: MidiaCapturada) => {
+    registrarEvento({
+      tipo: novaMidia.tipo === "video" ? "video" : "foto",
+      modo: novaMidia.tipo === "video" ? "video" : "foto",
+      moldura: efeitos.moldura,
+      aplique: efeitos.aplique ?? "nenhum",
+      palavra: efeitos.palavraAtiva ? efeitos.palavraEscolhida : null,
+    });
     setMidia(novaMidia);
     setTela("resultado");
-  }, []);
+  }, [efeitos]);
 
   const handleTirarOutra = useCallback(() => {
     setMidia(null);
@@ -185,6 +210,7 @@ export default function AppFiltroRevelar() {
         <TelaCamera
           videoRef={videoRef}
           efeitos={efeitos}
+          palavras={config.palavras}
           onAtualizarEfeitos={handleAtualizarEfeitos}
           onCapturar={handleCapturar}
           roletaRef={roletaRef}
@@ -192,7 +218,12 @@ export default function AppFiltroRevelar() {
       )}
 
       {tela === "resultado" && midia && (
-        <TelaResultado midia={midia} efeitos={efeitos} onTirarOutra={handleTirarOutra} />
+        <TelaResultado
+          midia={midia}
+          efeitos={efeitos}
+          mostrarCadastro={config.recursos.cadastro.ativo}
+          onTirarOutra={handleTirarOutra}
+        />
       )}
 
       {tela === "erro" && (

@@ -8,6 +8,7 @@ import { Drawer, DrawerContent, DrawerTitle, DrawerDescription } from "@/compone
 import { URL_POLITICA_PRIVACIDADE, type EstadoEfeitos } from "@/config/filtro";
 import { mascararTelefone, prepararCadastro, schemaCadastro, type CamposCadastro } from "@/lib/cadastro-schema";
 import { supabase } from "@/integrations/supabase/client";
+import { registrarEvento } from "@/filtro/metricas";
 
 export interface CadastroOpcionalProps { efeitos: EstadoEfeitos }
 export default function CadastroOpcional({ efeitos }: CadastroOpcionalProps) {
@@ -30,6 +31,13 @@ export default function CadastroOpcional({ efeitos }: CadastroOpcionalProps) {
         const payload = prepararCadastro(campos, efeitos, loja);
         const { error } = await supabase.from("cadastros").insert(payload);
         if (error && error.code !== "23505") throw new Error("Falha no envio");
+        registrarEvento({
+          tipo: "cadastro",
+          loja,
+          moldura: efeitos.moldura,
+          aplique: efeitos.aplique ?? "nenhum",
+          palavra: efeitos.palavraAtiva ? efeitos.palavraEscolhida : null,
+        });
       }
       setSucesso(true); setAberto(false); dispensar();
     } catch { setErro("Não foi possível enviar agora. Sua foto continua disponível; tente novamente."); }

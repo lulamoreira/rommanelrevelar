@@ -9,7 +9,21 @@ import { gerarCsvCadastros } from "@/lib/cadastro-schema";
 import { supabase } from "@/integrations/supabase/client";
 import { LoginAdmin } from "./LoginAdmin";
 import { TabelaCadastros } from "./TabelaCadastros";
+import { AbaResultados } from "./AbaResultados";
+import { AbaLojas } from "./AbaLojas";
+import { AbaConfiguracoes } from "./AbaConfiguracoes";
+import { AbaDiagnostico } from "./AbaDiagnostico";
 import type { Tables } from "@/integrations/supabase/types";
+
+type AbaAdmin = "resultados" | "cadastros" | "lojas" | "configuracoes" | "diagnostico";
+
+const ABAS: readonly { id: AbaAdmin; rotulo: string }[] = [
+  { id: "resultados", rotulo: "Resultados" },
+  { id: "cadastros", rotulo: "Cadastros" },
+  { id: "lojas", rotulo: "Lojas" },
+  { id: "configuracoes", rotulo: "Configurações" },
+  { id: "diagnostico", rotulo: "Diagnóstico" },
+];
 
 export default function PainelAdmin() {
   const [sessao, setSessao] = useState<"carregando" | "ausente" | "presente">("carregando");
@@ -34,6 +48,51 @@ export default function PainelAdmin() {
 }
 
 function ConteudoAdmin({ onSair }: { onSair: () => Promise<void> }) {
+  const [aba, setAba] = useState<AbaAdmin>("resultados");
+
+  return (
+    <main className="admin-page min-h-dvh">
+      <header className="admin-header">
+        <div>
+          <p className="admin-eyebrow">ROMMANEL · COLEÇÃO REVELAR</p>
+          <h1 className="mt-2 text-3xl font-semibold">Painel de Controle</h1>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="ghost" size="icon" aria-label="Sair do painel" title="Sair" onClick={() => void onSair()}>
+            <LogOut />
+          </Button>
+        </div>
+      </header>
+
+      <nav aria-label="Seções do painel" className="admin-tabs-bar">
+        <div className="admin-tabs-inner" role="tablist">
+          {ABAS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={aba === item.id}
+              className={`admin-tab-btn ${aba === item.id ? "is-active" : ""}`}
+              onClick={() => setAba(item.id)}
+            >
+              {item.rotulo}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      <div className="admin-inner">
+        {aba === "resultados" && <AbaResultados />}
+        {aba === "cadastros" && <AbaCadastros />}
+        {aba === "lojas" && <AbaLojas />}
+        {aba === "configuracoes" && <AbaConfiguracoes />}
+        {aba === "diagnostico" && <AbaDiagnostico />}
+      </div>
+    </main>
+  );
+}
+
+function AbaCadastros() {
   const [filtros, setFiltros] = useState<FiltrosAdmin>({ busca: "", loja: "", inicio: "", fim: "", pagina: 0 });
   const [editando, setEditando] = useState(filtros);
   const [exportando, setExportando] = useState(false);
@@ -69,12 +128,18 @@ function ConteudoAdmin({ onSair }: { onSair: () => Promise<void> }) {
     try { await excluir({ data: { id } }); await qc.invalidateQueries({ queryKey: ["cadastros"] }); await qc.invalidateQueries({ queryKey: ["cadastros-totais"] }); }
     catch { setErro("Não foi possível excluir. Tente novamente."); } finally { setExcluindo(false); }
   };
-  return <main className="admin-page min-h-dvh">
-    <header className="admin-header"><div><p className="admin-eyebrow">ROMMANEL · COLEÇÃO REVELAR</p><h1 className="mt-2 text-3xl font-semibold">Cadastros</h1></div>
-      <div className="flex gap-2"><Button variant="outline" disabled={exportando || lista.isPending} onClick={() => void exportar()}>{exportando ? <LoaderCircle className="animate-spin" /> : <Download />}Exportar CSV</Button><Button variant="ghost" size="icon" aria-label="Sair do painel" title="Sair" onClick={() => void onSair()}><LogOut /></Button></div></header>
-    <div className="admin-inner">
-      <section aria-label="Totais" className="admin-stats"><div><p>Hoje</p><strong>{totais.data?.hoje ?? "—"}</strong></div><div><p>Últimos 7 dias</p><strong>{totais.data?.semana ?? "—"}</strong></div>
-        <div className="admin-store-totals"><p>Por loja</p>{totais.data?.lojas.map((l) => <span key={l.loja ?? "sem-loja"}>{l.loja ?? "Sem loja"} <b>{l.total}</b></span>)}</div></section>
+  return (
+    <div className="py-2">
+      <div className="flex justify-end pt-4">
+        <Button variant="outline" disabled={exportando || lista.isPending} onClick={() => void exportar()}>
+          {exportando ? <LoaderCircle className="animate-spin" /> : <Download />}Exportar CSV
+        </Button>
+      </div>
+      <section aria-label="Totais" className="admin-stats">
+        <div><p>Hoje</p><strong>{totais.data?.hoje ?? "—"}</strong></div>
+        <div><p>Últimos 7 dias</p><strong>{totais.data?.semana ?? "—"}</strong></div>
+        <div className="admin-store-totals"><p>Por loja</p>{totais.data?.lojas.map((l) => <span key={l.loja ?? "sem-loja"}>{l.loja ?? "Sem loja"} <b>{l.total}</b></span>)}</div>
+      </section>
       <form className="admin-filters" onSubmit={(e) => { e.preventDefault(); if (editando.inicio && editando.fim && editando.inicio > editando.fim) { setErro("Confira o período informado."); return; } setErro(""); setFiltros({ ...editando, pagina: 0 }); }}>
         <label className="admin-label">Buscar<Input aria-label="Buscar nome, e-mail ou telefone" placeholder="Nome, e-mail ou telefone" value={editando.busca} maxLength={80} onChange={(e) => setEditando({ ...editando, busca: e.target.value })} /></label>
         <label className="admin-label">Loja<select aria-label="Filtrar por loja" value={editando.loja} onChange={(e) => setEditando({ ...editando, loja: e.target.value })}><option value="">Todas</option>{totais.data?.lojas.filter((l) => l.loja).map((l) => <option key={l.loja} value={l.loja ?? ""}>{l.loja}</option>)}</select></label>
@@ -86,5 +151,5 @@ function ConteudoAdmin({ onSair }: { onSair: () => Promise<void> }) {
       {lista.isPending ? <div className="py-12 flex justify-center"><LoaderCircle className="animate-spin" aria-label="Carregando cadastros" /></div> : <TabelaCadastros rows={lista.data?.rows ?? []} onExcluir={(id, nome) => void remover(id, nome)} desabilitado={excluindo} />}
       <footer className="admin-pagination"><span>{lista.data?.total ?? 0} cadastros · Página {filtros.pagina + 1}</span><div className="flex gap-2"><Button variant="outline" size="icon" aria-label="Página anterior" disabled={!filtros.pagina || lista.isFetching} onClick={() => setFiltros({ ...filtros, pagina: filtros.pagina - 1 })}><ChevronLeft /></Button><Button variant="outline" size="icon" aria-label="Próxima página" disabled={(filtros.pagina + 1) * 50 >= (lista.data?.total ?? 0) || lista.isFetching} onClick={() => setFiltros({ ...filtros, pagina: filtros.pagina + 1 })}><ChevronRight /></Button></div></footer>
     </div>
-  </main>;
+  );
 }

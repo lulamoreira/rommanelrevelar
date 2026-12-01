@@ -60,6 +60,130 @@ export type Database = {
         }
         Relationships: []
       }
+      configuracoes: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          atualizado_por_email: string | null
+          dados: NonNullable<Json>
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          atualizado_por_email?: string | null
+          dados: NonNullable<Json>
+          id: number
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          atualizado_por_email?: string | null
+          dados?: NonNullable<Json>
+          id?: number
+        }
+        Relationships: []
+      }
+      configuracoes_historico: {
+        Row: {
+          dados: NonNullable<Json>
+          id: string
+          salvo_em: string
+          salvo_por: string | null
+          salvo_por_email: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          dados: NonNullable<Json>
+          id?: string
+          salvo_em?: string
+          salvo_por?: string | null
+          salvo_por_email?: string | null
+        }
+        Update: {
+          dados?: NonNullable<Json>
+          id?: string
+          salvo_em?: string
+          salvo_por?: string | null
+          salvo_por_email?: string | null
+        }
+        Relationships: []
+      }
+      eventos: {
+        Row: {
+          aplique: string | null
+          created_at: string
+          dia: string | null
+          id: string
+          loja: string | null
+          modo: string | null
+          moldura: string | null
+          palavra: string | null
+          plataforma: string
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          aplique?: string | null
+          created_at?: string
+          dia?: never
+          id?: string
+          loja?: string | null
+          modo?: string | null
+          moldura?: string | null
+          palavra?: string | null
+          plataforma?: string
+          tipo: string
+        }
+        Update: {
+          aplique?: string | null
+          created_at?: string
+          dia?: never
+          id?: string
+          loja?: string | null
+          modo?: string | null
+          moldura?: string | null
+          palavra?: string | null
+          plataforma?: string
+          tipo?: string
+        }
+        Relationships: []
+      }
+      lojas: {
+        Row: {
+          ajustes: NonNullable<Json>
+          ativa: boolean
+          cidade: string
+          codigo: string
+          created_at: string
+          id: string
+          nome: string
+          uf: string
+        }
+        ComputedFields: never
+        Insert: {
+          ajustes?: NonNullable<Json>
+          ativa?: boolean
+          cidade: string
+          codigo: string
+          created_at?: string
+          id?: string
+          nome: string
+          uf: string
+        }
+        Update: {
+          ajustes?: NonNullable<Json>
+          ativa?: boolean
+          cidade?: string
+          codigo?: string
+          created_at?: string
+          id?: string
+          nome?: string
+          uf?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -100,6 +224,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      metricas: {
+        Args: { fim?: string; inicio?: string; p_loja?: string }
+        Returns: Json
       }
     }
     Enums: {

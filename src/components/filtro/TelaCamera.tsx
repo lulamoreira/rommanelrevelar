@@ -44,6 +44,7 @@ import { useGestosAplique } from "./useGestosAplique";
 export interface TelaCameraProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   efeitos: EstadoEfeitos;
+  palavras: readonly string[];
   onAtualizarEfeitos: (parcial: Partial<EstadoEfeitos>) => void;
   onCapturar: (midia: MidiaCapturada) => void;
   roletaRef: React.RefObject<EstadoRoleta | null>;
@@ -52,6 +53,7 @@ export interface TelaCameraProps {
 export function TelaCamera({
   videoRef,
   efeitos,
+  palavras,
   onAtualizarEfeitos,
   onCapturar,
   roletaRef,
@@ -59,6 +61,8 @@ export function TelaCamera({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const efeitosRef = useRef(efeitos);
   efeitosRef.current = efeitos;
+  const palavrasRef = useRef(palavras.length > 0 ? palavras : PALAVRAS_ESTILO);
+  palavrasRef.current = palavras.length > 0 ? palavras : PALAVRAS_ESTILO;
 
   const detectorRef = useRef<DetectorRosto | null>(null);
   const rostoNormRef = useRef<RostoNormalizado | null>(null);
@@ -66,7 +70,7 @@ export function TelaCamera({
   const destinoPalavraRef = useRef<DestinoPalavra | null>(null);
   if (!roletaRef.current) {
     roletaRef.current = iniciarRoleta(
-      PALAVRAS_ESTILO,
+      palavrasRef.current,
       typeof performance !== "undefined" ? performance.now() : 0,
       PARAMETROS_MIDIA.roletaDuracaoMs,
       efeitos.palavraEscolhida,
@@ -134,7 +138,7 @@ export function TelaCamera({
   const handleSortearPalavra = useCallback(() => {
     const agora = performance.now();
     const nova = iniciarRoleta(
-      PALAVRAS_ESTILO,
+      palavrasRef.current,
       agora,
       PARAMETROS_MIDIA.roletaDuracaoMs,
       efeitosRef.current.palavraEscolhida,
@@ -145,7 +149,7 @@ export function TelaCamera({
 
   const handleEscolherPalavra = useCallback(
     (palavra: string) => {
-      roletaRef.current = fixarPalavraRoleta(PALAVRAS_ESTILO, palavra, performance.now());
+      roletaRef.current = fixarPalavraRoleta(palavrasRef.current, palavra, performance.now());
       onAtualizarEfeitos({ palavraEscolhida: palavra, palavraAtiva: true });
     },
     [onAtualizarEfeitos, roletaRef],
@@ -219,7 +223,7 @@ export function TelaCamera({
 
       const roletaAtual = roletaRef.current;
       if (!roletaAtual) return;
-      const quadroRoleta = calcularQuadroRoleta(roletaAtual, PALAVRAS_ESTILO, agora);
+      const quadroRoleta = calcularQuadroRoleta(roletaAtual, palavrasRef.current, agora);
       const recursos = obterRecursosSincrono();
 
       const converter = (w: number, h: number): RostoNoCanvas | null => {
@@ -301,7 +305,7 @@ export function TelaCamera({
       const agora = performance.now();
       const roletaAtual = roletaRef.current;
       if (!roletaAtual) return;
-      const quadroRoleta = calcularQuadroRoleta(roletaAtual, PALAVRAS_ESTILO, agora);
+      const quadroRoleta = calcularQuadroRoleta(roletaAtual, palavrasRef.current, agora);
       const rostoValido =
         rostoNormRef.current && agora - rostoNormRef.current.detectadoEm <= PARAMETROS_MIDIA.semRostoFallbackMs
           ? rostoNormRef.current
@@ -377,6 +381,7 @@ export function TelaCamera({
       <section aria-label="Controles da câmera" className="camera-panel relative z-20 w-full shrink-0">
         <BarraEfeitos
           efeitos={efeitos}
+          palavras={palavrasRef.current}
           quadroRef={quadroMiniaturasRef}
           gravando={gravando}
           onAtualizar={onAtualizarEfeitos}

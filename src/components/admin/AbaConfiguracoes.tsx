@@ -1,0 +1,133 @@
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { LoaderCircle, RotateCcw, Save, Undo2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { obterConfiguracaoAdmin, salvarConfiguracaoAdmin } from "@/lib/admin-painel.functions";
+import { CONFIG_PADRAO, type ConfiguracaoSistema } from "@/lib/config-dinamica";
+import { CamposRecursos } from "./CamposRecursos";
+import { EditorPalavras } from "./EditorPalavras";
+
+function formatarDataHora(iso: string | null): string {
+  if (!iso) return "—";
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "America/Sao_Paulo",
+  }).format(new Date(iso));
+}
+
+export function AbaConfiguracoes() {
+  const qc = useQueryClient();
+  const obter = useServerFn(obterConfiguracaoAdmin);
+  const salvar = useServerFn(salvarConfiguracaoAdmin);
+
+  const query = useQuery({
+    queryKey: ["admin-configuracoes"],
+    queryFn: () => obter(),
+    staleTime: 30_000,
+  });
+
+  const [rascunho, setRascunho] = useState<ConfiguracaoSistema>(CONFIG_PADRAO);
+  const [salvando, setSalvando] = useState(false);
+
+  useEffect(() => {
+    if (query.data?.dados) {
+      setRascunho(query.data.dados);
+    }
+  }, [query.data]);
+
+  const modificado =
+    query.data !== undefined && JSON.stringify(rascunho) !== JSON.stringify(query.data.dados);
+
+  const handleSalvar = async () => {
+    setSalvando(true);
+    try {
+      const atualizado = await salvar({ data: rascunho });
+      qc.setQueryData(["admin-configuracoes"], atualizado);
+      toast.success("Configurações salvas e versão registrada no histórico.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível salvar as configurações.");
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const handleDesfazer = () => {
+    if (query.data?.dados) {
+      setRascunho(query.data.dados);
+      toast.info("Alterações desfeitas.");
+    }
+  };
+
+  const handleRestaurarPadrao = () => {
+    if (!window.confirm("Restaurar todos os recursos e palavras para o padrão inicial?")) return;
+    setRascunho(CONFIG_PADRAO);
+    toast.info("Padrão restaurado no rascunho. Clique em Salvar para publicar.");
+  };
+
+  if (query.isPending) {
+    return (
+      <div className="py-12 flex justify-center">
+        <LoaderCircle className="animate-spin" aria-label="Carregando configurações" />
+      </div>
+    );
+  }
+
+  if (query.error) {
+    return (
+      <p role="alert" className="admin-error">
+        Não foi possível carregar as configurações. Tente novamente.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-6 py-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold">Configurações gerais</h2>
+          <p className="admin-secondary">
+            Última alteração por {query.data?.atualizado_por_email ?? "padrão inicial"} em{" "}
+            {formatarDataHora(query.data?.atualizado_em ?? null)}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" disabled={salvando || !modificado} onClick={handleDesfazer}>
+            <Undo2 className="h-4 w-4" />
+            Desfazer alterações
+          </Button>
+          <Button type="button" variant="outline" disabled={salvando} onClick={handleRestaurarPadrao}>
+            <RotateCcw className="h-4 w-4" />
+            Restaurar padrão
+          </Button>
+          <Button type="button" disabled={salvando || !modificado} onClick={() => void handleSalvar()}>
+            {salvando ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            Salvar
+          </Button>
+        </div>
+      </div>
+
+      <CamposRecursos
+        geral={rascunho.recursos}
+        onChangeGeral={(recursos) => setRascunho({ ...rascunho, recursos })}
+        desabilitado={salvando}
+      />
+
+      <section className="admin-settings-group" aria-label="Palavras de estilo">
+        <h3 className="admin-settings-title">Palavras de estilo</h3>
+        <div className="admin-settings-card p-4">
+          <p className="admin-secondary mb-4">
+            Arraste para reordenar as palavras que aparecem na roleta da cliente.
+          </p>
+          <EditorPalavras
+            palavras={rascunho.palavras}
+            onChange={(palavras) => setRascunho({ ...rascunho, palavras })}
+            desabilitado={salvando}
+          />
+        </div>
+      </section>
+    </div>
+  );
+}

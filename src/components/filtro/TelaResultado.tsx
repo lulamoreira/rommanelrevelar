@@ -3,25 +3,60 @@ import { Download, RotateCcw, Share2 } from "lucide-react";
 import { FRASES, type EstadoEfeitos } from "@/config/filtro";
 import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
 import { baixarMidia, compartilharMidia } from "@/filtro/compartilhar";
+import { registrarEvento } from "@/filtro/metricas";
 const CadastroOpcional = lazy(() => import("./CadastroOpcional"));
 
 export interface TelaResultadoProps {
   midia: MidiaCapturada;
   onTirarOutra: () => void;
   efeitos: EstadoEfeitos;
+  mostrarCadastro?: boolean;
 }
 
-export function TelaResultado({ midia, efeitos, onTirarOutra }: TelaResultadoProps) {
+export function TelaResultado({
+  midia,
+  efeitos,
+  mostrarCadastro = true,
+  onTirarOutra,
+}: TelaResultadoProps) {
   const [compartilhando, setCompartilhando] = useState(false);
 
   const handleCompartilhar = async () => {
     if (compartilhando) return;
     setCompartilhando(true);
     try {
-      await compartilharMidia(midia);
+      const resultado = await compartilharMidia(midia);
+      if (resultado === "compartilhado") {
+        registrarEvento({
+          tipo: "compartilhou",
+          modo: midia.tipo === "video" ? "video" : "foto",
+          moldura: efeitos.moldura,
+          aplique: efeitos.aplique ?? "nenhum",
+          palavra: efeitos.palavraAtiva ? efeitos.palavraEscolhida : null,
+        });
+      } else if (resultado === "baixado" || resultado === "aberto_ios") {
+        registrarEvento({
+          tipo: "baixou",
+          modo: midia.tipo === "video" ? "video" : "foto",
+          moldura: efeitos.moldura,
+          aplique: efeitos.aplique ?? "nenhum",
+          palavra: efeitos.palavraAtiva ? efeitos.palavraEscolhida : null,
+        });
+      }
     } finally {
       setCompartilhando(false);
     }
+  };
+
+  const handleBaixar = () => {
+    baixarMidia(midia);
+    registrarEvento({
+      tipo: "baixou",
+      modo: midia.tipo === "video" ? "video" : "foto",
+      moldura: efeitos.moldura,
+      aplique: efeitos.aplique ?? "nenhum",
+      palavra: efeitos.palavraAtiva ? efeitos.palavraEscolhida : null,
+    });
   };
 
   return (
@@ -64,7 +99,7 @@ export function TelaResultado({ midia, efeitos, onTirarOutra }: TelaResultadoPro
         <div className="grid w-full grid-cols-2 gap-2.5">
           <button
             type="button"
-            onClick={() => baixarMidia(midia)}
+            onClick={handleBaixar}
             className="btn-contorno-campanha inline-flex items-center justify-center gap-2 px-4 text-sm"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
@@ -81,7 +116,9 @@ export function TelaResultado({ midia, efeitos, onTirarOutra }: TelaResultadoPro
           </button>
         </div>
 
-        <Suspense fallback={null}><CadastroOpcional efeitos={efeitos} /></Suspense>
+        {mostrarCadastro && (
+          <Suspense fallback={null}><CadastroOpcional efeitos={efeitos} /></Suspense>
+        )}
         <p className="sombra-texto-campanha mt-2 text-xs font-normal text-papel/95">
           {FRASES.rodapeResultado}
         </p>

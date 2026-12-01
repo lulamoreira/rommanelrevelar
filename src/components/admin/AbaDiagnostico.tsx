@@ -1,0 +1,238 @@
+import { useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+import { CheckCircle2, LoaderCircle, Play, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { Database } from "@/integrations/supabase/types";
+import { detectarPlataforma } from "@/filtro/metricas";
+
+interface ItemDiagnostico {
+  id: string;
+  nome: string;
+  status: "pendente" | "ok" | "erro";
+  detalhe: string;
+}
+
+function criarClienteAnonimo() {
+  const url = import.meta.env["VITE_SUPABASE_URL"];
+  const key = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key) throw new Error("Credenciais públicas ausentes no ambiente.");
+  return createClient<Database>(url, key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      storageKey: "revelar-diagnostico-anon",
+    },
+    global: {
+      fetch: (input, init) => {
+        const h = new Headers(init?.headers);
+        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) {
+          h.delete("Authorization");
+        }
+        h.set("apikey", key);
+        return fetch(input, { ...init, headers: h });
+      },
+    },
+  });
+}
+
+export function AbaDiagnostico() {
+  const [rodando, setRodando] = useState(false);
+  const [itens, setItens] = useState<ItemDiagnostico[]>([]);
+
+  const rodar = async () => {
+    setRodando(true);
+    const resultados: ItemDiagnostico[] = [];
+
+    let anon: ReturnType<typeof criarClienteAnonimo>;
+    try {
+      anon = criarClienteAnonimo();
+    } catch (e) {
+      setItens([
+        {
+          id: "cliente",
+          nome: "Inicializar cliente anônimo",
+          status: "erro",
+          detalhe: e instanceof Error ? e.message : "Erro desconhecido.",
+        },
+      ]);
+      setRodando(false);
+      return;
+    }
+
+    // 1. Ler configuração pública
+    try {
+      const { data, error } = await anon.from("configuracoes").select("id, dados").eq("id", 1).single();
+      if (error || !data) throw new Error(error?.message ?? "Configuração id=1 não encontrada.");
+      resultados.push({
+        id: "config",
+        nome: "Ler configuração geral (anônimo)",
+        status: "ok",
+        detalhe: "Leitura pública OK.",
+      });
+    } catch (e) {
+      resultados.push({
+        id: "config",
+        nome: "Ler configuração geral (anônimo)",
+        status: "erro",
+        detalhe: e instanceof Error ? e.message : "Falha ao ler configuracoes.",
+      });
+    }
+
+    // 2. Ler lojas ativas
+    try {
+      const { data, error } = await anon.from("lojas").select("codigo, ativa").eq("ativa", true).limit(5);
+      if (error) throw new Error(error.message);
+      resultados.push({
+        id: "lojas",
+        nome: "Ler lojas ativas (anônimo)",
+        status: "ok",
+        detalhe: `Leitura pública OK (${data?.length ?? 0} loja(s) retornada(s)).`,
+      });
+    } catch (e) {
+      resultados.push({
+        id: "lojas",
+        nome: "Ler lojas ativas (anônimo)",
+        status: "erro",
+        detalhe: e instanceof Error ? e.message : "Falha ao ler lojas.",
+      });
+    }
+
+    // 3. Inserir evento tipo diagnostico
+    try {
+      const { error } = await anon.from("eventos").insert({
+        tipo: "diagnostico",
+        plataforma: detectarPlataforma(navigator.userAgent, navigator.maxTouchPoints),
+      });
+      if (error) throw new Error(error.message);
+      resultados.push({
+        id: "evento",
+        nome: "Inserir evento tipo diagnostico (anônimo)",
+        status: "ok",
+        detalhe: "Inserção anônima de métrica OK.",
+      });
+    } catch (e) {
+      resultados.push({
+        id: "evento",
+        nome: "Inserir evento tipo diagnostico (anônimo)",
+        status: "erro",
+        detalhe: e instanceof Error ? e.message : "Falha ao inserir evento.",
+      });
+    }
+
+    // 4. Garantir bloqueio de leitura anônima de cadastros
+    try {
+      const { data, error } = await anon.from("cadastros").select("id").limit(1);
+      if (error || (data && data.length === 0)) {
+        resultados.push({
+          id: "cadastros-protegido",
+          nome: "Proteção de leitura em cadastros (anônimo)",
+          status: "ok",
+          detalhe: "Visitante anônimo não consegue ler cadastros.",
+        });
+      } else {
+        resultados.push({
+          id: "cadastros-protegido",
+          nome: "Proteção de leitura em cadastros (anônimo)",
+          status: "erro",
+          detalhe: "Atenção: leitura anônima retornou dados de cadastros!",
+        });
+      }
+    } catch {
+      resultados.push({
+        id: "cadastros-protegido",
+        nome: "Proteção de leitura em cadastros (anônimo)",
+        status: "ok",
+        detalhe: "Leitura anônima bloqueada.",
+      });
+    }
+
+    // 5. Garantir bloqueio de leitura anônima de eventos
+    try {
+      const { data, error } = await anon.from("eventos").select("id").limit(1);
+      if (error || (data && data.length === 0)) {
+        resultados.push({
+          id: "eventos-protegido",
+          nome: "Proteção de leitura em eventos (anônimo)",
+          status: "ok",
+          detalhe: "Visitante anônimo não consegue ler eventos.",
+        });
+      } else {
+        resultados.push({
+          id: "eventos-protegido",
+          nome: "Proteção de leitura em eventos (anônimo)",
+          status: "erro",
+          detalhe: "Atenção: leitura anônima retornou dados de eventos!",
+        });
+      }
+    } catch {
+      resultados.push({
+        id: "eventos-protegido",
+        nome: "Proteção de leitura em eventos (anônimo)",
+        status: "ok",
+        detalhe: "Leitura anônima bloqueada.",
+      });
+    }
+
+    // 6. Rota pública do app da cliente e ativo da marca
+    try {
+      const res = await fetch("/filtro/marca/revelar_wordmark_branco.png", { method: "HEAD" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      resultados.push({
+        id: "assets-cliente",
+        nome: "Ativos públicos do filtro da cliente",
+        status: "ok",
+        detalhe: "PNGs da campanha acessíveis normalmente.",
+      });
+    } catch (e) {
+      resultados.push({
+        id: "assets-cliente",
+        nome: "Ativos públicos do filtro da cliente",
+        status: "erro",
+        detalhe: e instanceof Error ? e.message : "Falha ao carregar ativo da marca.",
+      });
+    }
+
+    setItens(resultados);
+    setRodando(false);
+  };
+
+  return (
+    <div className="space-y-6 py-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold">Diagnóstico do app da cliente</h2>
+          <p className="admin-secondary">
+            Executa cada chamada usando um cliente separado sem login, exatamente como uma visitante na loja.
+          </p>
+        </div>
+        <Button type="button" disabled={rodando} onClick={() => void rodar()}>
+          {rodando ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+          Rodar diagnóstico
+        </Button>
+      </div>
+
+      {itens.length > 0 && (
+        <ul className="admin-settings-card divide-y" aria-label="Resultados do diagnóstico">
+          {itens.map((item) => (
+            <li key={item.id} className="admin-diag-item">
+              <div className="flex items-start gap-3">
+                {item.status === "ok" ? (
+                  <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 mt-0.5" aria-label="Aprovado" />
+                ) : (
+                  <XCircle className="h-5 w-5 shrink-0 text-rose-600 mt-0.5" aria-label="Erro" />
+                )}
+                <div>
+                  <p className="text-sm font-medium">{item.nome}</p>
+                  <p className={`text-xs mt-1 ${item.status === "ok" ? "admin-secondary !mt-1" : "text-rose-700"}`}>
+                    {item.detalhe}
+                  </p>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

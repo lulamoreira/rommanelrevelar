@@ -12,7 +12,10 @@ export interface OpcaoCamera {
   sortear?: boolean;
   palavra?: string;
 }
-export function obterOpcoes(categoria: CategoriaEfeito): readonly OpcaoCamera[] {
+export function obterOpcoes(
+  categoria: CategoriaEfeito,
+  palavras: readonly string[] = PALAVRAS_ESTILO,
+): readonly OpcaoCamera[] {
   switch (categoria) {
     case "aplique": return [{ id: "nenhum", nome: "Nenhum", parcial: { aplique: "nenhum" } },
       ...APLIQUES.map((a) => ({ id: a.id, nome: a.nome, parcial: { aplique: a.id } }))];
@@ -31,7 +34,7 @@ export function obterOpcoes(categoria: CategoriaEfeito): readonly OpcaoCamera[] 
     case "palavra": return [
       { id: "off", nome: "Sem palavra", parcial: { palavraAtiva: false } },
       { id: "sortear", nome: "Sortear", parcial: { palavraAtiva: true }, icone: "dado", sortear: true },
-      ...PALAVRAS_ESTILO.map((p) => ({ id: p, nome: p.charAt(0) + p.slice(1).toLowerCase(),
+      ...palavras.map((p) => ({ id: p, nome: p.charAt(0) + p.slice(1).toLowerCase(),
         palavra: p, parcial: { palavraAtiva: true, palavraEscolhida: p } })),
     ];
   }

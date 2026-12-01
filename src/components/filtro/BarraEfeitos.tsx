@@ -9,13 +9,14 @@ import { obterApliquePadrao } from "@/filtro/puros/apliques";
 
 export interface BarraEfeitosProps {
   efeitos: EstadoEfeitos;
+  palavras: readonly string[];
   quadroRef: RefObject<QuadroMiniaturas | null>;
   gravando: boolean;
   onAtualizar: (parcial: Partial<EstadoEfeitos>) => void;
   onSortearPalavra: () => void;
   onEscolherPalavra: (palavra: string) => void;
 }
-export function BarraEfeitos({ efeitos, quadroRef, gravando, onAtualizar,
+export function BarraEfeitos({ efeitos, palavras, quadroRef, gravando, onAtualizar,
   onSortearPalavra, onEscolherPalavra }: BarraEfeitosProps) {
   const [categoria, setCategoria] = useState<CategoriaEfeito>("moldura");
   const trilhoRef = useRef<HTMLDivElement | null>(null);
@@ -26,8 +27,8 @@ export function BarraEfeitos({ efeitos, quadroRef, gravando, onAtualizar,
   useEffect(() => { let ativo = true; void carregarRecursosFiltro().then((r) => {
     if (ativo) setDisponiveis(Object.keys(r.apliques));
   }); return () => { ativo = false; }; }, []);
-  const opcoes = useMemo(() => obterOpcoes(categoria).filter((o) => categoria !== "aplique" ||
-    o.id === "nenhum" || disponiveis.includes(o.id)), [categoria, disponiveis]);
+  const opcoes = useMemo(() => obterOpcoes(categoria, palavras).filter((o) => categoria !== "aplique" ||
+    o.id === "nenhum" || disponiveis.includes(o.id)), [categoria, disponiveis, palavras]);
   const mudar = (nova: CategoriaEfeito) => {
     if (categoriaRef.current === nova) return;
     categoriaRef.current = nova;

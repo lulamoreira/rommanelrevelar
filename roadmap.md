@@ -21,3 +21,11 @@
 - [x] Criar painel admin com login mágico, filtros, paginação, totais, CSV e exclusão.
 - [x] Configurar primeiro administrador: lula1973@gmail.com.
 - [x] Verificar cadastro real, isolamento, painel autenticado e capturas com adesivos.
+
+# Painel de controle do Filtro REVELAR
+
+- [x] Criar tabelas configuracoes, configuracoes_historico, lojas, eventos e função SQL metricas.
+- [x] Criar camada pura de configuração dinâmica (merge padrão > geral > loja) e serviço de métricas em lote.
+- [x] Integrar busca de config (timeout 2s, fallback seguro) e disparo de eventos no app da cliente.
+- [x] Construir abas Configurações, Lojas (com QR Code PNG/SVG), Resultados (gráfico e rankings) e Diagnóstico no /admin.
+- [x] Validar testes unitários, banco, fluxo da cliente e todas as abas do /admin.

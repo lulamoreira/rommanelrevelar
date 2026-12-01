@@ -1,0 +1,198 @@
+import { z } from "zod";
+import { PALAVRAS_ESTILO } from "@/config/filtro";
+
+export const LINK_BASE_LOJA = "https://rommanelrevelar.lovable.app";
+export const MIN_PALAVRAS = 4;
+export const MAX_PALAVRAS = 16;
+export const MAX_TAMANHO_PALAVRA = 12;
+
+export const UFS_BRASIL = [
+  "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS",
+  "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC",
+  "SP", "SE", "TO",
+] as const;
+
+export const schemaPalavra = z
+  .string()
+  .transform((v) => v.trim().toLocaleUpperCase("pt-BR"))
+  .refine((v) => v.length >= 1 && v.length <= MAX_TAMANHO_PALAVRA, {
+    message: `Cada palavra deve ter entre 1 e ${MAX_TAMANHO_PALAVRA} caracteres.`,
+  });
+
+export const schemaListaPalavras = z
+  .array(schemaPalavra)
+  .min(MIN_PALAVRAS, `Mantenha pelo menos ${MIN_PALAVRAS} palavras.`)
+  .max(MAX_PALAVRAS, `Limite máximo de ${MAX_PALAVRAS} palavras.`)
+  .refine((lista) => new Set(lista).size === lista.length, "Não repita palavras na lista.");
+
+export const schemaRecursos = z.object({
+  revelacao_animada: z.boolean(),
+  cabine: z.object({
+    ativo: z.boolean(),
+    contagem_segundos: z.number().int().min(1).max(10),
+  }),
+  timer: z.object({
+    ativo: z.boolean(),
+    padrao_segundos: z.union([z.literal(0), z.literal(3), z.literal(10)]),
+  }),
+  boomerang: z.object({
+    ativo: z.boolean(),
+  }),
+  combina_com: z.object({
+    ativo: z.boolean(),
+    max_produtos: z.number().int().min(1).max(10),
+  }),
+  quiosque: z.object({
+    ativo: z.boolean(),
+    descanso_segundos: z.number().int().min(10).max(600),
+    validade_horas: z.number().int().min(1).max(168),
+  }),
+  brinde: z.object({
+    ativo: z.boolean(),
+  }),
+  cadastro: z.object({
+    ativo: z.boolean(),
+  }),
+  metricas: z.object({
+    ativo: z.boolean(),
+  }),
+});
+
+export const schemaConfiguracao = z.object({
+  recursos: schemaRecursos,
+  palavras: schemaListaPalavras,
+});
+
+export type RecursosConfig = z.infer<typeof schemaRecursos>;
+export type ConfiguracaoSistema = z.infer<typeof schemaConfiguracao>;
+
+/**
+ * Ajustes opcionais por loja: apenas as chaves definidas sobrescrevem a configuração geral.
+ * Chaves ausentes herdam automaticamente o valor geral.
+ */
+export const schemaAjustesLoja = z.object({
+  recursos: z
+    .object({
+      revelacao_animada: z.boolean().optional(),
+      cabine: schemaRecursos.shape.cabine.optional(),
+      timer: schemaRecursos.shape.timer.optional(),
+      boomerang: schemaRecursos.shape.boomerang.optional(),
+      combina_com: schemaRecursos.shape.combina_com.optional(),
+      quiosque: schemaRecursos.shape.quiosque.optional(),
+      brinde: schemaRecursos.shape.brinde.optional(),
+      cadastro: schemaRecursos.shape.cadastro.optional(),
+      metricas: schemaRecursos.shape.metricas.optional(),
+    })
+    .optional(),
+  palavras: schemaListaPalavras.optional(),
+});
+
+export type AjustesLoja = z.infer<typeof schemaAjustesLoja>;
+
+export const schemaLojaInput = z.object({
+  codigo: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]{1,32}$/, "Use apenas letras minúsculas, números e hífen (máx. 32)."),
+  nome: z.string().trim().min(2, "Informe o nome da loja.").max(100),
+  cidade: z.string().trim().min(2, "Informe a cidade.").max(80),
+  uf: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "Selecione a UF."),
+  ativa: z.boolean().default(true),
+  ajustes: schemaAjustesLoja.default({}),
+});
+
+export type LojaInput = z.infer<typeof schemaLojaInput>;
+
+export const CONFIG_PADRAO: ConfiguracaoSistema = {
+  recursos: {
+    revelacao_animada: true,
+    cabine: { ativo: true, contagem_segundos: 3 },
+    timer: { ativo: true, padrao_segundos: 0 },
+    boomerang: { ativo: true },
+    combina_com: { ativo: false, max_produtos: 3 },
+    quiosque: { ativo: false, descanso_segundos: 60, validade_horas: 24 },
+    brinde: { ativo: false },
+    cadastro: { ativo: true },
+    metricas: { ativo: true },
+  },
+  palavras: [...PALAVRAS_ESTILO],
+};
+
+export const DESCRICOES_RECURSOS = {
+  revelacao_animada: "Mostra a foto se revelando aos poucos, como um filme instantâneo.",
+  cabine: "Tira uma sequência de fotos em tira com contagem regressiva.",
+  timer: "Permite disparar a câmera com atraso de 3 ou 10 segundos.",
+  boomerang: "Grava um clipe curto em vai e vem para compartilhar.",
+  combina_com: "Sugere joias da coleção que combinam com o estilo revelado.",
+  quiosque: "Ativa o modo totem para tablet em loja com QR Code e descanso automático.",
+  brinde: "Libera um cupom ou brinde especial após a cliente concluir a experiência.",
+  cadastro: "Exibe o cartão opcional para receber novidades da Coleção REVELAR.",
+  metricas: "Registra números anônimos de uso sem identificar nenhuma cliente.",
+} as const;
+
+export function urlLoja(codigo: string): string {
+  return `${LINK_BASE_LOJA}/?loja=${encodeURIComponent(codigo.trim().toLowerCase())}`;
+}
+
+function lerObjeto(valor: unknown): Record<string, unknown> | null {
+  return valor && typeof valor === "object" && !Array.isArray(valor)
+    ? (valor as Record<string, unknown>)
+    : null;
+}
+
+function aplicarParcial(base: ConfiguracaoSistema, camada: unknown): ConfiguracaoSistema {
+  const obj = lerObjeto(camada);
+  if (!obj) return base;
+
+  const recBruto = lerObjeto(obj["recursos"]);
+  const recursos: RecursosConfig = {
+    revelacao_animada:
+      typeof recBruto?.["revelacao_animada"] === "boolean"
+        ? recBruto["revelacao_animada"]
+        : base.recursos.revelacao_animada,
+    cabine: schemaRecursos.shape.cabine.safeParse(recBruto?.["cabine"]).success
+      ? schemaRecursos.shape.cabine.parse(recBruto?.["cabine"])
+      : base.recursos.cabine,
+    timer: schemaRecursos.shape.timer.safeParse(recBruto?.["timer"]).success
+      ? schemaRecursos.shape.timer.parse(recBruto?.["timer"])
+      : base.recursos.timer,
+    boomerang: schemaRecursos.shape.boomerang.safeParse(recBruto?.["boomerang"]).success
+      ? schemaRecursos.shape.boomerang.parse(recBruto?.["boomerang"])
+      : base.recursos.boomerang,
+    combina_com: schemaRecursos.shape.combina_com.safeParse(recBruto?.["combina_com"]).success
+      ? schemaRecursos.shape.combina_com.parse(recBruto?.["combina_com"])
+      : base.recursos.combina_com,
+    quiosque: schemaRecursos.shape.quiosque.safeParse(recBruto?.["quiosque"]).success
+      ? schemaRecursos.shape.quiosque.parse(recBruto?.["quiosque"])
+      : base.recursos.quiosque,
+    brinde: schemaRecursos.shape.brinde.safeParse(recBruto?.["brinde"]).success
+      ? schemaRecursos.shape.brinde.parse(recBruto?.["brinde"])
+      : base.recursos.brinde,
+    cadastro: schemaRecursos.shape.cadastro.safeParse(recBruto?.["cadastro"]).success
+      ? schemaRecursos.shape.cadastro.parse(recBruto?.["cadastro"])
+      : base.recursos.cadastro,
+    metricas: schemaRecursos.shape.metricas.safeParse(recBruto?.["metricas"]).success
+      ? schemaRecursos.shape.metricas.parse(recBruto?.["metricas"])
+      : base.recursos.metricas,
+  };
+
+  const palavrasParsed = schemaListaPalavras.safeParse(obj["palavras"]);
+  return {
+    recursos,
+    palavras: palavrasParsed.success ? palavrasParsed.data : base.palavras,
+  };
+}
+
+/**
+ * Mescla as configurações respeitando a prioridade:
+ * ajustes da loja > configuração geral > padrão do código.
+ */
+export function mesclarConfiguracoes(
+  padrao: ConfiguracaoSistema,
+  geral?: unknown,
+  ajustesLoja?: unknown,
+): ConfiguracaoSistema {
+  const comGeral = aplicarParcial(padrao, geral);
+  return aplicarParcial(comGeral, ajustesLoja);
+}

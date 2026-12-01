@@ -1,0 +1,83 @@
+import { supabase } from "@/integrations/supabase/client";
+import {
+  CONFIG_PADRAO,
+  mesclarConfiguracoes,
+  type ConfiguracaoSistema,
+} from "@/lib/config-dinamica";
+
+const CHAVE_STORAGE = "revelar_config_ativa";
+const TIMEOUT_MS = 2000;
+
+interface CacheConfig {
+  loja: string | null;
+  config: ConfiguracaoSistema;
+}
+
+export function lerConfiguracaoCache(codigoLoja: string | null): ConfiguracaoSistema | null {
+  try {
+    const bruto = sessionStorage.getItem(CHAVE_STORAGE);
+    if (!bruto) return null;
+    const parsed = JSON.parse(bruto) as CacheConfig;
+    if ((parsed.loja ?? null) !== (codigoLoja?.toLowerCase() ?? null)) return null;
+    return mesclarConfiguracoes(CONFIG_PADRAO, parsed.config);
+  } catch {
+    return null;
+  }
+}
+
+function salvarConfiguracaoCache(codigoLoja: string | null, config: ConfiguracaoSistema): void {
+  try {
+    const payload: CacheConfig = { loja: codigoLoja?.toLowerCase() ?? null, config };
+    sessionStorage.setItem(CHAVE_STORAGE, JSON.stringify(payload));
+  } catch {
+    // sessionStorage indisponível — segue normalmente em memória
+  }
+}
+
+/**
+ * Busca a configuração geral e (se existir ?loja=) os ajustes da loja ativa,
+ * com timeout de 2 s. Nunca lança exceção nem bloqueia a abertura ou a câmera.
+ */
+export async function carregarConfiguracaoAtiva(
+  codigoLoja: string | null,
+): Promise<ConfiguracaoSistema> {
+  const fallback = lerConfiguracaoCache(codigoLoja) ?? CONFIG_PADRAO;
+  const slugLoja = codigoLoja?.trim().toLowerCase() || null;
+
+  const busca = (async (): Promise<ConfiguracaoSistema> => {
+    const [resConfig, resLoja] = await Promise.all([
+      supabase.from("configuracoes").select("dados").eq("id", 1).maybeSingle(),
+      slugLoja
+        ? supabase
+            .from("lojas")
+            .select("ajustes")
+            .eq("codigo", slugLoja)
+            .eq("ativa", true)
+            .maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+    ]);
+
+    if (resConfig.error && resLoja.error) {
+      return fallback;
+    }
+
+    const mesclada = mesclarConfiguracoes(
+      CONFIG_PADRAO,
+      resConfig.data?.dados,
+      resLoja.data?.ajustes,
+    );
+    salvarConfiguracaoCache(slugLoja, mesclada);
+    return mesclada;
+  })();
+
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeout = new Promise<ConfiguracaoSistema>((resolve) => {
+    timer = setTimeout(() => resolve(fallback), TIMEOUT_MS);
+  });
+
+  try {
+    return await Promise.race([busca.catch(() => fallback), timeout]);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
