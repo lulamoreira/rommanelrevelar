@@ -59,7 +59,7 @@ export function MiniaturaEfeito({ opcao, categoria, selecionada, quadroRef, onSe
   }, [categoria, opcao, quadroRef]);
   const Icone = opcao.icone === "dado" ? Dice5 : opcao.icone === "raio" ? Zap : ZapOff;
   return (
-    <Button variant="camera" onClick={onSelecionar} aria-label={opcao.nome}
+    <Button variant="camera" data-option={opcao.id} onClick={onSelecionar} aria-label={opcao.nome}
       aria-pressed={selecionada} className={cn("camera-option", selecionada && "is-selected")}>
       <span className="camera-thumbnail">
         <canvas ref={canvasRef} width={120} height={120} aria-hidden="true" />

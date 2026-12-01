@@ -29,6 +29,23 @@ export function BarraEfeitos({ efeitos, palavras, quadroRef, gravando, onAtualiz
   }); return () => { ativo = false; }; }, []);
   const opcoes = useMemo(() => obterOpcoes(categoria, palavras).filter((o) => categoria !== "aplique" ||
     o.id === "nenhum" || disponiveis.includes(o.id)), [categoria, disponiveis, palavras]);
+  // A opção escolhida fica sempre no eixo do disparo (como nos filtros do app Fotos).
+  const trilhoOpcoesRef = useRef<HTMLDivElement | null>(null);
+  const categoriaAnterior = useRef<CategoriaEfeito>(categoria);
+  const opcaoAtiva = useMemo(() => opcoes.find((o) => opcaoSelecionada(o, efeitos))?.id ?? null, [opcoes, efeitos]);
+  useEffect(() => {
+    const trilho = trilhoOpcoesRef.current;
+    if (!trilho || opcaoAtiva === null) return;
+    const item = trilho.querySelector<HTMLElement>(`[data-option="${opcaoAtiva}"]`);
+    if (!item) return;
+    const mesmaCategoria = categoriaAnterior.current === categoria;
+    categoriaAnterior.current = categoria;
+    const suave = mesmaCategoria && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    trilho.scrollTo({
+      left: item.offsetLeft - (trilho.clientWidth - item.clientWidth) / 2,
+      behavior: suave ? "smooth" : "instant",
+    });
+  }, [categoria, opcaoAtiva]);
   const mudar = (nova: CategoriaEfeito) => {
     if (categoriaRef.current === nova) return;
     categoriaRef.current = nova;
@@ -76,7 +93,7 @@ export function BarraEfeitos({ efeitos, palavras, quadroRef, gravando, onAtualiz
   };
   return (
     <div className={cn("camera-effects", gravando && "is-recording")} inert={gravando}>
-      <div key={categoria} role="group" aria-label={`Opções de ${categoria}`} className="camera-options">
+      <div key={categoria} ref={trilhoOpcoesRef} role="group" aria-label={`Opções de ${categoria}`} className="camera-options">
         {!gravando && opcoes.map((o) => <MiniaturaEfeito key={o.id} opcao={o} categoria={categoria}
           quadroRef={quadroRef} selecionada={opcaoSelecionada(o, efeitos)} onSelecionar={() => selecionar(o)} />)}
       </div>
