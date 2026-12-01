@@ -110,6 +110,39 @@ export type Database = {
         }
         Relationships: []
       }
+      cupons: {
+        Row: {
+          cadastro_id: string | null
+          codigo: string
+          created_at: string
+          id: string
+          usado_em: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cadastro_id?: string | null
+          codigo: string
+          created_at?: string
+          id?: string
+          usado_em?: string | null
+        }
+        Update: {
+          cadastro_id?: string | null
+          codigo?: string
+          created_at?: string
+          id?: string
+          usado_em?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cupons_cadastro_id_fkey"
+            columns: ["cadastro_id"]
+            isOneToOne: false
+            referencedRelation: "cadastros"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       eventos: {
         Row: {
           aplique: string | null
@@ -184,6 +217,49 @@ export type Database = {
         }
         Relationships: []
       }
+      produtos: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          destaque: boolean
+          id: string
+          imagem_url: string
+          link: string
+          lojas: string[]
+          nome: string
+          ordem: number
+          palavras: string[]
+          preco_texto: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          destaque?: boolean
+          id?: string
+          imagem_url: string
+          link: string
+          lojas?: string[]
+          nome: string
+          ordem?: number
+          palavras?: string[]
+          preco_texto?: string | null
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          destaque?: boolean
+          id?: string
+          imagem_url?: string
+          link?: string
+          lojas?: string[]
+          nome?: string
+          ordem?: number
+          palavras?: string[]
+          preco_texto?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -227,6 +303,21 @@ export type Database = {
       }
       metricas: {
         Args: { fim?: string; inicio?: string; p_loja?: string }
+        Returns: Json
+      }
+      registrar_cadastro: {
+        Args: {
+          p_aceite_termos: boolean
+          p_aplique?: string
+          p_dry_run?: boolean
+          p_email: string
+          p_loja?: string
+          p_moldura?: string
+          p_nome: string
+          p_palavra?: string
+          p_telefone: string
+          p_versao_termo: string
+        }
         Returns: Json
       }
     }

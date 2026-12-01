@@ -8,6 +8,7 @@ import { obterConfiguracaoAdmin, salvarConfiguracaoAdmin } from "@/lib/admin-pai
 import { CONFIG_PADRAO, type ConfiguracaoSistema } from "@/lib/config-dinamica";
 import { CamposRecursos } from "./CamposRecursos";
 import { EditorPalavras } from "./EditorPalavras";
+import { GestaoCupons } from "./GestaoCupons";
 
 function formatarDataHora(iso: string | null): string {
   if (!iso) return "—";
@@ -114,6 +115,10 @@ export function AbaConfiguracoes() {
         onChangeGeral={(recursos) => setRascunho({ ...rascunho, recursos })}
         desabilitado={salvando}
       />
+
+      {rascunho.recursos.brinde.ativo && rascunho.recursos.brinde.tipo === "codigos_individuais" && (
+        <GestaoCupons />
+      )}
 
       <section className="admin-settings-group" aria-label="Palavras de estilo">
         <h3 className="admin-settings-title">Palavras de estilo</h3>

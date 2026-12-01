@@ -313,8 +313,100 @@ export function CamposRecursos({
                 aria-label="Brinde"
                 checked={brinde.ativo}
                 disabled={desabilitado}
-                onCheckedChange={(v) => atualizar("brinde", { ativo: v })}
+                onCheckedChange={(v) => atualizar("brinde", { ...brinde, ativo: v })}
               />
+            }
+            extras={
+              brinde.ativo && (
+                <div className="grid w-full gap-3 sm:grid-cols-2">
+                  <label className="admin-label sm:col-span-2">
+                    Título do brinde
+                    <Input
+                      maxLength={120}
+                      value={brinde.titulo}
+                      disabled={desabilitado}
+                      placeholder="Ganhe 10% na sua próxima compra"
+                      onChange={(e) => atualizar("brinde", { ...brinde, titulo: e.target.value })}
+                    />
+                  </label>
+                  <label className="admin-label sm:col-span-2">
+                    Descrição (opcional)
+                    <Input
+                      maxLength={240}
+                      value={brinde.descricao}
+                      disabled={desabilitado}
+                      placeholder="Apresente o código no caixa ou use no site."
+                      onChange={(e) => atualizar("brinde", { ...brinde, descricao: e.target.value })}
+                    />
+                  </label>
+                  <label className="admin-label">
+                    Tipo de brinde
+                    <select
+                      value={brinde.tipo}
+                      disabled={desabilitado}
+                      onChange={(e) =>
+                        atualizar("brinde", {
+                          ...brinde,
+                          tipo: e.target.value as "sem_codigo" | "codigo_unico" | "codigos_individuais",
+                        })
+                      }
+                    >
+                      <option value="sem_codigo">Sem código</option>
+                      <option value="codigo_unico">Código único</option>
+                      <option value="codigos_individuais">Códigos individuais (estoque)</option>
+                    </select>
+                  </label>
+                  {brinde.tipo === "codigo_unico" && (
+                    <label className="admin-label">
+                      Código único
+                      <Input
+                        maxLength={64}
+                        value={brinde.codigo}
+                        disabled={desabilitado}
+                        placeholder="REVELAR10"
+                        onChange={(e) => atualizar("brinde", { ...brinde, codigo: e.target.value })}
+                      />
+                    </label>
+                  )}
+                  <label className="admin-label">
+                    Validade (opcional)
+                    <Input
+                      type="date"
+                      value={brinde.validade}
+                      disabled={desabilitado}
+                      onChange={(e) => atualizar("brinde", { ...brinde, validade: e.target.value })}
+                    />
+                  </label>
+                  <label className="admin-label">
+                    Link do regulamento (opcional)
+                    <Input
+                      type="url"
+                      maxLength={300}
+                      value={brinde.regulamento_url}
+                      disabled={desabilitado}
+                      placeholder="https://www.rommanel.com.br/regulamento"
+                      onChange={(e) => atualizar("brinde", { ...brinde, regulamento_url: e.target.value })}
+                    />
+                  </label>
+                  <label className="admin-label sm:col-span-2">
+                    Lojas participantes (códigos separados por vírgula; vazio = todas)
+                    <Input
+                      value={brinde.lojas.join(", ")}
+                      disabled={desabilitado}
+                      placeholder="sp-morumbi, rj-barra"
+                      onChange={(e) =>
+                        atualizar("brinde", {
+                          ...brinde,
+                          lojas: e.target.value
+                            .split(",")
+                            .map((s) => s.trim().toLowerCase())
+                            .filter(Boolean),
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+              )
             }
           />
         </div>

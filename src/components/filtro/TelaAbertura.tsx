@@ -8,10 +8,21 @@ import {
 
 export interface TelaAberturaProps {
   carregando: boolean;
+  modoQuiosque?: boolean;
+  validadeQuiosqueHoras?: number;
   onIniciar: () => void;
 }
 
-export function TelaAbertura({ carregando, onIniciar }: TelaAberturaProps) {
+export function TelaAbertura({
+  carregando,
+  modoQuiosque = false,
+  validadeQuiosqueHoras = 24,
+  onIniciar,
+}: TelaAberturaProps) {
+  const avisoPrivacidade = modoQuiosque
+    ? `Sua foto fica disponível só para você por ${validadeQuiosqueHoras} h`
+    : FRASES.privacidade;
+
   return (
     <main className="bg-campanha safe-pt safe-pb relative flex min-h-dvh w-full flex-col items-center justify-between overflow-hidden px-10 text-center text-papel">
       <TiraFilmeDecorativa />
@@ -42,7 +53,7 @@ export function TelaAbertura({ carregando, onIniciar }: TelaAberturaProps) {
 
       <footer className="relative z-10 flex flex-col items-center gap-2 pb-2">
         <LogoRommanelRodape />
-        <p className="text-xs font-normal text-papel/90">{FRASES.privacidade}</p>
+        <p className="text-xs font-normal text-papel/90">{avisoPrivacidade}</p>
       </footer>
     </main>
   );

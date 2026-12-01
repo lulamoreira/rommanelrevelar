@@ -1,11 +1,14 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Download, LoaderCircle, RotateCcw, Share2 } from "lucide-react";
+import { Download, LoaderCircle, QrCode, RotateCcw, Share2 } from "lucide-react";
 import { FRASES, type EstadoEfeitos } from "@/config/filtro";
 import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
 import { baixarMidia, compartilharMidia } from "@/filtro/compartilhar";
 import { registrarEvento } from "@/filtro/metricas";
+import { CONFIG_PADRAO, type RecursosConfig } from "@/lib/config-dinamica";
 import { cn } from "@/lib/utils";
 const CadastroOpcional = lazy(() => import("./CadastroOpcional"));
+const CarrosselProdutos = lazy(() => import("./CarrosselProdutos"));
+const ModalQuiosqueQr = lazy(() => import("./ModalQuiosqueQr"));
 
 export interface TelaResultadoProps {
   midia: MidiaCapturada;
@@ -13,7 +16,12 @@ export interface TelaResultadoProps {
   boomerangMidia?: MidiaCapturada | null;
   boomerangStatus?: "inativo" | "montando" | "pronto";
   revelacaoAnimada?: boolean;
+  palavraRecomendacao?: string | null;
+  recursos?: RecursosConfig;
+  loja?: string | null;
+  modoQuiosque?: boolean;
   onTirarOutra: () => void;
+  onConcluirQuiosque?: () => void;
   efeitos: EstadoEfeitos;
   mostrarCadastro?: boolean;
 }
@@ -24,13 +32,19 @@ export function TelaResultado({
   boomerangMidia = null,
   boomerangStatus = "inativo",
   revelacaoAnimada = true,
+  palavraRecomendacao = null,
+  recursos = CONFIG_PADRAO.recursos,
+  loja = null,
+  modoQuiosque = false,
   efeitos,
   mostrarCadastro = true,
   onTirarOutra,
+  onConcluirQuiosque,
 }: TelaResultadoProps) {
   const [compartilhando, setCompartilhando] = useState(false);
   const [selecao, setSelecao] = useState<"foto" | "boomerang">("foto");
   const [pulouRevelacao, setPulouRevelacao] = useState(!revelacaoAnimada);
+  const [modalQrAberto, setModalQrAberto] = useState(false);
 
   useEffect(() => {
     setSelecao("foto");
@@ -158,14 +172,25 @@ export function TelaResultado({
         </button>
 
         <div className="grid w-full grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={handleBaixar}
-            className="btn-contorno-campanha inline-flex items-center justify-center gap-2 px-4 text-sm"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span>Baixar</span>
-          </button>
+          {modoQuiosque ? (
+            <button
+              type="button"
+              onClick={() => setModalQrAberto(true)}
+              className="btn-contorno-campanha inline-flex items-center justify-center gap-1.5 px-3 text-xs leading-tight"
+            >
+              <QrCode className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Levar para o meu celular</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleBaixar}
+              className="btn-contorno-campanha inline-flex items-center justify-center gap-2 px-4 text-sm"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>Baixar</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -177,13 +202,51 @@ export function TelaResultado({
           </button>
         </div>
 
+        {recursos.combina_com.ativo && (
+          <Suspense fallback={null}>
+            <CarrosselProdutos
+              palavra={palavraRecomendacao}
+              loja={loja}
+              maxProdutos={recursos.combina_com.max_produtos}
+              moldura={efeitos.moldura}
+              aplique={efeitos.aplique ?? "nenhum"}
+            />
+          </Suspense>
+        )}
+
         {mostrarCadastro && (
-          <Suspense fallback={null}><CadastroOpcional efeitos={efeitos} /></Suspense>
+          <Suspense fallback={null}>
+            <CadastroOpcional
+              efeitos={efeitos}
+              brinde={recursos.brinde}
+              loja={loja}
+            />
+          </Suspense>
         )}
         <p className="sombra-texto-campanha mt-2 text-xs font-normal text-papel/95">
           {FRASES.rodapeResultado}
         </p>
       </section>
+
+      {modoQuiosque && modalQrAberto && (
+        <Suspense fallback={null}>
+          <ModalQuiosqueQr
+            aberto={modalQrAberto}
+            midia={midiaAtiva}
+            validadeHoras={recursos.quiosque.validade_horas}
+            loja={loja}
+            moldura={efeitos.moldura}
+            aplique={efeitos.aplique ?? "nenhum"}
+            palavra={palavraRecomendacao}
+            modo={modoAtivo}
+            onFechar={() => setModalQrAberto(false)}
+            onPronto={() => {
+              setModalQrAberto(false);
+              onConcluirQuiosque?.();
+            }}
+          />
+        </Suspense>
+      )}
     </main>
   );
 }

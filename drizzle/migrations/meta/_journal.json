@@ -29,6 +29,13 @@
       "when": 1796155672310,
       "tag": "0003_painel_controle_config_lojas_metricas",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796156793152,
+      "tag": "0004_produtos_brinde_cupons_quiosque",
+      "breakpoints": true
     }
   ]
 }

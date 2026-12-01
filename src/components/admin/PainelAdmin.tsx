@@ -11,16 +11,18 @@ import { LoginAdmin } from "./LoginAdmin";
 import { TabelaCadastros } from "./TabelaCadastros";
 import { AbaResultados } from "./AbaResultados";
 import { AbaLojas } from "./AbaLojas";
+import { AbaProdutos } from "./AbaProdutos";
 import { AbaConfiguracoes } from "./AbaConfiguracoes";
 import { AbaDiagnostico } from "./AbaDiagnostico";
 import type { Tables } from "@/integrations/supabase/types";
 
-type AbaAdmin = "resultados" | "cadastros" | "lojas" | "configuracoes" | "diagnostico";
+type AbaAdmin = "resultados" | "cadastros" | "lojas" | "produtos" | "configuracoes" | "diagnostico";
 
 const ABAS: readonly { id: AbaAdmin; rotulo: string }[] = [
   { id: "resultados", rotulo: "Resultados" },
   { id: "cadastros", rotulo: "Cadastros" },
   { id: "lojas", rotulo: "Lojas" },
+  { id: "produtos", rotulo: "Produtos" },
   { id: "configuracoes", rotulo: "Configurações" },
   { id: "diagnostico", rotulo: "Diagnóstico" },
 ];
@@ -85,6 +87,7 @@ function ConteudoAdmin({ onSair }: { onSair: () => Promise<void> }) {
         {aba === "resultados" && <AbaResultados />}
         {aba === "cadastros" && <AbaCadastros />}
         {aba === "lojas" && <AbaLojas />}
+        {aba === "produtos" && <AbaProdutos />}
         {aba === "configuracoes" && <AbaConfiguracoes />}
         {aba === "diagnostico" && <AbaDiagnostico />}
       </div>

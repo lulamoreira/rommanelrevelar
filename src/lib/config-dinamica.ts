@@ -48,7 +48,14 @@ export const schemaRecursos = z.object({
     validade_horas: z.number().int().min(1).max(168),
   }),
   brinde: z.object({
-    ativo: z.boolean(),
+    ativo: z.boolean().default(false),
+    titulo: z.string().trim().max(120).default("Ganhe 10% na sua próxima compra"),
+    descricao: z.string().trim().max(240).default(""),
+    tipo: z.enum(["sem_codigo", "codigo_unico", "codigos_individuais"]).default("sem_codigo"),
+    codigo: z.string().trim().max(64).default(""),
+    validade: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).or(z.literal("")).default(""),
+    regulamento_url: z.string().trim().max(300).default(""),
+    lojas: z.array(z.string().trim().toLowerCase()).default([]),
   }),
   cadastro: z.object({
     ativo: z.boolean(),
@@ -103,6 +110,40 @@ export const schemaLojaInput = z.object({
 });
 
 export type LojaInput = z.infer<typeof schemaLojaInput>;
+export type BrindeConfig = RecursosConfig["brinde"];
+
+export const schemaProdutoInput = z.object({
+  nome: z.string().trim().min(2, "Informe o nome do produto.").max(120),
+  preco_texto: z.string().trim().max(40).default(""),
+  link: z.string().trim().regex(/^https?:\/\/.+/, "Informe um link válido (https://...)."),
+  imagem_url: z.string().trim().min(5, "Envie uma foto do produto."),
+  palavras: z.array(z.string().trim().toUpperCase()).default([]),
+  lojas: z.array(z.string().trim().toLowerCase()).default([]),
+  destaque: z.boolean().default(false),
+  ativo: z.boolean().default(true),
+  ordem: z.number().int().min(0).max(9999).default(0),
+});
+
+export type ProdutoInput = z.infer<typeof schemaProdutoInput>;
+
+export const BRINDE_PADRAO: BrindeConfig = {
+  ativo: false,
+  titulo: "Ganhe 10% na sua próxima compra",
+  descricao: "",
+  tipo: "sem_codigo",
+  codigo: "",
+  validade: "",
+  regulamento_url: "",
+  lojas: [],
+};
+
+export function brindeAtivoParaLoja(brinde: BrindeConfig, loja: string | null): boolean {
+  if (!brinde.ativo) return false;
+  if (brinde.lojas.length === 0) return true;
+  if (!loja) return false;
+  const slug = loja.trim().toLowerCase();
+  return brinde.lojas.some((l) => l.toLowerCase() === slug);
+}
 
 export const CONFIG_PADRAO: ConfiguracaoSistema = {
   recursos: {
@@ -112,7 +153,7 @@ export const CONFIG_PADRAO: ConfiguracaoSistema = {
     boomerang: { ativo: true },
     combina_com: { ativo: false, max_produtos: 3 },
     quiosque: { ativo: false, descanso_segundos: 60, validade_horas: 24 },
-    brinde: { ativo: false },
+    brinde: { ...BRINDE_PADRAO },
     cadastro: { ativo: true },
     metricas: { ativo: true },
   },

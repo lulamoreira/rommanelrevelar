@@ -1,24 +1,59 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LoaderCircle, X } from "lucide-react";
+import { Check, Copy, Gift, LoaderCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Drawer, DrawerContent, DrawerTitle, DrawerDescription } from "@/components/ui/drawer";
 import { URL_POLITICA_PRIVACIDADE, type EstadoEfeitos } from "@/config/filtro";
 import { mascararTelefone, prepararCadastro, schemaCadastro, type CamposCadastro } from "@/lib/cadastro-schema";
+import { BRINDE_PADRAO, brindeAtivoParaLoja, type BrindeConfig } from "@/lib/config-dinamica";
 import { supabase } from "@/integrations/supabase/client";
 import { registrarEvento } from "@/filtro/metricas";
 
-export interface CadastroOpcionalProps { efeitos: EstadoEfeitos }
-export default function CadastroOpcional({ efeitos }: CadastroOpcionalProps) {
+interface RespostaBrinde {
+  titulo?: string;
+  descricao?: string;
+  tipo?: string;
+  validade?: string;
+  regulamento_url?: string;
+  codigo?: string | null;
+  esgotado?: boolean;
+}
+
+export interface CadastroOpcionalProps {
+  efeitos: EstadoEfeitos;
+  brinde?: BrindeConfig;
+  loja?: string | null;
+}
+
+function formatarValidade(iso: string | undefined): string | null {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const [ano, mes, dia] = iso.split("-");
+  return `${dia}/${mes}/${ano}`;
+}
+
+export default function CadastroOpcional({
+  efeitos,
+  brinde = BRINDE_PADRAO,
+  loja: lojaProp = null,
+}: CadastroOpcionalProps) {
   const [aberto, setAberto] = useState(false);
   const [oculto, setOculto] = useState(false);
   const [sucesso, setSucesso] = useState(false);
+  const [brindeRecebido, setBrindeRecebido] = useState<RespostaBrinde | null>(null);
+  const [copiado, setCopiado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const form = useForm<CamposCadastro, unknown, ReturnType<typeof schemaCadastro.parse>>({
     resolver: zodResolver(schemaCadastro), defaultValues: { nome: "", telefone: "", email: "", aceite_termos: false, empresa: "" },
   });
+
+  let lojaAtual = lojaProp;
+  if (!lojaAtual) {
+    try { lojaAtual = sessionStorage.getItem("revelar_codigo_loja"); } catch { /* opcional */ }
+  }
+  const temBrindeAtivo = brindeAtivoParaLoja(brinde, lojaAtual);
+
   useEffect(() => { try { setOculto(sessionStorage.getItem("revelar-cadastro-dispensado") === "1"); } catch { /* Sem armazenamento, segue opcional. */ } }, []);
   const dispensar = () => { setOculto(true); try { sessionStorage.setItem("revelar-cadastro-dispensado", "1"); } catch { /* Não bloqueia a foto. */ } };
   const enviar = form.handleSubmit(async (campos) => {
@@ -26,14 +61,25 @@ export default function CadastroOpcional({ efeitos }: CadastroOpcionalProps) {
     try {
       // Honeypot: nunca transmite nem grava entradas automatizadas identificadas.
       if (!campos.empresa) {
-        let loja: string | null = null;
-        try { loja = sessionStorage.getItem("revelar_codigo_loja"); } catch { /* Loja é opcional. */ }
-        const payload = prepararCadastro(campos, efeitos, loja);
-        const { error } = await supabase.from("cadastros").insert(payload);
-        if (error && error.code !== "23505") throw new Error("Falha no envio");
+        const payload = prepararCadastro(campos, efeitos, lojaAtual);
+        const { data, error } = await supabase.rpc("registrar_cadastro", {
+          p_nome: payload.nome,
+          p_telefone: payload.telefone,
+          p_email: payload.email,
+          p_aceite_termos: payload.aceite_termos,
+          p_versao_termo: payload.versao_termo,
+          ...(payload.loja ? { p_loja: payload.loja } : {}),
+          p_moldura: payload.moldura,
+          p_aplique: payload.aplique,
+          ...(payload.palavra ? { p_palavra: payload.palavra } : {}),
+          p_dry_run: false,
+        });
+        if (error) throw new Error("Falha no envio");
+        const resp = data as { ok?: boolean; brinde?: RespostaBrinde | null } | null;
+        if (resp?.brinde) setBrindeRecebido(resp.brinde);
         registrarEvento({
           tipo: "cadastro",
-          loja,
+          loja: lojaAtual,
           moldura: efeitos.moldura,
           aplique: efeitos.aplique ?? "nenhum",
           palavra: efeitos.palavraAtiva ? efeitos.palavraEscolhida : null,
@@ -42,12 +88,68 @@ export default function CadastroOpcional({ efeitos }: CadastroOpcionalProps) {
       setSucesso(true); setAberto(false); dispensar();
     } catch { setErro("Não foi possível enviar agora. Sua foto continua disponível; tente novamente."); }
   });
+
+  const copiarCodigo = async (codigo: string) => {
+    try {
+      await navigator.clipboard.writeText(codigo);
+      setCopiado(true);
+      window.setTimeout(() => setCopiado(false), 2000);
+    } catch { /* fallback silencioso */ }
+  };
+
+  const validadeFmt = formatarValidade(brindeRecebido?.validade);
+
   return <>
-    {sucesso && <p role="status" className="cadastro-success">Pronto! Obrigada por se revelar com a gente ✨</p>}
+    {sucesso && (
+      <div role="status" className="cadastro-success flex w-full flex-col items-center gap-2">
+        <p>Pronto! Obrigada por se revelar com a gente ✨</p>
+        {brindeRecebido?.esgotado && (
+          <p className="text-xs font-medium text-papel/90">Os brindes desta ação esgotaram.</p>
+        )}
+        {brindeRecebido && !brindeRecebido.esgotado && (
+          <div className="mt-1 flex w-full flex-col items-center gap-2 rounded-2xl bg-papel/95 p-3 text-ameixa-escura shadow-md">
+            {brindeRecebido.titulo && <p className="text-xs font-semibold">{brindeRecebido.titulo}</p>}
+            {brindeRecebido.descricao && <p className="text-xs text-ameixa-escura/80">{brindeRecebido.descricao}</p>}
+            {brindeRecebido.codigo && (
+              <div className="flex w-full items-center justify-between gap-2 rounded-xl border border-ameixa/20 bg-ameixa/5 px-3 py-2">
+                <span className="font-mono text-lg font-bold tracking-wider text-ameixa-escura">
+                  {brindeRecebido.codigo}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void copiarCodigo(brindeRecebido.codigo!)}
+                >
+                  {copiado ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copiado ? "Copiado" : "Copiar"}
+                </Button>
+              </div>
+            )}
+            {validadeFmt && <p className="text-[11px] text-ameixa-escura/70">Válido até {validadeFmt}</p>}
+            {brindeRecebido.regulamento_url && (
+              <a
+                href={brindeRecebido.regulamento_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] underline text-ameixa"
+              >
+                Ver regulamento
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+    )}
     {!oculto && <aside className="cadastro-convite">
-      <p>Quer receber as novidades da Coleção REVELAR?</p>
+      <p className="flex items-center justify-center gap-1.5">
+        {temBrindeAtivo && <Gift className="h-4 w-4 shrink-0" aria-hidden="true" />}
+        <span>{temBrindeAtivo && brinde.titulo ? brinde.titulo : "Quer receber as novidades da Coleção REVELAR?"}</span>
+      </p>
       <div className="flex items-center justify-center gap-3">
-        <Button variant="camera" className="cadastro-convite-button" onClick={() => setAberto(true)}>Quero receber</Button>
+        <Button variant="camera" className="cadastro-convite-button" onClick={() => setAberto(true)}>
+          {temBrindeAtivo ? "Quero meu brinde" : "Quero receber"}
+        </Button>
         <Button variant="link" className="text-papel text-xs" onClick={dispensar}>Agora não</Button>
       </div>
     </aside>}

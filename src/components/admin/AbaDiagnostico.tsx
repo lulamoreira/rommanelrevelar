@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { createClient } from "@supabase/supabase-js";
+import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, LoaderCircle, Play, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Database } from "@/integrations/supabase/types";
+import { VERSAO_TERMO } from "@/config/filtro";
 import { detectarPlataforma } from "@/filtro/metricas";
 import { detectarSuporteVideoMp4 } from "@/filtro/captura/capturaMidia";
+import { contarArquivosVencidosQuiosqueAdmin } from "@/lib/admin-recursos.functions";
 
 interface ItemDiagnostico {
   id: string;
@@ -40,6 +43,7 @@ function criarClienteAnonimo() {
 export function AbaDiagnostico() {
   const [rodando, setRodando] = useState(false);
   const [itens, setItens] = useState<ItemDiagnostico[]>([]);
+  const contarVencidosQuiosque = useServerFn(contarArquivosVencidosQuiosqueAdmin);
 
   const rodar = async () => {
     setRodando(true);
@@ -204,6 +208,76 @@ export function AbaDiagnostico() {
         ? `Sim — formato ativo: ${mp4.mime ?? "video/mp4"} (Vídeo e Boomerang habilitados).`
         : "Não neste navegador (informativo: o app oculta vídeo e Boomerang e mantém apenas foto).",
     });
+
+    // 8. Ler produtos ativos (anônimo)
+    try {
+      const { data, error } = await anon.from("produtos").select("id, nome").eq("ativo", true).limit(5);
+      if (error) throw new Error(error.message);
+      resultados.push({
+        id: "produtos-publico",
+        nome: "Ler produtos ativos (anônimo)",
+        status: "ok",
+        detalhe: `Leitura pública OK (${data?.length ?? 0} produto(s) ativo(s) retornado(s)).`,
+      });
+    } catch (e) {
+      resultados.push({
+        id: "produtos-publico",
+        nome: "Ler produtos ativos (anônimo)",
+        status: "erro",
+        detalhe: e instanceof Error ? e.message : "Falha ao ler produtos.",
+      });
+    }
+
+    // 9. Testar função registrar_cadastro com dry_run = true (anônimo)
+    try {
+      const { data, error } = await anon.rpc("registrar_cadastro", {
+        p_nome: "Teste Diagnóstico",
+        p_telefone: "11999999999",
+        p_email: "diagnostico@exemplo.com",
+        p_aceite_termos: true,
+        p_versao_termo: VERSAO_TERMO,
+        p_moldura: "polaroid",
+        p_aplique: "nenhum",
+        p_dry_run: true,
+      });
+      if (error) throw new Error(error.message);
+      const ok = Boolean((data as { ok?: boolean; dry_run?: boolean } | null)?.ok);
+      if (!ok) throw new Error("Resposta inesperada da função registrar_cadastro.");
+      resultados.push({
+        id: "registrar-cadastro-dry-run",
+        nome: "Função registrar_cadastro (anônimo, dry_run = true)",
+        status: "ok",
+        detalhe: "Validação OK sem gravar cadastro nem consumir cupom.",
+      });
+    } catch (e) {
+      resultados.push({
+        id: "registrar-cadastro-dry-run",
+        nome: "Função registrar_cadastro (anônimo, dry_run = true)",
+        status: "erro",
+        detalhe: e instanceof Error ? e.message : "Falha ao chamar registrar_cadastro.",
+      });
+    }
+
+    // 10. Arquivos vencidos no bucket "quiosque" (monitoramento da limpeza horária)
+    try {
+      const { vencidos, ativos } = await contarVencidosQuiosque();
+      resultados.push({
+        id: "quiosque-limpeza",
+        nome: "Limpeza automática do quiosque (arquivos vencidos)",
+        status: vencidos === 0 ? "ok" : "erro",
+        detalhe:
+          vencidos === 0
+            ? `Nenhum arquivo vencido pendente (${ativos} arquivo(s) ainda dentro do prazo).`
+            : `${vencidos} arquivo(s) vencido(s) aguardando remoção (${ativos} ativo(s)). Se este número crescer, a limpeza horária não está rodando.`,
+      });
+    } catch (e) {
+      resultados.push({
+        id: "quiosque-limpeza",
+        nome: "Limpeza automática do quiosque (arquivos vencidos)",
+        status: "erro",
+        detalhe: e instanceof Error ? e.message : "Falha ao consultar bucket quiosque.",
+      });
+    }
 
     setItens(resultados);
     setRodando(false);

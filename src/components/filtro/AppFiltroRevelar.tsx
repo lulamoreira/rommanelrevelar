@@ -15,31 +15,42 @@ import { ehNavegadorDeApp, salvarCodigoLojaDaUrl } from "@/filtro/puros/ambiente
 import { iniciarRoleta, type EstadoRoleta } from "@/filtro/puros/roleta";
 import { TelaAbertura } from "./TelaAbertura";
 import { TelaCamera, type ResultadoCapturaCamera } from "./TelaCamera";
+import { TelaDescansoQuiosque } from "./TelaDescansoQuiosque";
 import { TelaErroCamera } from "./TelaErroCamera";
 import { TelaNavegadorApp } from "./TelaNavegadorApp";
 import { TelaResultado } from "./TelaResultado";
 import { obterApliquePadrao } from "@/filtro/puros/apliques";
+import { lerModoQuiosqueDaUrl } from "@/filtro/puros/recursosLoja";
 import { carregarConfiguracaoAtiva } from "@/filtro/configCliente";
 import { definirMetricasAtivas, iniciarColetorMetricas, registrarEvento } from "@/filtro/metricas";
 import { CONFIG_PADRAO, type ConfiguracaoSistema } from "@/lib/config-dinamica";
 
-type TelaAtiva = "abertura" | "navegador_app" | "camera" | "resultado" | "erro";
+type TelaAtiva = "descanso" | "abertura" | "navegador_app" | "camera" | "resultado" | "erro";
 
 export default function AppFiltroRevelar() {
-  const [tela, setTela] = useState<TelaAtiva>(() =>
-    typeof navigator !== "undefined" && ehNavegadorDeApp(navigator.userAgent)
-      ? "navegador_app"
-      : "abertura",
+  const [quiosquePorUrl] = useState<boolean>(() =>
+    typeof window !== "undefined" ? lerModoQuiosqueDaUrl(window.location.search) : false,
   );
+  const [tela, setTela] = useState<TelaAtiva>(() => {
+    if (typeof window !== "undefined" && lerModoQuiosqueDaUrl(window.location.search)) {
+      return "descanso";
+    }
+    return typeof navigator !== "undefined" && ehNavegadorDeApp(navigator.userAgent)
+      ? "navegador_app"
+      : "abertura";
+  });
   const [erroCamera, setErroCamera] = useState<ErroCameraTipo>("permissao_negada");
   const [abrindoCamera, setAbrindoCamera] = useState(false);
   const [efeitos, setEfeitos] = useState<EstadoEfeitos>(PRESET_INICIAL);
   const [config, setConfig] = useState<ConfiguracaoSistema>(CONFIG_PADRAO);
+  const [codigoLoja, setCodigoLoja] = useState<string | null>(null);
   const [midia, setMidia] = useState<MidiaCapturada | null>(null);
   const [modoMidia, setModoMidia] = useState<"foto" | "cabine" | "video">("foto");
+  const [palavraCabine, setPalavraCabine] = useState<string | null>(null);
   const [boomerangMidia, setBoomerangMidia] = useState<MidiaCapturada | null>(null);
   const [boomerangStatus, setBoomerangStatus] = useState<"inativo" | "montando" | "pronto">("inativo");
   const boomerangIdRef = useRef(0);
+  const modoQuiosque = quiosquePorUrl || config.recursos.quiosque.ativo;
 
   const gerenciadorRef = useRef<GerenciadorCamera | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -54,6 +65,7 @@ export default function AppFiltroRevelar() {
   // Lê ?loja=CODIGO da URL e guarda em sessionStorage
   useEffect(() => {
     const loja = salvarCodigoLojaDaUrl();
+    setCodigoLoja(loja);
     const pararMetricas = iniciarColetorMetricas();
     registrarEvento({ tipo: "abriu", loja });
     let ativo = true;
@@ -61,12 +73,51 @@ export default function AppFiltroRevelar() {
       if (!ativo) return;
       setConfig(carregada);
       definirMetricasAtivas(carregada.recursos.metricas.ativo);
+      if (carregada.recursos.quiosque.ativo && telaRef.current === "abertura") {
+        setTela("descanso");
+      }
     });
     return () => {
       ativo = false;
       pararMetricas();
     };
   }, []);
+
+  // Reseta completamente o quiosque e limpa a memória do tablet
+  const resetarParaDescanso = useCallback(() => {
+    boomerangIdRef.current += 1;
+    gerenciadorRef.current?.desligar();
+    setMidia(null);
+    setBoomerangMidia(null);
+    setBoomerangStatus("inativo");
+    setPalavraCabine(null);
+    setEfeitos(PRESET_INICIAL);
+    try {
+      sessionStorage.removeItem("revelar-cadastro-dispensado");
+    } catch {
+      // ignora em ambiente sem storage
+    }
+    setTela("descanso");
+  }, []);
+
+  // Inatividade global no modo quiosque: após descanso_segundos sem toque, volta ao descanso
+  useEffect(() => {
+    if (!modoQuiosque || tela === "descanso") return;
+    const timeoutMs = Math.max(10, config.recursos.quiosque.descanso_segundos) * 1000;
+    let timerId = window.setTimeout(resetarParaDescanso, timeoutMs);
+
+    const reiniciar = () => {
+      window.clearTimeout(timerId);
+      timerId = window.setTimeout(resetarParaDescanso, timeoutMs);
+    };
+
+    const eventos = ["pointerdown", "touchstart", "keydown", "click"] as const;
+    for (const ev of eventos) window.addEventListener(ev, reiniciar, { passive: true });
+    return () => {
+      window.clearTimeout(timerId);
+      for (const ev of eventos) window.removeEventListener(ev, reiniciar);
+    };
+  }, [modoQuiosque, tela, config.recursos.quiosque.descanso_segundos, resetarParaDescanso]);
 
   const abrirOuReaproveitarCamera = useCallback(async () => {
     const gerenciador = gerenciadorRef.current;
@@ -173,10 +224,11 @@ export default function AppFiltroRevelar() {
       modo: resultado.modo,
       moldura: efeitos.moldura,
       aplique: efeitos.aplique ?? "nenhum",
-      palavra: efeitos.palavraAtiva ? efeitos.palavraEscolhida : null,
+      palavra: resultado.palavraPrimeiraPose ?? (efeitos.palavraAtiva ? efeitos.palavraEscolhida : null),
     });
     setMidia(resultado.midia);
     setModoMidia(resultado.modo);
+    setPalavraCabine(resultado.palavraPrimeiraPose ?? null);
     setBoomerangMidia(null);
     const idAtual = ++boomerangIdRef.current;
     if (resultado.boomerangPromessa) {
@@ -239,9 +291,15 @@ export default function AppFiltroRevelar() {
         <TelaNavegadorApp onContinuarMesmoAssim={() => setTela("abertura")} />
       )}
 
+      {tela === "descanso" && (
+        <TelaDescansoQuiosque onComecar={() => setTela("abertura")} />
+      )}
+
       {tela === "abertura" && (
         <TelaAbertura
           carregando={abrindoCamera}
+          modoQuiosque={modoQuiosque}
+          validadeQuiosqueHoras={config.recursos.quiosque.validade_horas}
           onIniciar={() => void abrirOuReaproveitarCamera()}
         />
       )}
@@ -266,8 +324,19 @@ export default function AppFiltroRevelar() {
           boomerangStatus={boomerangStatus}
           revelacaoAnimada={config.recursos.revelacao_animada}
           efeitos={efeitos}
+          palavraRecomendacao={
+            modoMidia === "cabine"
+              ? palavraCabine
+              : efeitos.palavraAtiva
+                ? efeitos.palavraEscolhida
+                : null
+          }
+          recursos={config.recursos}
+          loja={codigoLoja}
+          modoQuiosque={modoQuiosque}
           mostrarCadastro={config.recursos.cadastro.ativo}
           onTirarOutra={handleTirarOutra}
+          onConcluirQuiosque={resetarParaDescanso}
         />
       )}
 

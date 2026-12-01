@@ -50,6 +50,7 @@ export interface ResultadoCapturaCamera {
   midia: MidiaCapturada;
   modo: "foto" | "cabine" | "video";
   boomerangPromessa?: Promise<MidiaCapturada | null>;
+  palavraPrimeiraPose?: string | null;
 }
 
 export interface TelaCameraProps {
@@ -433,7 +434,11 @@ export function TelaCamera({
       if (token.cancelado) return;
       const midiaCabine = await montarFotoCabine(poses, efeitosRef.current);
       if (!token.cancelado) {
-        onCapturar({ midia: midiaCabine, modo: "cabine" });
+        onCapturar({
+          midia: midiaCabine,
+          modo: "cabine",
+          palavraPrimeiraPose: poses[0]?.palavra ?? null,
+        });
       }
     } catch {
       if (!token.cancelado) {
