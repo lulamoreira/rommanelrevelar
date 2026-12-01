@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Arquitetura do Filtro REVELAR
+
+- **Pipeline único de renderização (`src/filtro/desenho/desenharQuadro.ts`).** Preview (720×1280), foto (1080×1920 JPEG 0,92) e vídeo (720×1280 MP4) devem chamar a mesma função `desenharQuadro` com espelhamento aplicado apenas na camada do vídeo via transform do canvas — nunca espelhar o canvas com CSS nem usar `ctx.filter`, para garantir fidelidade entre preview e saída no Safari iOS e Android.
+- **Isolamento SSR.** O app da câmera é carregado via `ClientOnly` + `React.lazy` em `src/routes/index.tsx`, mantendo `src/filtro/puros/*` isomórfico e testável em Vitest.

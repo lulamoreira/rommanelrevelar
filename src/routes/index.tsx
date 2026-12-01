@@ -1,23 +1,46 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Suspense, lazy } from "react";
+import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+const AppFiltroRevelar = lazy(() => import("@/components/filtro/AppFiltroRevelar"));
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Filtro REVELAR — Coleção REVELAR Rommanel" },
+      {
+        name: "description",
+        content:
+          "Revele o que faz você ser única. Experimente o filtro da Coleção REVELAR da Rommanel direto no navegador do celular.",
+      },
+      { property: "og:title", content: "Filtro REVELAR — Coleção REVELAR Rommanel" },
+      {
+        property: "og:description",
+        content:
+          "Revele o que faz você ser única. Experimente o filtro da Coleção REVELAR da Rommanel direto no navegador do celular.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+function CarregandoCampanha() {
+  return (
+    <main className="bg-campanha flex min-h-dvh w-full items-center justify-center text-papel">
+      <span className="text-sm font-semibold tracking-widest uppercase opacity-85">
+        Coleção REVELAR
+      </span>
+    </main>
+  );
+}
+
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <ClientOnly fallback={<CarregandoCampanha />}>
+      <Suspense fallback={<CarregandoCampanha />}>
+        <AppFiltroRevelar />
+      </Suspense>
+    </ClientOnly>
   );
 }

@@ -1,0 +1,190 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PARAMETROS_MIDIA, PRESET_INICIAL, type EstadoEfeitos } from "@/config/filtro";
+import {
+  ErroCamera,
+  GerenciadorCamera,
+  type ErroCameraTipo,
+} from "@/filtro/camera/gerenciadorCamera";
+import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
+import { ehNavegadorDeApp, salvarCodigoLojaDaUrl } from "@/filtro/puros/ambiente";
+import { TelaAbertura } from "./TelaAbertura";
+import { TelaCamera } from "./TelaCamera";
+import { TelaErroCamera } from "./TelaErroCamera";
+import { TelaNavegadorApp } from "./TelaNavegadorApp";
+import { TelaResultado } from "./TelaResultado";
+
+type TelaAtiva = "abertura" | "navegador_app" | "camera" | "resultado" | "erro";
+
+export default function AppFiltroRevelar() {
+  const [tela, setTela] = useState<TelaAtiva>(() =>
+    typeof navigator !== "undefined" && ehNavegadorDeApp(navigator.userAgent)
+      ? "navegador_app"
+      : "abertura",
+  );
+  const [erroCamera, setErroCamera] = useState<ErroCameraTipo>("permissao_negada");
+  const [abrindoCamera, setAbrindoCamera] = useState(false);
+  const [efeitos, setEfeitos] = useState<EstadoEfeitos>(PRESET_INICIAL);
+  const [midia, setMidia] = useState<MidiaCapturada | null>(null);
+
+  const gerenciadorRef = useRef<GerenciadorCamera | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const telaRef = useRef<TelaAtiva>(tela);
+  telaRef.current = tela;
+
+  if (!gerenciadorRef.current) {
+    gerenciadorRef.current = new GerenciadorCamera();
+  }
+
+  // Lê ?loja=CODIGO da URL e guarda em sessionStorage
+  useEffect(() => {
+    salvarCodigoLojaDaUrl();
+  }, []);
+
+  const abrirOuReaproveitarCamera = useCallback(async () => {
+    const gerenciador = gerenciadorRef.current;
+    if (!gerenciador) return;
+
+    setAbrindoCamera(true);
+    try {
+      const stream = await gerenciador.garantirStream(() => {
+        // Track encerrada em segundo plano pelo iOS: reconecta ao voltar para a câmera
+        if (!document.hidden && telaRef.current === "camera") {
+          void abrirOuReaproveitarCamera();
+        }
+      });
+
+      if (videoRef.current) {
+        await gerenciador.anexarAoVideo(videoRef.current, stream);
+      }
+      setTela("camera");
+    } catch (erro) {
+      if (erro instanceof ErroCamera) {
+        setErroCamera(erro.tipo);
+      } else {
+        setErroCamera("indisponivel");
+      }
+      setTela("erro");
+    } finally {
+      setAbrindoCamera(false);
+    }
+  }, []);
+
+  // Ciclo de vida da câmera: pagehide, 30 s em segundo plano e reconexão ao voltar
+  useEffect(() => {
+    let timerOculto: number | null = null;
+
+    const onPageHide = () => {
+      gerenciadorRef.current?.desligar();
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        timerOculto = window.setTimeout(() => {
+          gerenciadorRef.current?.desligar();
+        }, PARAMETROS_MIDIA.cameraTimeoutOcultoMs);
+      } else {
+        if (timerOculto !== null) {
+          window.clearTimeout(timerOculto);
+          timerOculto = null;
+        }
+        // Se estava na câmera e a track foi morta pelo iOS, reconecta sem perder efeitos
+        if (telaRef.current === "camera" && !gerenciadorRef.current?.estaAtiva()) {
+          void abrirOuReaproveitarCamera();
+        }
+      }
+    };
+
+    window.addEventListener("pagehide", onPageHide);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      if (timerOculto !== null) window.clearTimeout(timerOculto);
+      window.removeEventListener("pagehide", onPageHide);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      gerenciadorRef.current?.desligar();
+    };
+  }, [abrirOuReaproveitarCamera]);
+
+  // Desliga a câmera após 3 min parado na tela de resultado
+  useEffect(() => {
+    if (tela !== "resultado") return;
+    const timer = window.setTimeout(() => {
+      gerenciadorRef.current?.desligar();
+    }, PARAMETROS_MIDIA.cameraTimeoutResultadoMs);
+    return () => window.clearTimeout(timer);
+  }, [tela]);
+
+  // Revoga ObjectURL anterior quando muda ou desmonta
+  useEffect(() => {
+    return () => {
+      if (midia) URL.revokeObjectURL(midia.url);
+    };
+  }, [midia]);
+
+  const handleAtualizarEfeitos = useCallback((parcial: Partial<EstadoEfeitos>) => {
+    setEfeitos((anterior) => ({ ...anterior, ...parcial }));
+  }, []);
+
+  const handleCapturar = useCallback((novaMidia: MidiaCapturada) => {
+    setMidia(novaMidia);
+    setTela("resultado");
+  }, []);
+
+  const handleTirarOutra = useCallback(() => {
+    setMidia(null);
+    // Reaproveita a mesma stream se ainda ativa (evita novo popup de permissão no iOS)
+    if (gerenciadorRef.current?.estaAtiva()) {
+      setTela("camera");
+      const stream = gerenciadorRef.current.obterStreamAtual();
+      if (stream && videoRef.current) {
+        void gerenciadorRef.current.anexarAoVideo(videoRef.current, stream);
+      }
+    } else {
+      void abrirOuReaproveitarCamera();
+    }
+  }, [abrirOuReaproveitarCamera]);
+
+  return (
+    <>
+      {/* Elemento <video> oculto persistente para reaproveitar a mesma stream sem novo pedido no iOS */}
+      <video
+        ref={videoRef}
+        playsInline
+        muted
+        autoPlay
+        aria-hidden="true"
+        className="pointer-events-none fixed h-px w-px opacity-0"
+      />
+
+      {tela === "navegador_app" && (
+        <TelaNavegadorApp onContinuarMesmoAssim={() => setTela("abertura")} />
+      )}
+
+      {tela === "abertura" && (
+        <TelaAbertura
+          carregando={abrindoCamera}
+          onIniciar={() => void abrirOuReaproveitarCamera()}
+        />
+      )}
+
+      {tela === "camera" && (
+        <TelaCamera
+          videoRef={videoRef}
+          efeitos={efeitos}
+          onAtualizarEfeitos={handleAtualizarEfeitos}
+          onCapturar={handleCapturar}
+        />
+      )}
+
+      {tela === "resultado" && midia && (
+        <TelaResultado midia={midia} onTirarOutra={handleTirarOutra} />
+      )}
+
+      {tela === "erro" && (
+        <TelaErroCamera
+          tipo={erroCamera}
+          onTentarDeNovo={() => void abrirOuReaproveitarCamera()}
+        />
+      )}
+    </>
+  );
+}

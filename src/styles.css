@@ -8,6 +8,11 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@fontsource/urbanist/400.css";
+@import "@fontsource/urbanist/600.css";
+@import "@fontsource/urbanist/700.css";
+@import "@fontsource/open-sans/600.css";
+@import "@fontsource/anton/400.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -30,6 +35,9 @@
  */
 
 @theme inline {
+  --font-sans: "Urbanist", system-ui, -apple-system, sans-serif;
+  --font-label: "Open Sans", system-ui, sans-serif;
+  --font-display: "Anton", Impact, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -70,29 +78,49 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-campanha-lilas: var(--campanha-lilas);
+  --color-campanha-malva: var(--campanha-malva);
+  --color-campanha-rosa: var(--campanha-rosa);
+  --color-ameixa: var(--ameixa);
+  --color-ameixa-escura: var(--ameixa-escura);
+  --color-assinatura: var(--assinatura);
+  --color-prata-claro: var(--prata-claro);
+  --color-prata-medio: var(--prata-medio);
+  --color-papel: var(--papel);
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
+  --radius: 0.875rem;
+  /* Paleta Coleção REVELAR — Rommanel */
+  --campanha-lilas: oklch(0.688 0.059 314.8);     /* #AC90B5 */
+  --campanha-malva: oklch(0.761 0.057 338.1);     /* #CEA3BC */
+  --campanha-rosa: oklch(0.816 0.068 359.2);      /* #EBB4C2 */
+  --ameixa: oklch(0.494 0.072 325.6);             /* #7B557C */
+  --ameixa-escura: oklch(0.351 0.061 329.8);      /* #4E304D */
+  --assinatura: oklch(0.491 0.071 325.9);         /* #7A547B */
+  --prata-claro: oklch(0.967 0.003 286.3);        /* #F4F4F6 */
+  --prata-medio: oklch(0.889 0.005 286.3);        /* #D9DADE */
+  --papel: oklch(1 0 0);                          /* #FFFFFF */
+
+  --background: var(--campanha-lilas);
+  --foreground: var(--papel);
+  --card: oklch(1 0 0 / 88%);
+  --card-foreground: var(--ameixa-escura);
+  --popover: oklch(1 0 0 / 94%);
+  --popover-foreground: var(--ameixa-escura);
+  --primary: var(--ameixa);
+  --primary-foreground: var(--papel);
+  --secondary: oklch(1 0 0 / 86%);
+  --secondary-foreground: var(--ameixa-escura);
+  --muted: oklch(1 0 0 / 22%);
+  --muted-foreground: oklch(0.98 0.006 330);
+  --accent: var(--campanha-rosa);
+  --accent-foreground: var(--ameixa-escura);
   --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
+  --destructive-foreground: var(--papel);
+  --border: oklch(1 0 0 / 35%);
+  --input: oklch(1 0 0 / 45%);
+  --ring: var(--papel);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -149,8 +177,87 @@
     border-color: var(--color-border);
   }
 
+  html,
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+}
+
+@utility bg-campanha {
+  background-image: linear-gradient(
+    180deg,
+    var(--campanha-lilas) 0%,
+    var(--campanha-malva) 50%,
+    var(--campanha-rosa) 100%
+  );
+}
+
+@utility safe-pt {
+  padding-top: max(env(safe-area-inset-top, 0px), 12px);
+}
+
+@utility safe-pb {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 14px);
+}
+
+@utility sombra-texto-campanha {
+  text-shadow: 0 2px 12px oklch(0.351 0.061 329.8 / 45%);
+}
+
+@utility chip-efeito {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 9999px;
+  background-color: oklch(1 0 0 / 82%);
+  color: var(--ameixa-escura);
+  backdrop-filter: blur(8px);
+  transition: background-color 150ms ease, color 150ms ease, transform 120ms ease;
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+@utility chip-efeito-ativo {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 9999px;
+  background-color: var(--ameixa);
+  color: var(--papel);
+  box-shadow: 0 4px 14px oklch(0.351 0.061 329.8 / 35%);
+  transition: background-color 150ms ease, color 150ms ease, transform 120ms ease;
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+@utility btn-primario-campanha {
+  min-height: 52px;
+  border-radius: 9999px;
+  background-color: var(--ameixa);
+  color: var(--papel);
+  font-weight: 700;
+  box-shadow: 0 10px 26px oklch(0.351 0.061 329.8 / 36%);
+  transition: transform 140ms ease, opacity 140ms ease;
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+@utility btn-contorno-campanha {
+  min-height: 48px;
+  border-radius: 9999px;
+  border: 1.5px solid oklch(1 0 0 / 85%);
+  background-color: oklch(0.351 0.061 329.8 / 18%);
+  color: var(--papel);
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+  transition: transform 140ms ease, background-color 140ms ease;
+  &:active {
+    transform: scale(0.98);
   }
 }
