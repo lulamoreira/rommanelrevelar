@@ -15,9 +15,9 @@
 
 # Adesivos e cadastro opcional
 
-- [ ] Integrar três PNGs, categoria Aplique, desenho, gestos e colisões.
-- [ ] Criar cadastros seguros com consentimento e duplicidade diária.
-- [ ] Adicionar folha de cadastro opcional no resultado.
-- [ ] Criar painel admin com login mágico, filtros, paginação, totais, CSV e exclusão.
-- [ ] Configurar primeiro administrador: lula1973@gmail.com.
-- [ ] Verificar cadastro real, isolamento, painel autenticado e capturas com adesivos.
+- [x] Integrar três PNGs, categoria Aplique, desenho, gestos e colisões.
+- [x] Criar cadastros seguros com consentimento e duplicidade diária.
+- [x] Adicionar folha de cadastro opcional no resultado.
+- [x] Criar painel admin com login mágico, filtros, paginação, totais, CSV e exclusão.
+- [x] Configurar primeiro administrador: lula1973@gmail.com.
+- [x] Verificar cadastro real, isolamento, painel autenticado e capturas com adesivos.
