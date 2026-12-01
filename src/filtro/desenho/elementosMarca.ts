@@ -182,8 +182,7 @@ export function desenharEstrela4Pontas(
 }
 
 /**
- * Borboleta luminosa: recorta a borboleta do rommanel_logo_branco.png quando carregado,
- * ou desenha silhueta vetorial delicada como fallback.
+ * Borboleta luminosa: recorta a borboleta na parte superior do rommanel_logo_branco.png.
  */
 export function desenharBorboleta(
   ctx: CanvasRenderingContext2D,
@@ -195,35 +194,23 @@ export function desenharBorboleta(
   recursos: CacheRecursos,
 ): void {
   if (alpha <= 0.01) return;
+  const logo = recursos.rommanelBranco;
+  if (!logo || logo.naturalWidth <= 0 || logo.naturalHeight <= 0) return;
+
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rotacaoRad);
   ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
 
-  const logo = recursos.rommanelBranco;
-  if (logo && logo.naturalWidth > 0 && logo.naturalHeight > 0) {
-    // A borboleta fica no terço esquerdo do logo horizontal Rommanel
-    const sx = 0;
-    const sy = 0;
-    const sw = Math.min(logo.naturalWidth * 0.24, logo.naturalHeight * 1.15);
-    const sh = logo.naturalHeight;
-    ctx.drawImage(logo, sx, sy, sw, sh, -tamanho / 2, -tamanho / 2, tamanho, tamanho);
-    ctx.restore();
-    return;
-  }
+  // Recorte exato da borboleta na parte de cima do rommanel_logo_branco.png (1068x362)
+  const sx = logo.naturalWidth * 0.3446;
+  const sy = logo.naturalHeight * 0.0331;
+  const sw = logo.naturalWidth * 0.2097;
+  const sh = logo.naturalHeight * 0.558;
+  const proporcao = sw / sh;
+  const destW = tamanho * Math.min(1, proporcao);
+  const destH = destW / proporcao;
 
-  // Fallback vetorial delicado
-  const s = tamanho * 0.45;
-  ctx.fillStyle = CORES.champagne;
-  ctx.beginPath();
-  // Asa esquerda superior e inferior
-  ctx.moveTo(0, 0);
-  ctx.bezierCurveTo(-s * 1.1, -s * 0.95, -s * 1.35, -s * 0.05, -s * 0.35, s * 0.15);
-  ctx.bezierCurveTo(-s * 0.95, s * 0.55, -s * 0.55, s * 1.05, 0, s * 0.35);
-  // Asa direita
-  ctx.bezierCurveTo(s * 0.55, s * 1.05, s * 0.95, s * 0.55, s * 0.35, s * 0.15);
-  ctx.bezierCurveTo(s * 1.35, -s * 0.05, s * 1.1, -s * 0.95, 0, 0);
-  ctx.closePath();
-  ctx.fill();
+  ctx.drawImage(logo, sx, sy, sw, sh, -destW / 2, -destH / 2, destW, destH);
   ctx.restore();
 }

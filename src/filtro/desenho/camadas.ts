@@ -220,12 +220,13 @@ export function desenharPalavra(
   progressoBrilho: number,
   rosto: RostoNoCanvas | null,
   tempoMs: number,
+  deslocamentoTopo = 0.24,
 ): void {
   if (!palavra) return;
 
   // Posição padrão: terço superior, centralizada
   let cx = w * 0.5;
-  let cy = h * 0.24;
+  let cy = h * deslocamentoTopo;
   let tamPalavra = w * 0.115;
 
   if (rosto) {
@@ -247,7 +248,7 @@ export function desenharPalavra(
 
   // Rótulo "sua versão"
   ctx.font = `600 ${tamRotulo}px "Urbanist", sans-serif`;
-  ctx.fillText(FRASES.rotuloPalavra, cx, cy - tamPalavra * 0.8);
+  ctx.fillText(FRASES.rotuloPalavra, cx, cy - tamPalavra * 0.94);
 
   // Palavra em Anton caixa alta
   ctx.font = `400 ${tamPalavra}px "Anton", sans-serif`;

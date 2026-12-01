@@ -68,6 +68,7 @@ export function desenharQuadro(
 
   // 5. Palavra de estilo (orientação normal, nunca espelhada)
   if (estado.efeitos.palavraAtiva) {
+    const topoPadrao = estado.efeitos.moldura === "capa" ? 0.34 : 0.24;
     desenharPalavra(
       ctx,
       largura,
@@ -76,6 +77,7 @@ export function desenharQuadro(
       estado.progressoBrilhoPalavra,
       rosto,
       tempoMs,
+      topoPadrao,
     );
   }
 
