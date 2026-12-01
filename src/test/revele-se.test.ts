@@ -23,7 +23,7 @@ describe("Revele-se", () => {
     const sorteado = sortearReveleSe(PRESET_INICIAL, opcoes, null, () => 0.99);
     expect(opcoes.apliques).toEqual(["polaroid", "instax"]);
     expect(sorteado.aplique).toBe("instax");
-    expect(sorteado.luz).toBe("brilho");
+    expect(sorteado.luz).toBe("rosa");
     expect(sorteado.palavraAtiva).toBe(true);
     expect(sorteado.palavraEscolhida).toBe("LIVRE");
   });

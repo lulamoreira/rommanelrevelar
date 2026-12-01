@@ -20,8 +20,7 @@ export function obterOpcoes(
     case "aplique": return [{ id: "nenhum", nome: "Nenhum", parcial: { aplique: "nenhum" } },
       ...APLIQUES.map((a) => ({ id: a.id, nome: a.nome, parcial: { aplique: a.id } }))];
     case "moldura": return MOLDURAS.map((m) => ({ id: m.id, nome: m.nome, parcial: { moldura: m.id } }));
-    case "luz": return [...LUZES].sort((a, b) => Number(b.id === "nenhuma") - Number(a.id === "nenhuma"))
-      .map((l) => ({ id: l.id, nome: l.nome, parcial: { luz: l.id } }));
+    case "luz": return LUZES.map((l) => ({ id: l.id, nome: l.nome, parcial: { luz: l.id } }));
     case "flash": return [
       { id: "off", nome: "Desligado", parcial: { flash: false }, icone: "sem-raio" },
       { id: "on", nome: "Flashes", parcial: { flash: true }, icone: "raio" },

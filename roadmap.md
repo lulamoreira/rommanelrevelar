@@ -77,3 +77,7 @@
 - [x] Aplicar textura neutra fixa a 25% do antigo Leve no pipeline compartilhado.
 - [x] Remover sorteio de grão e preservar combinações distintas; conferir métricas.
 - [x] Validar 170 testes, foto/Revele-se em 393 e 360 px e comparação visual: diferença média <1 nível RGB, sem mudança perceptível de cor.
+
+# Ordem das luzes
+- [x] Unificar listas em Nenhuma, Brilho de joia, Dourada, Rosa sem mudar padrão ou opções do sorteio.
+- [x] Validar 173 testes e segunda bolinha centralizada em 393 e 360 px, com Nenhuma à esquerda e trocas funcionando.

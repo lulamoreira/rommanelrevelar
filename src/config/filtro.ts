@@ -149,10 +149,10 @@ export const MOLDURAS: readonly ConfigMoldura[] = [
 
 /** Efeitos de luz disponíveis. */
 export const LUZES: readonly ConfigLuz[] = [
+  { id: "nenhuma", nome: "Nenhuma" },
+  { id: "brilho", nome: "Brilho de joia" },
   { id: "dourada", nome: "Dourada" },
   { id: "rosa", nome: "Rosa" },
-  { id: "brilho", nome: "Brilho de joia" },
-  { id: "nenhuma", nome: "Nenhuma" },
 ];
 
 /** Fallback local de uma nova visita; ajustes gerais/da loja podem substituí-lo. */
