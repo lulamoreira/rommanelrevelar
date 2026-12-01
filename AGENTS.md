@@ -37,6 +37,7 @@ use the editor.
 - Face exclusion uses unsmoothed FACE_OVAL bounds transformed through the video cover crop; validate smoothed word destinations in the shared renderer so transitions cannot cross the face.
 - QuickTake owns pointer capture and a 350ms timer, with unconditional stop on release/cancel and capture locked until encoding ends, preventing accidental continued recordings.
 - Client screens share a browser-history controller that preserves router state; back actions pop entries, and leaving the camera cancels pending captures to prevent stale results.
+- Media saving shares a prebuilt File synchronously from the tap, falls back to a same-tab download, and uses a history-dismissable in-page overlay only on detectable failure; browsers cannot confirm a download was actually saved.
 - Permanent camera controls live outside the contain-fit preview; the persistent stream is retained for 60 seconds on the opening screen to allow quick returns without another permission request.
 - Sticker transforms and protected brand zones use normalized 9:16 coordinates; cached alpha-outline rasters enter the shared renderer between frame and word so every output has identical safe composition.
 - Optional registrations use direct minimal anonymous INSERT with column grants, database validation and São Paulo-day uniqueness; RLS restricts reads/deletes to verified administrator roles and keeps media entirely local.

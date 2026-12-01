@@ -2,7 +2,9 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Download, LoaderCircle, QrCode, RotateCcw, Share2 } from "lucide-react";
 import { FRASES, type EstadoEfeitos } from "@/config/filtro";
 import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
-import { baixarMidia, compartilharMidia } from "@/filtro/compartilhar";
+import { useSalvarMidia } from "./useSalvarMidia";
+import { AvisosSalvar } from "./AvisosSalvar";
+import { Button } from "@/components/ui/button";
 import { registrarEvento } from "@/filtro/metricas";
 import { CONFIG_PADRAO, type RecursosConfig } from "@/lib/config-dinamica";
 import { cn } from "@/lib/utils";
@@ -22,6 +24,7 @@ export interface TelaResultadoProps {
   loja?: string | null;
   modoQuiosque?: boolean;
   onTirarOutra: () => void;
+  onInicio: () => void;
   onConcluirQuiosque?: () => void;
   efeitos: EstadoEfeitos;
   mostrarCadastro?: boolean;
@@ -42,11 +45,11 @@ export function TelaResultado({
   efeitos,
   mostrarCadastro = true,
   onTirarOutra,
+  onInicio,
   onConcluirQuiosque,
   cadastroAberto = false,
   onCadastroChange,
 }: TelaResultadoProps) {
-  const [compartilhando, setCompartilhando] = useState(false);
   const [selecao, setSelecao] = useState<"foto" | "boomerang">("foto");
   const [pulouRevelacao, setPulouRevelacao] = useState(!revelacaoAnimada);
   const [modalQrAberto, setModalQrAberto] = useState(false);
@@ -60,11 +63,7 @@ export function TelaResultado({
   const midiaAtiva = usarBoomerang ? boomerangMidia : midia;
   const modoAtivo = usarBoomerang ? "boomerang" : modoCaptura;
 
-  const handleCompartilhar = async () => {
-    if (compartilhando) return;
-    setCompartilhando(true);
-    try {
-      const resultado = await compartilharMidia(midiaAtiva);
+  const salvar = useSalvarMidia(midiaAtiva, (resultado) => {
       if (resultado === "compartilhado") {
         registrarEvento({
           tipo: "compartilhou",
@@ -73,7 +72,7 @@ export function TelaResultado({
           aplique: efeitos.aplique ?? "nenhum",
           palavra: efeitos.palavraAtiva ? efeitos.palavraEscolhida : null,
         });
-      } else if (resultado === "baixado" || resultado === "aberto_ios") {
+      } else if (resultado === "baixado" || resultado === "salvo_menu") {
         registrarEvento({
           tipo: "baixou",
           modo: modoAtivo,
@@ -82,27 +81,14 @@ export function TelaResultado({
           palavra: efeitos.palavraAtiva ? efeitos.palavraEscolhida : null,
         });
       }
-    } finally {
-      setCompartilhando(false);
-    }
-  };
-
-  const handleBaixar = () => {
-    baixarMidia(midiaAtiva);
-    registrarEvento({
-      tipo: "baixou",
-      modo: modoAtivo,
-      moldura: efeitos.moldura,
-      aplique: efeitos.aplique ?? "nenhum",
-      palavra: efeitos.palavraAtiva ? efeitos.palavraEscolhida : null,
-    });
-  };
+  });
 
   const mostrarSeletorBoomerang = boomerangStatus === "montando" || (boomerangStatus === "pronto" && boomerangMidia !== null);
 
   return (
     <main className="bg-campanha safe-pt safe-pb flex min-h-dvh w-full flex-col items-center justify-between overflow-hidden px-5 text-center text-papel">
-      <header className="screen-return-bar"><BotaoRetorno destino="Câmera" onClick={onTirarOutra} /></header>
+      <header className="screen-return-bar justify-between"><BotaoRetorno destino="Câmera" className="resultado-retorno" onClick={onTirarOutra} /><BotaoRetorno className="resultado-retorno" onClick={onInicio} /></header>
+      <AvisosSalvar midia={midiaAtiva} dica={salvar.dica} sobreposicao={salvar.sobreposicao} fechar={salvar.fechar} />
       {/* Peça final inclinada (-2°) com sombra suave, como uma foto apoiada na mesa */}
       <div className="my-auto flex w-full max-w-[330px] flex-col items-center gap-3 py-4">
         <div
@@ -167,35 +153,36 @@ export function TelaResultado({
 
       {/* Ações principais */}
       <section className="flex w-full max-w-xs flex-col items-center gap-3 pb-1">
-        <button
+        <Button variant="camera"
           type="button"
-          onClick={() => void handleCompartilhar()}
-          disabled={compartilhando}
+          onClick={() => salvar.executar("compartilhar")}
+          disabled={salvar.ocupado}
           className="btn-primario-campanha inline-flex w-full items-center justify-center gap-2 px-6 text-base disabled:opacity-70"
         >
           <Share2 className="h-5 w-5" aria-hidden="true" />
-          <span>{compartilhando ? "Preparando..." : "Compartilhar"}</span>
-        </button>
+          <span>Compartilhar</span>
+        </Button>
 
         <div className="grid w-full grid-cols-2 gap-2.5">
           {modoQuiosque ? (
-            <button
+            <Button variant="camera"
               type="button"
               onClick={() => setModalQrAberto(true)}
               className="btn-contorno-campanha inline-flex items-center justify-center gap-1.5 px-3 text-xs leading-tight"
             >
               <QrCode className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Levar para o meu celular</span>
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button variant="camera"
               type="button"
-              onClick={handleBaixar}
+              onClick={() => salvar.executar("salvar")}
+              disabled={salvar.ocupado}
               className="btn-contorno-campanha inline-flex items-center justify-center gap-2 px-4 text-sm"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              <span>Baixar</span>
-            </button>
+              <span>Salvar</span>
+            </Button>
           )}
 
           <button

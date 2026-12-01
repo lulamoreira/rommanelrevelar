@@ -34,3 +34,9 @@
 - [x] Separar barra superior da prévia, adicionar Início/Câmera e rótulo Sortear.
 - [x] Integrar telas e cadastro ao histórico, cancelar capturas ao sair e reter câmera por 60 s na Abertura.
 - [x] Testar navegação, cancelamento, temporização e ausência de botões sobre a prévia em celular e desktop.
+
+# Salvar sem sair do app
+- [x] Unificar compartilhamento de arquivos, download na mesma aba e sobreposição de último recurso.
+- [x] Adicionar Salvar e saídas Câmera/Início no Resultado e nos links do quiosque.
+- [x] Testar envio síncrono, cancelamento, alternativas, histórico e ausência de novas abas.
+- [ ] Validar o menu nativo no Safari/Chrome do iPhone e Chrome Android — requer aparelhos físicos, indisponíveis neste ambiente.

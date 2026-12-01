@@ -325,6 +325,12 @@
 .camera-back { position: relative; height: 40px; padding: 0 12px 0 8px; border-radius: 999px; gap: 3px; font-family: var(--font-camera); font-size: 15px; font-weight: 600; color: var(--papel); background: var(--camera-top-glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
 .camera-back::before { content: ""; position: absolute; inset: -4px 0; }
 .screen-return-bar { position: relative; z-index: 10; width: 100%; min-height: 56px; display: flex; align-items: center; flex-shrink: 0; }
+.resultado-retorno { background: var(--camera-glass); }
+.salvar-dica { position: fixed; z-index: 45; top: calc(64px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 999px; background: var(--camera-glass); color: var(--papel); font: 13px var(--font-camera); text-align: center; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); pointer-events: none; }
+.salvar-overlay { position: fixed; inset: 0; z-index: 60; padding: env(safe-area-inset-top, 0px) 16px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 16px; background: var(--camera-background); color: var(--papel); font-family: var(--font-camera); }
+.salvar-overlay-top { width: 100%; min-height: 64px; display: flex; align-items: center; justify-content: flex-end; flex-shrink: 0; }
+.salvar-fechar { min-width: 100px; height: 44px; border-radius: 999px; background: var(--camera-top-glass); }
+.salvar-overlay-midia { min-height: 0; flex: 1; width: 100%; object-fit: contain; -webkit-touch-callout: default; user-select: auto; }
 .camera-top-center { display: flex; justify-content: center; align-items: center; min-width: 0; }
 .camera-glass-circle { position: relative; width: 40px; height: 40px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: var(--camera-muted); background: var(--camera-top-glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
 .camera-glass-circle::before { content: ""; position: absolute; inset: -4px; }

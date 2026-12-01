@@ -159,6 +159,14 @@ export default function AppFiltroRevelar() {
 
   // Ciclo de vida da câmera: pagehide, 30 s em segundo plano e reconexão ao voltar
   useEffect(() => {
+    try {
+      if (sessionStorage.getItem("revelar-abrir-camera") !== "1") return;
+      sessionStorage.removeItem("revelar-abrir-camera");
+      void abrirOuReaproveitarCamera();
+    } catch { /* A storage restriction never prevents opening normally. */ }
+  }, [abrirOuReaproveitarCamera]);
+
+  useEffect(() => {
     let timerOculto: number | null = null;
 
     const onPageHide = () => {
@@ -345,6 +353,7 @@ export default function AppFiltroRevelar() {
           modoQuiosque={modoQuiosque}
           mostrarCadastro={config.recursos.cadastro.ativo}
           onTirarOutra={handleTirarOutra}
+          onInicio={inicio}
           onConcluirQuiosque={resetarParaDescanso}
           cadastroAberto={tela === "cadastro"}
           onCadastroChange={(aberto) => {

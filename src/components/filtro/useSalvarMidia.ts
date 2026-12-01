@@ -1,0 +1,50 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
+import { criarArquivoMidia, dicaSalvar, executarAcaoMidia, type AcaoMidia, type ResultadoCompartilhamento } from "@/filtro/compartilhar";
+
+export function useSalvarMidia(midia: MidiaCapturada | null, onResultado?: (resultado: ResultadoCompartilhamento) => void) {
+  const arquivo = useMemo(() => midia ? criarArquivoMidia(midia) : null, [midia]);
+  const [ocupado, setOcupado] = useState(false);
+  const [dica, setDica] = useState<string | null>(null);
+  const [sobreposicao, setSobreposicao] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ativo = useRef(true);
+  const abrirSobreposicao = () => {
+    history.pushState({ ...history.state, salvarOverlay: true }, "");
+    setSobreposicao(true);
+  };
+  const fechar = () => {
+    if (history.state?.salvarOverlay) history.back();
+    else setSobreposicao(false);
+  };
+  useEffect(() => {
+    ativo.current = true;
+    const pop = () => setSobreposicao(Boolean(history.state?.salvarOverlay));
+    window.addEventListener("popstate", pop);
+    return () => {
+      ativo.current = false;
+      window.removeEventListener("popstate", pop);
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
+  const mostrarDica = (texto: string) => {
+    if (timer.current) clearTimeout(timer.current);
+    setDica(texto);
+    timer.current = setTimeout(() => setDica(null), 4000);
+  };
+  const executar = (acao: AcaoMidia) => {
+    if (!midia || !arquivo || ocupado) return;
+    // No await, fetching or file conversion before the native share call.
+    const promessa = executarAcaoMidia(midia, arquivo, acao, () => mostrarDica(dicaSalvar(midia)));
+    setOcupado(true);
+    void promessa.then((resultado) => {
+      if (!ativo.current) return;
+      setOcupado(false);
+      if (resultado === "baixado") mostrarDica(midia.tipo === "video" ? "Vídeo salvo em Downloads" : "Foto salva em Downloads");
+      if (resultado === "sobreposicao") { setDica(null); abrirSobreposicao(); }
+      if (resultado === "cancelado") setDica(null);
+      onResultado?.(resultado);
+    });
+  };
+  return { ocupado, dica, sobreposicao, fechar, executar };
+}

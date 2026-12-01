@@ -1,9 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Clock, Download, LoaderCircle, Share2 } from "lucide-react";
 import { FRASES } from "@/config/filtro";
 import { supabase } from "@/integrations/supabase/client";
-import { baixarMidia, compartilharMidia } from "@/filtro/compartilhar";
+import { useSalvarMidia } from "@/components/filtro/useSalvarMidia";
+import { AvisosSalvar } from "@/components/filtro/AvisosSalvar";
+import { BotaoRetorno } from "@/components/filtro/BotaoRetorno";
+import { Button } from "@/components/ui/button";
+import { gerarNomeArquivo } from "@/filtro/puros/ambiente";
 import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
 import {
   linkQuiosqueExpirado,
@@ -39,7 +43,7 @@ function PaginaArquivoQuiosque() {
   const [midia, setMidia] = useState<MidiaCapturada | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [indisponivel, setIndisponivel] = useState(false);
-  const [compartilhando, setCompartilhando] = useState(false);
+  const salvar = useSalvarMidia(midia);
 
   const valido = validarParametrosQuiosque(expira, arquivo);
   const expirado = !valido || linkQuiosqueExpirado(expira);
@@ -73,7 +77,7 @@ function PaginaArquivoQuiosque() {
           blob,
           url: objectUrl,
           mimeType: ehVideo ? "video/mp4" : "image/jpeg",
-          nomeArquivo: `revelar-${arquivo}`,
+          nomeArquivo: gerarNomeArquivo(new Date(), ehVideo ? "mp4" : "jpg"),
         });
       } catch {
         if (ativo) setIndisponivel(true);
@@ -88,18 +92,17 @@ function PaginaArquivoQuiosque() {
     };
   }, [expirado, urlPublica, ehVideo, arquivo]);
 
-  const handleCompartilhar = async () => {
-    if (!midia || compartilhando) return;
-    setCompartilhando(true);
-    try {
-      await compartilharMidia(midia);
-    } finally {
-      setCompartilhando(false);
-    }
-  };
-
   return (
     <main className="bg-campanha safe-pt safe-pb flex min-h-dvh w-full flex-col items-center justify-between px-5 text-center text-papel">
+      <header className="screen-return-bar justify-between">
+        <BotaoRetorno destino="Câmera" className="resultado-retorno" asChild>
+          <Link to="/" onClick={() => { try { sessionStorage.setItem("revelar-abrir-camera", "1"); } catch { /* Opening remains accessible. */ } }}>
+            <span aria-hidden="true">‹</span><span>Câmera</span>
+          </Link>
+        </BotaoRetorno>
+        <BotaoRetorno className="resultado-retorno" asChild><Link to="/"><span aria-hidden="true">‹</span><span>Início</span></Link></BotaoRetorno>
+      </header>
+      <AvisosSalvar midia={midia} dica={salvar.dica} sobreposicao={salvar.sobreposicao} fechar={salvar.fechar} />
       <div className="mt-4">
         <BlocoColecaoRevelar />
       </div>
@@ -147,24 +150,25 @@ function PaginaArquivoQuiosque() {
               )}
             </div>
 
-            <button
+            <Button variant="camera"
               type="button"
-              onClick={() => void handleCompartilhar()}
-              disabled={compartilhando}
+              onClick={() => salvar.executar("compartilhar")}
+              disabled={salvar.ocupado}
               className="btn-primario-campanha inline-flex w-full items-center justify-center gap-2 px-6 text-base disabled:opacity-70"
             >
               <Share2 className="h-5 w-5" aria-hidden="true" />
-              <span>{compartilhando ? "Preparando..." : "Compartilhar"}</span>
-            </button>
+              <span>Compartilhar</span>
+            </Button>
 
-            <button
+            <Button variant="camera"
               type="button"
-              onClick={() => baixarMidia(midia)}
+              onClick={() => salvar.executar("salvar")}
+              disabled={salvar.ocupado}
               className="btn-contorno-campanha inline-flex w-full items-center justify-center gap-2 px-6 text-sm"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>Salvar</span>
-            </button>
+            </Button>
           </>
         )}
       </section>

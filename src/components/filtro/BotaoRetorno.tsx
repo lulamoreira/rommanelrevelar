@@ -6,12 +6,11 @@ export interface BotaoRetornoProps extends ButtonProps {
   destino?: "Início" | "Câmera";
 }
 
-export function BotaoRetorno({ destino = "Início", className, ...props }: BotaoRetornoProps) {
+export function BotaoRetorno({ destino = "Início", className, children, asChild = false, ...props }: BotaoRetornoProps) {
   return (
-    <Button type="button" variant="camera" className={cn("camera-back", className)}
+    <Button type="button" variant="camera" asChild={asChild} className={cn("camera-back", className)}
       aria-label={destino === "Início" ? "Voltar ao início" : "Voltar à câmera"} {...props}>
-      <ChevronLeft size={20} strokeWidth={1.5} aria-hidden="true" />
-      <span>{destino}</span>
+      {asChild ? children : <><ChevronLeft size={20} strokeWidth={1.5} aria-hidden="true" /><span>{destino}</span></>}
     </Button>
   );
 }
