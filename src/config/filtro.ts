@@ -8,6 +8,23 @@
 export type IdMoldura = "polaroid" | "filme" | "post" | "capa" | "livre";
 export type IdLuz = "dourada" | "rosa" | "brilho" | "nenhuma";
 export type NivelGrao = "desligado" | "leve" | "forte";
+export type IdAplique = "nenhum" | "polaroid" | "instax" | "bicamera";
+export interface TransformacaoAplique { x: number; y: number; largura: number; rotacao: number }
+export const APLIQUES = [
+  { id: "polaroid", nome: "Polaroid", png: "/filtro/apliques/camera_polaroid.png", proporcao: 1920 / 1586 },
+  { id: "instax", nome: "Instax", png: "/filtro/apliques/camera_instax.png", proporcao: 1835 / 1920 },
+  { id: "bicamera", nome: "Bicâmera", png: "/filtro/apliques/camera_bicamera.png", proporcao: 1242 / 1920 },
+] as const;
+export const PADROES_APLIQUE: Record<IdMoldura, TransformacaoAplique> = {
+  polaroid: { x: 0.23, y: 0.82, largura: 0.28, rotacao: -8 },
+  filme: { x: 0.82, y: 0.77, largura: 0.28, rotacao: 7 },
+  post: { x: 0.23, y: 0.81, largura: 0.28, rotacao: -6 },
+  capa: { x: 0.81, y: 0.62, largura: 0.28, rotacao: 9 },
+  livre: { x: 0.22, y: 0.82, largura: 0.28, rotacao: -8 },
+};
+/** Cadastro opcional: atualize a versão ao alterar o texto do consentimento e sua política no banco. */
+export const URL_POLITICA_PRIVACIDADE = "https://www.rommanel.com.br";
+export const VERSAO_TERMO = "revelar-2026-12-01-v1";
 
 export interface AreaSeguraPalavra {
   /** Todas as medidas são normalizadas (0..1) em relação ao canvas 9:16. */
@@ -34,6 +51,8 @@ export interface ConfigLuz {
 }
 
 export interface EstadoEfeitos {
+  aplique?: IdAplique;
+  transformacaoAplique?: TransformacaoAplique;
   moldura: IdMoldura;
   luz: IdLuz;
   flash: boolean;

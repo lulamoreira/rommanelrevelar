@@ -36,3 +36,6 @@ use the editor.
 - Camera option thumbnails reuse the shared renderer at most twice per second and only for the visible category, keeping previews faithful without competing with the main camera loop.
 - Face exclusion uses unsmoothed FACE_OVAL bounds transformed through the video cover crop; validate smoothed word destinations in the shared renderer so transitions cannot cross the face.
 - QuickTake owns pointer capture and a 350ms timer, with unconditional stop on release/cancel and capture locked until encoding ends, preventing accidental continued recordings.
+- Sticker transforms and protected brand zones use normalized 9:16 coordinates; cached alpha-outline rasters enter the shared renderer between frame and word so every output has identical safe composition.
+- Optional registrations use direct minimal anonymous INSERT with column grants, database validation and São Paulo-day uniqueness; RLS restricts reads/deletes to verified administrator roles and keeps media entirely local.
+- Admin queries use authenticated server functions with 50-row stable pagination, exact counts and 1000-row keyset export batches; role bootstrap uses only the configured verified auth email, never user metadata.

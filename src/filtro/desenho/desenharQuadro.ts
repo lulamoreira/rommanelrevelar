@@ -13,6 +13,8 @@ import {
 import { criarDegradeCampanha } from "./elementosMarca";
 import { desenharMoldura } from "./molduras";
 import { obterRecursosSincrono, type CacheRecursos } from "./recursos";
+import { desenharAplique } from "./apliques";
+import { obterApliquePadrao, resolverColisaoAplique, retanguloAplique } from "@/filtro/puros/apliques";
 
 export interface DadosQuadro {
   /** Elemento de vídeo da câmera (ou canvas fonte). */
@@ -73,11 +75,24 @@ export function desenharQuadro(
   // 5. Moldura (orientação normal, textos e logos sempre legíveis)
   desenharMoldura(ctx, largura, altura, estado.efeitos.moldura, recursos);
 
+  // 6. Adesivo sobre a moldura, sempre protegido do rosto e das zonas da marca.
+  const id = estado.efeitos.aplique ?? "nenhum";
+  const adesivo = recursos.apliques[id];
+  const transformacao = id !== "nenhum" && adesivo ? resolverColisaoAplique(id,
+    estado.efeitos.transformacaoAplique ?? obterApliquePadrao(estado.efeitos.moldura),
+    estado.efeitos.moldura, rosto, largura, altura) : null;
+  const exclusoes = [];
+  if (transformacao && adesivo) {
+    desenharAplique(ctx, largura, altura, id, transformacao, adesivo);
+    const r = retanguloAplique(id, transformacao);
+    exclusoes.push({ x: r.x * largura, y: r.y * altura, largura: r.largura * largura, altura: r.altura * altura });
+  }
+
   // 6. Palavra por último: nunca é coberta ou cortada pela arte da moldura
   if (estado.efeitos.palavraAtiva) {
     const area = MOLDURAS.find((m) => m.id === estado.efeitos.moldura)?.areaSeguraPalavra;
     const destino = area ? garantirDestinoSeguro(estado.palavraAtual, estado.destinoPalavra ?? null,
-      rosto, largura, altura, area) : estado.destinoPalavra;
+      rosto, largura, altura, area, exclusoes) : estado.destinoPalavra;
     if (destino?.oculta) return;
     desenharPalavra(
       ctx,

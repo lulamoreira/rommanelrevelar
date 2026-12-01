@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { MiniaturaEfeito, type QuadroMiniaturas } from "./MiniaturaEfeito";
 import { CATEGORIAS, obterOpcoes, opcaoSelecionada, type CategoriaEfeito, type OpcaoCamera } from "./opcoesCamera";
+import { carregarRecursosFiltro } from "@/filtro/desenho/recursos";
+import { obterApliquePadrao } from "@/filtro/puros/apliques";
 
 export interface BarraEfeitosProps {
   efeitos: EstadoEfeitos;
@@ -20,7 +22,12 @@ export function BarraEfeitos({ efeitos, quadroRef, gravando, onAtualizar,
   const categoriaRef = useRef(categoria);
   const programatico = useRef(false);
   const timerRef = useRef<number | null>(null);
-  const opcoes = useMemo(() => obterOpcoes(categoria), [categoria]);
+  const [disponiveis, setDisponiveis] = useState<readonly string[]>([]);
+  useEffect(() => { let ativo = true; void carregarRecursosFiltro().then((r) => {
+    if (ativo) setDisponiveis(Object.keys(r.apliques));
+  }); return () => { ativo = false; }; }, []);
+  const opcoes = useMemo(() => obterOpcoes(categoria).filter((o) => categoria !== "aplique" ||
+    o.id === "nenhum" || disponiveis.includes(o.id)), [categoria, disponiveis]);
   const mudar = (nova: CategoriaEfeito) => {
     if (categoriaRef.current === nova) return;
     categoriaRef.current = nova;
@@ -57,6 +64,7 @@ export function BarraEfeitos({ efeitos, quadroRef, gravando, onAtualizar,
     }, 120);
   };
   const selecionar = (o: OpcaoCamera) => {
+    if (categoria === "aplique") { onAtualizar({ ...o.parcial, transformacaoAplique: obterApliquePadrao(efeitos.moldura) }); return; }
     if (o.sortear) {
       onAtualizar({ palavraAtiva: true });
       onSortearPalavra();

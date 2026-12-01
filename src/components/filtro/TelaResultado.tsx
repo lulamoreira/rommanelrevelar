@@ -1,15 +1,17 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Download, RotateCcw, Share2 } from "lucide-react";
-import { FRASES } from "@/config/filtro";
+import { FRASES, type EstadoEfeitos } from "@/config/filtro";
 import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
 import { baixarMidia, compartilharMidia } from "@/filtro/compartilhar";
+const CadastroOpcional = lazy(() => import("./CadastroOpcional"));
 
 export interface TelaResultadoProps {
   midia: MidiaCapturada;
   onTirarOutra: () => void;
+  efeitos: EstadoEfeitos;
 }
 
-export function TelaResultado({ midia, onTirarOutra }: TelaResultadoProps) {
+export function TelaResultado({ midia, efeitos, onTirarOutra }: TelaResultadoProps) {
   const [compartilhando, setCompartilhando] = useState(false);
 
   const handleCompartilhar = async () => {
@@ -31,7 +33,7 @@ export function TelaResultado({ midia, onTirarOutra }: TelaResultadoProps) {
             <img
               src={midia.url}
               alt="Sua foto no Filtro REVELAR"
-              className="block max-h-[60dvh] w-auto object-contain"
+              className="block max-h-[48dvh] w-auto object-contain"
             />
           ) : (
             <video
@@ -41,7 +43,7 @@ export function TelaResultado({ midia, onTirarOutra }: TelaResultadoProps) {
               muted
               playsInline
               controls
-              className="block max-h-[60dvh] w-auto object-contain"
+              className="block max-h-[48dvh] w-auto object-contain"
             />
           )}
         </div>
@@ -79,6 +81,7 @@ export function TelaResultado({ midia, onTirarOutra }: TelaResultadoProps) {
           </button>
         </div>
 
+        <Suspense fallback={null}><CadastroOpcional efeitos={efeitos} /></Suspense>
         <p className="sombra-texto-campanha mt-2 text-xs font-normal text-papel/95">
           {FRASES.rodapeResultado}
         </p>

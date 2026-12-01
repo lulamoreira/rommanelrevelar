@@ -39,6 +39,7 @@ import {
 import { BarraEfeitos } from "./BarraEfeitos";
 import { ControlesDisparo } from "./ControlesDisparo";
 import type { QuadroMiniaturas } from "./MiniaturaEfeito";
+import { useGestosAplique } from "./useGestosAplique";
 
 export interface TelaCameraProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -83,6 +84,7 @@ export function TelaCamera({
   const [capturandoFoto, setCapturandoFoto] = useState(false);
   const [flashObturador, setFlashObturador] = useState(false);
   const [erroCaptura, setErroCaptura] = useState<string | null>(null);
+  const gestosAplique = useGestosAplique(efeitos, quadroMiniaturasRef, onAtualizarEfeitos);
 
   // Pré-carrega fontes, PNGs de marca/molduras e tiles de grão
   useEffect(() => {
@@ -91,12 +93,12 @@ export function TelaCamera({
 
   // Carrega MediaPipe sob demanda apenas quando Palavra está ligada
   useEffect(() => {
-    if (!efeitos.palavraAtiva) return;
+    if (!efeitos.palavraAtiva && (!efeitos.aplique || efeitos.aplique === "nenhum")) return;
     if (!detectorRef.current) {
       detectorRef.current = obterDetectorRostoCompartilhado();
     }
     void detectorRef.current.garantirCarregado();
-  }, [efeitos.palavraAtiva]);
+  }, [efeitos.palavraAtiva, efeitos.aplique]);
 
   // Cancela só a gravação ao desmontar; o detector singleton sobrevive a "Tirar outra".
   useEffect(() => {
@@ -178,7 +180,7 @@ export function TelaCamera({
       const atual = efeitosRef.current;
 
       // Detecção facial a ~15 fps somente com Palavra ligada
-      if (atual.palavraAtiva && video && detectorRef.current && agora - ultimaDeteccaoMs >= intervaloDeteccao) {
+      if ((atual.palavraAtiva || (atual.aplique && atual.aplique !== "nenhum")) && video && detectorRef.current && agora - ultimaDeteccaoMs >= intervaloDeteccao) {
         ultimaDeteccaoMs = agora;
         const detectado = detectorRef.current.detectar(video, agora);
         if (detectado) {
@@ -343,7 +345,7 @@ export function TelaCamera({
     <main className="camera-screen relative flex h-dvh w-full flex-col items-center overflow-hidden">
       {/* A área restante contém o 9:16 inteiro; os controles ficam fora e nunca cobrem a peça. */}
       <div className="camera-preview-area">
-        <div className="camera-preview-piece">
+        <div className="camera-preview-piece" {...gestosAplique}>
         <canvas
           ref={canvasRef}
           width={PARAMETROS_MIDIA.previewLargura}

@@ -12,3 +12,12 @@
 - [x] Exibir a prévia 9:16 inteira acima dos controles, sem alterar os arquivos finais.
 - [x] Preservar a palavra em “Tirar outra”; sortear apenas explicitamente ou ao religar a Palavra.
 - [x] Rodar testes, verificar a prévia e revisar os seis ajustes.
+
+# Adesivos e cadastro opcional
+
+- [ ] Integrar três PNGs, categoria Aplique, desenho, gestos e colisões.
+- [ ] Criar cadastros seguros com consentimento e duplicidade diária.
+- [ ] Adicionar folha de cadastro opcional no resultado.
+- [ ] Criar painel admin com login mágico, filtros, paginação, totais, CSV e exclusão.
+- [ ] Configurar primeiro administrador: lula1973@gmail.com.
+- [ ] Verificar cadastro real, isolamento, painel autenticado e capturas com adesivos.

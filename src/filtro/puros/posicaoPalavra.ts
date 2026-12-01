@@ -29,15 +29,15 @@ export function obterRetanguloPalavra(palavra: string, d: DestinoPalavra,
     largura, altura: t * 1.8 };
 }
 export function destinoSeguro(palavra: string, d: DestinoPalavra, rosto: RostoNoCanvas | null,
-  w: number, h: number, area: AreaSeguraPalavra): boolean {
+  w: number, h: number, area: AreaSeguraPalavra, exclusoes: readonly RetanguloRosto[] = []): boolean {
   const r = obterRetanguloPalavra(palavra, d, rosto, w, h);
   const margem = 0.01;
   return r.x >= area.x * w - margem && r.x + r.largura <= (area.x + area.largura) * w + margem &&
     r.y >= area.y * h - margem && r.y + r.altura <= (area.y + area.altura) * h + margem &&
-    (!rosto?.limites || !intersecta(r, rosto.limites));
+    (!rosto?.limites || !intersecta(r, rosto.limites)) && exclusoes.every((b) => !intersecta(r, b));
 }
 export function calcularDestinoPalavra(palavra: string, rosto: RostoNoCanvas | null,
-  w: number, h: number, area: AreaSeguraPalavra): DestinoPalavra {
+  w: number, h: number, area: AreaSeguraPalavra, exclusoes: readonly RetanguloRosto[] = []): DestinoPalavra {
   const t = calcularTamanhoBasePalavra(w, rosto);
   const topo = area.y * h;
   const base = (area.y + area.altura) * h;
@@ -51,11 +51,11 @@ export function calcularDestinoPalavra(palavra: string, rosto: RostoNoCanvas | n
       // O detector fornece testa - 0,35 altura. Subtrai metade do bloco completo.
       const y = rosto.y - (rosto.testaY === undefined ? 0 : t * escala * 0.9);
       const d = criar(rosto.x, y, escala, "acima");
-      if (destinoSeguro(palavra, d, rosto, w, h, area)) return d;
+      if (destinoSeguro(palavra, d, rosto, w, h, area, exclusoes)) return d;
     }
     const y = Math.max(rosto.queixoY, rosto.limites ? rosto.limites.y + rosto.limites.altura : 0) + t * 0.7 * 1.28;
     const d = criar(rosto.x, y, 0.7, "abaixo");
-    if (destinoSeguro(palavra, d, rosto, w, h, area)) return d;
+    if (destinoSeguro(palavra, d, rosto, w, h, area, exclusoes)) return d;
   }
   const escala = rosto ? 0.7 : 1;
   // Posição fixa preferida no terço superior; tenta bordas seguras se o rosto a ocupar.
@@ -64,16 +64,16 @@ export function calcularDestinoPalavra(palavra: string, rosto: RostoNoCanvas | n
   for (const y of ys) {
     for (const x of [w / 2, area.x * w, (area.x + area.largura) * w]) {
       const d = criar(x, y, escala, "fixa");
-      if (destinoSeguro(palavra, d, rosto, w, h, area)) return d;
+      if (destinoSeguro(palavra, d, rosto, w, h, area, exclusoes)) return d;
     }
   }
   return { ...criar(w / 2, ys[0] ?? h / 3, escala, "fixa"), oculta: true };
 }
 /** Não permite que uma transição suave atravesse o rosto ou a arte reservada. */
 export function garantirDestinoSeguro(palavra: string, d: DestinoPalavra | null,
-  rosto: RostoNoCanvas | null, w: number, h: number, area: AreaSeguraPalavra): DestinoPalavra {
-  if (d && !d.oculta && destinoSeguro(palavra, d, rosto, w, h, area)) return d;
-  return calcularDestinoPalavra(palavra, rosto, w, h, area);
+  rosto: RostoNoCanvas | null, w: number, h: number, area: AreaSeguraPalavra, exclusoes: readonly RetanguloRosto[] = []): DestinoPalavra {
+  if (d && !d.oculta && destinoSeguro(palavra, d, rosto, w, h, area, exclusoes)) return d;
+  return calcularDestinoPalavra(palavra, rosto, w, h, area, exclusoes);
 }
 export class SuavizadorDestinoPalavra {
   private readonly filtroX = new FiltroOneEuro(1.8, 0.025);

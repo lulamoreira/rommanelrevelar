@@ -18,6 +18,7 @@ import { TelaCamera } from "./TelaCamera";
 import { TelaErroCamera } from "./TelaErroCamera";
 import { TelaNavegadorApp } from "./TelaNavegadorApp";
 import { TelaResultado } from "./TelaResultado";
+import { obterApliquePadrao } from "@/filtro/puros/apliques";
 
 type TelaAtiva = "abertura" | "navegador_app" | "camera" | "resultado" | "erro";
 
@@ -134,7 +135,8 @@ export default function AppFiltroRevelar() {
       roletaRef.current = iniciarRoleta(PALAVRAS_ESTILO, performance.now(),
         PARAMETROS_MIDIA.roletaDuracaoMs, efeitos.palavraEscolhida);
     }
-    setEfeitos((anterior) => ({ ...anterior, ...parcial }));
+    setEfeitos((anterior) => ({ ...anterior, ...parcial,
+      ...(parcial.moldura && parcial.moldura !== anterior.moldura ? { transformacaoAplique: obterApliquePadrao(parcial.moldura) } : {}) }));
   }, [efeitos.palavraAtiva, efeitos.palavraEscolhida]);
 
   const handleCapturar = useCallback((novaMidia: MidiaCapturada) => {
@@ -190,7 +192,7 @@ export default function AppFiltroRevelar() {
       )}
 
       {tela === "resultado" && midia && (
-        <TelaResultado midia={midia} onTirarOutra={handleTirarOutra} />
+        <TelaResultado midia={midia} efeitos={efeitos} onTirarOutra={handleTirarOutra} />
       )}
 
       {tela === "erro" && (

@@ -43,7 +43,7 @@ export function MiniaturaEfeito({ opcao, categoria, selecionada, quadroRef, onSe
       };
       desenharQuadro(ctxOrigem, origem.width, origem.height, dados, quadro.tempoMs, rosto);
       ctx.clearRect(0, 0, 120, 120);
-      if (categoria === "moldura") {
+      if (categoria === "moldura" || categoria === "aplique") {
         ctx.drawImage(origem, 26.25, 0, 67.5, 120);
       } else if (categoria === "grao") {
         ctx.drawImage(origem, 300, 580, 120, 120, 0, 0, 120, 120);

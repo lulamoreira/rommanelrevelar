@@ -1,4 +1,5 @@
-import { ASSETS_MARCA, MOLDURAS, type IdMoldura } from "@/config/filtro";
+import { APLIQUES, ASSETS_MARCA, MOLDURAS, type IdAplique, type IdMoldura } from "@/config/filtro";
+import { prepararAdesivo } from "./apliques";
 
 export interface CacheRecursos {
   wordmarkBranco: HTMLImageElement | null;
@@ -10,6 +11,7 @@ export interface CacheRecursos {
   moldurasPng: Record<IdMoldura, HTMLImageElement | null>;
   tilesGrao: HTMLCanvasElement[];
   fontesProntas: boolean;
+  apliques: Partial<Record<IdAplique, HTMLCanvasElement>>;
 }
 
 let promessaCache: Promise<CacheRecursos> | null = null;
@@ -106,6 +108,7 @@ export function obterRecursosSincrono(): CacheRecursos {
     },
     tilesGrao: [],
     fontesProntas: false,
+    apliques: {},
   };
 }
 
@@ -158,7 +161,14 @@ export function carregarRecursosFiltro(): Promise<CacheRecursos> {
       moldurasPng,
       tilesGrao: gerarTilesGrao(),
       fontesProntas,
+      apliques: {},
     };
+    await Promise.all(APLIQUES.map(async (a) => {
+      const img = await carregarImagem(a.png);
+      if (!img || !cacheSincrono) return;
+      const adesivo = prepararAdesivo(img);
+      if (adesivo) cacheSincrono.apliques[a.id] = adesivo;
+    }));
 
     return cacheSincrono;
   })();
