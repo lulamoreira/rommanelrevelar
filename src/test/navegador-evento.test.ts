@@ -4,7 +4,7 @@ describe("evento navegador_app anônimo", () => {
   it("envia o evento da loja sem dados pessoais", async () => {
     vi.resetModules();
     vi.stubEnv("VITE_SUPABASE_URL", "https://backend.test");
-    vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "chave-publica");
+    vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_teste");
     vi.stubGlobal("navigator", { userAgent: "iPhone AppleWebKit/605.1 WhatsApp/2", maxTouchPoints: 1 });
     const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 201 })));
     vi.stubGlobal("fetch", fetchMock);
