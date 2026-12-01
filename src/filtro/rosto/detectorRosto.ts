@@ -102,6 +102,7 @@ export class DetectorRosto {
         x: this.filtroX.filtrar(ancoraXBruta, agoraMs),
         y: this.filtroY.filtrar(ancoraYBruta, agoraMs),
         largura: this.filtroLargura.filtrar(larguraBruta, agoraMs),
+        queixoY: queixo.y,
         detectadoEm: agoraMs,
       };
     } catch {
@@ -123,4 +124,26 @@ export class DetectorRosto {
     }
     this.landmarker = null;
   }
+}
+
+// Uma única instância por visita: remontar a tela da câmera não recria nem fecha o modelo.
+let detectorCompartilhado: DetectorRosto | null = null;
+let listenerPagehideInstalado = false;
+
+export function fecharDetectorRostoCompartilhado(): void {
+  detectorCompartilhado?.destruir();
+  detectorCompartilhado = null;
+}
+
+export function obterDetectorRostoCompartilhado(): DetectorRosto {
+  if (!detectorCompartilhado) {
+    detectorCompartilhado = new DetectorRosto();
+  }
+
+  if (typeof window !== "undefined" && !listenerPagehideInstalado) {
+    window.addEventListener("pagehide", fecharDetectorRostoCompartilhado);
+    listenerPagehideInstalado = true;
+  }
+
+  return detectorCompartilhado;
 }

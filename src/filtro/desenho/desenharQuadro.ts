@@ -1,5 +1,6 @@
 import type { EstadoEfeitos } from "@/config/filtro";
 import type { RostoNoCanvas } from "@/filtro/puros/cover";
+import type { DestinoPalavra } from "@/filtro/puros/posicaoPalavra";
 import {
   desenharFlashPaparazzi,
   desenharGrao,
@@ -23,6 +24,8 @@ export interface DadosQuadro {
   progressoBrilhoPalavra: number;
   /** Flash paparazzi ativo no momento, se houver. */
   flashAtivo: FlashPaparazzi | null;
+  /** Destino suavizado da palavra, normalizado para produzir o mesmo layout em toda saída. */
+  destinoPalavra?: DestinoPalavra | null;
   /** Recursos pré-carregados (PNGs e tiles de grão). */
   recursos?: CacheRecursos;
 }
@@ -35,8 +38,8 @@ export interface DadosQuadro {
  * 2. Luz (Dourada / Rosa / Brilho de joia / Nenhuma)
  * 3. Flashes paparazzi
  * 4. Grão analógico + vinheta + tom rosado-quente
- * 5. Palavra de estilo ("sua versão" + PALAVRA em Anton) em orientação normal
- * 6. Moldura (Polaroid / Filme / Post / Capa / Livre ou PNG 1080x1920 substituto) em orientação normal
+ * 5. Moldura (Polaroid / Filme / Post / Capa / Livre ou PNG 1080x1920 substituto) em orientação normal
+ * 6. Palavra de estilo por último, sempre dentro da área segura e sem corte pela moldura
  */
 export function desenharQuadro(
   ctx: CanvasRenderingContext2D,
@@ -66,9 +69,11 @@ export function desenharQuadro(
   // 4. Grão analógico + vinheta + tom rosado
   desenharGrao(ctx, largura, altura, estado.efeitos.grao, tempoMs, recursos);
 
-  // 5. Palavra de estilo (orientação normal, nunca espelhada)
+  // 5. Moldura (orientação normal, textos e logos sempre legíveis)
+  desenharMoldura(ctx, largura, altura, estado.efeitos.moldura, recursos);
+
+  // 6. Palavra por último: nunca é coberta ou cortada pela arte da moldura
   if (estado.efeitos.palavraAtiva) {
-    const topoPadrao = estado.efeitos.moldura === "capa" ? 0.34 : 0.24;
     desenharPalavra(
       ctx,
       largura,
@@ -77,10 +82,7 @@ export function desenharQuadro(
       estado.progressoBrilhoPalavra,
       rosto,
       tempoMs,
-      topoPadrao,
+      estado.destinoPalavra,
     );
   }
-
-  // 6. Moldura (orientação normal, textos e logos sempre legíveis)
-  desenharMoldura(ctx, largura, altura, estado.efeitos.moldura, recursos);
 }

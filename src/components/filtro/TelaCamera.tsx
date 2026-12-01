@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  MOLDURAS,
   PALAVRAS_ESTILO,
   PARAMETROS_MIDIA,
   type EstadoEfeitos,
@@ -25,7 +26,15 @@ import {
   iniciarRoleta,
   type EstadoRoleta,
 } from "@/filtro/puros/roleta";
-import { DetectorRosto } from "@/filtro/rosto/detectorRosto";
+import {
+  calcularDestinoPalavra,
+  SuavizadorDestinoPalavra,
+  type DestinoPalavra,
+} from "@/filtro/puros/posicaoPalavra";
+import {
+  obterDetectorRostoCompartilhado,
+  type DetectorRosto,
+} from "@/filtro/rosto/detectorRosto";
 import { BarraEfeitos } from "./BarraEfeitos";
 import { ControlesDisparo } from "./ControlesDisparo";
 
@@ -34,6 +43,7 @@ export interface TelaCameraProps {
   efeitos: EstadoEfeitos;
   onAtualizarEfeitos: (parcial: Partial<EstadoEfeitos>) => void;
   onCapturar: (midia: MidiaCapturada) => void;
+  roletaRef: React.RefObject<EstadoRoleta | null>;
 }
 
 export function TelaCamera({
@@ -41,6 +51,7 @@ export function TelaCamera({
   efeitos,
   onAtualizarEfeitos,
   onCapturar,
+  roletaRef,
 }: TelaCameraProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const efeitosRef = useRef(efeitos);
@@ -48,14 +59,16 @@ export function TelaCamera({
 
   const detectorRef = useRef<DetectorRosto | null>(null);
   const rostoNormRef = useRef<RostoNormalizado | null>(null);
-  const roletaRef = useRef<EstadoRoleta>(
-    iniciarRoleta(
+  const suavizadorPalavraRef = useRef(new SuavizadorDestinoPalavra());
+  const destinoPalavraRef = useRef<DestinoPalavra | null>(null);
+  if (!roletaRef.current) {
+    roletaRef.current = iniciarRoleta(
       PALAVRAS_ESTILO,
       typeof performance !== "undefined" ? performance.now() : 0,
       PARAMETROS_MIDIA.roletaDuracaoMs,
       efeitos.palavraEscolhida,
-    ),
-  );
+    );
+  }
   const flashRef = useRef<FlashPaparazzi | null>(null);
   const proximoFlashMsRef = useRef<number>(0);
   const gravacaoRef = useRef<GravacaoEmAndamento | null>(null);
@@ -75,18 +88,16 @@ export function TelaCamera({
   useEffect(() => {
     if (!efeitos.palavraAtiva) return;
     if (!detectorRef.current) {
-      detectorRef.current = new DetectorRosto();
+      detectorRef.current = obterDetectorRostoCompartilhado();
     }
     void detectorRef.current.garantirCarregado();
   }, [efeitos.palavraAtiva]);
 
-  // Limpa detector e gravação ao desmontar
+  // Cancela só a gravação ao desmontar; o detector singleton sobrevive a "Tirar outra".
   useEffect(() => {
     return () => {
       gravacaoRef.current?.cancelar();
       gravacaoRef.current = null;
-      detectorRef.current?.destruir();
-      detectorRef.current = null;
     };
   }, []);
 
@@ -112,14 +123,14 @@ export function TelaCamera({
     );
     roletaRef.current = nova;
     onAtualizarEfeitos({ palavraEscolhida: nova.palavraAlvo });
-  }, [onAtualizarEfeitos]);
+  }, [onAtualizarEfeitos, roletaRef]);
 
   const handleEscolherPalavra = useCallback(
     (palavra: string) => {
       roletaRef.current = fixarPalavraRoleta(PALAVRAS_ESTILO, palavra, performance.now());
       onAtualizarEfeitos({ palavraEscolhida: palavra });
     },
-    [onAtualizarEfeitos],
+    [onAtualizarEfeitos, roletaRef],
   );
 
   // Loop de renderização (30 fps) + detecção facial (15 fps) + pausa ao ocultar aba
@@ -188,7 +199,9 @@ export function TelaCamera({
         proximoFlashMsRef.current = 0;
       }
 
-      const quadroRoleta = calcularQuadroRoleta(roletaRef.current, PALAVRAS_ESTILO, agora);
+      const roletaAtual = roletaRef.current;
+      if (!roletaAtual) return;
+      const quadroRoleta = calcularQuadroRoleta(roletaAtual, PALAVRAS_ESTILO, agora);
       const recursos = obterRecursosSincrono();
 
       const converter = (w: number, h: number): RostoNoCanvas | null => {
@@ -196,12 +209,26 @@ export function TelaCamera({
         return converterRostoParaEspelhado(rostoValido, video.videoWidth, video.videoHeight, w, h);
       };
 
+      const rostoPreview = converter(canvas.width, canvas.height);
+      const configMoldura = MOLDURAS.find((m) => m.id === atual.moldura);
+      if (configMoldura) {
+        const destinoBruto = calcularDestinoPalavra(
+          quadroRoleta.palavraAtual,
+          rostoPreview,
+          canvas.width,
+          canvas.height,
+          configMoldura.areaSeguraPalavra,
+        );
+        destinoPalavraRef.current = suavizadorPalavraRef.current.suavizar(destinoBruto, agora);
+      }
+
       const dadosQuadro = {
         video,
         efeitos: atual,
         palavraAtual: quadroRoleta.palavraAtual,
         progressoBrilhoPalavra: quadroRoleta.progressoBrilho,
         flashAtivo: flashRef.current,
+        destinoPalavra: destinoPalavraRef.current,
         recursos,
       };
 
@@ -212,7 +239,7 @@ export function TelaCamera({
         canvas.height,
         dadosQuadro,
         agora,
-        converter(canvas.width, canvas.height),
+        rostoPreview,
       );
 
       // Se estiver gravando vídeo, desenha o MESMO quadro no canvas de gravação 720x1280
@@ -240,7 +267,7 @@ export function TelaCamera({
       cancelAnimationFrame(rafId);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [finalizarGravacao, videoRef]);
+  }, [finalizarGravacao, roletaRef, videoRef]);
 
   const handleTirarFoto = useCallback(async () => {
     if (capturandoFoto || gravacaoRef.current) return;
@@ -250,7 +277,9 @@ export function TelaCamera({
 
     try {
       const agora = performance.now();
-      const quadroRoleta = calcularQuadroRoleta(roletaRef.current, PALAVRAS_ESTILO, agora);
+      const roletaAtual = roletaRef.current;
+      if (!roletaAtual) return;
+      const quadroRoleta = calcularQuadroRoleta(roletaAtual, PALAVRAS_ESTILO, agora);
       const rostoValido =
         rostoNormRef.current && agora - rostoNormRef.current.detectadoEm <= PARAMETROS_MIDIA.semRostoFallbackMs
           ? rostoNormRef.current
@@ -263,6 +292,7 @@ export function TelaCamera({
           palavraAtual: quadroRoleta.palavraAtual,
           progressoBrilhoPalavra: quadroRoleta.progressoBrilho,
           flashAtivo: flashRef.current,
+          destinoPalavra: destinoPalavraRef.current,
           recursos: obterRecursosSincrono(),
         },
         agora,
@@ -272,7 +302,7 @@ export function TelaCamera({
     } finally {
       setCapturandoFoto(false);
     }
-  }, [capturandoFoto, onCapturar, videoRef]);
+  }, [capturandoFoto, onCapturar, roletaRef, videoRef]);
 
   const handleAlternarVideo = useCallback(() => {
     if (!suporteVideo.suportado || !suporteVideo.mime) return;
@@ -298,15 +328,17 @@ export function TelaCamera({
   }, [finalizarGravacao, suporteVideo.mime, suporteVideo.suportado]);
 
   return (
-    <main className="bg-campanha relative flex h-dvh w-full flex-col items-center justify-center overflow-hidden">
-      {/* Canvas 9:16 em tela cheia — NUNCA espelhado por CSS */}
-      <canvas
-        ref={canvasRef}
-        width={PARAMETROS_MIDIA.previewLargura}
-        height={PARAMETROS_MIDIA.previewAltura}
-        aria-label="Pré-visualização ao vivo do Filtro REVELAR"
-        className="h-full w-auto max-w-full object-contain"
-      />
+    <main className="bg-campanha relative flex h-dvh w-full flex-col items-center overflow-hidden">
+      {/* A área restante contém o 9:16 inteiro; os controles ficam fora e nunca cobrem a peça. */}
+      <div className="flex min-h-0 w-full flex-1 items-center justify-center">
+        <canvas
+          ref={canvasRef}
+          width={PARAMETROS_MIDIA.previewLargura}
+          height={PARAMETROS_MIDIA.previewAltura}
+          aria-label="Pré-visualização ao vivo do Filtro REVELAR"
+          className="h-full w-full object-contain"
+        />
+      </div>
 
       {/* Flash branco + clique visual de obturador ao fotografar */}
       {flashObturador && (
@@ -317,7 +349,7 @@ export function TelaCamera({
       )}
 
       {/* Barra inferior com abas de efeitos e disparo */}
-      <section className="safe-pb fixed inset-x-0 bottom-0 z-20 flex flex-col items-center gap-3 bg-gradient-to-t from-ameixa-escura/55 via-ameixa-escura/20 to-transparent pt-6">
+      <section className="safe-pb relative z-20 flex w-full shrink-0 flex-col items-center gap-3 bg-ameixa-escura/35 pt-3">
         <BarraEfeitos
           efeitos={efeitos}
           onAtualizar={onAtualizarEfeitos}

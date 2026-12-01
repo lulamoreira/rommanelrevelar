@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PARAMETROS_MIDIA, PRESET_INICIAL, type EstadoEfeitos } from "@/config/filtro";
+import {
+  PALAVRAS_ESTILO,
+  PARAMETROS_MIDIA,
+  PRESET_INICIAL,
+  type EstadoEfeitos,
+} from "@/config/filtro";
 import {
   ErroCamera,
   GerenciadorCamera,
@@ -7,6 +12,7 @@ import {
 } from "@/filtro/camera/gerenciadorCamera";
 import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
 import { ehNavegadorDeApp, salvarCodigoLojaDaUrl } from "@/filtro/puros/ambiente";
+import { iniciarRoleta, type EstadoRoleta } from "@/filtro/puros/roleta";
 import { TelaAbertura } from "./TelaAbertura";
 import { TelaCamera } from "./TelaCamera";
 import { TelaErroCamera } from "./TelaErroCamera";
@@ -28,6 +34,8 @@ export default function AppFiltroRevelar() {
 
   const gerenciadorRef = useRef<GerenciadorCamera | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const roletaRef = useRef<EstadoRoleta | null>(null);
+  const palavraAtivaAnteriorRef = useRef(efeitos.palavraAtiva);
   const telaRef = useRef<TelaAtiva>(tela);
   telaRef.current = tela;
 
@@ -39,6 +47,20 @@ export default function AppFiltroRevelar() {
   useEffect(() => {
     salvarCodigoLojaDaUrl();
   }, []);
+
+  // A roleta só reinicia ao religar a Palavra; "Tirar outra" conserva o estado já parado.
+  useEffect(() => {
+    const estavaAtiva = palavraAtivaAnteriorRef.current;
+    if (efeitos.palavraAtiva && !estavaAtiva) {
+      roletaRef.current = iniciarRoleta(
+        PALAVRAS_ESTILO,
+        performance.now(),
+        PARAMETROS_MIDIA.roletaDuracaoMs,
+        efeitos.palavraEscolhida,
+      );
+    }
+    palavraAtivaAnteriorRef.current = efeitos.palavraAtiva;
+  }, [efeitos.palavraAtiva, efeitos.palavraEscolhida]);
 
   const abrirOuReaproveitarCamera = useCallback(async () => {
     const gerenciador = gerenciadorRef.current;
@@ -172,6 +194,7 @@ export default function AppFiltroRevelar() {
           efeitos={efeitos}
           onAtualizarEfeitos={handleAtualizarEfeitos}
           onCapturar={handleCapturar}
+          roletaRef={roletaRef}
         />
       )}
 

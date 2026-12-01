@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PALAVRAS_ESTILO } from "@/config/filtro";
+import { MOLDURAS, PALAVRAS_ESTILO } from "@/config/filtro";
 import {
   ehNavegadorDeApp,
   escolherMimeVideo,
@@ -11,6 +11,13 @@ import {
   converterRostoParaEspelhado,
 } from "@/filtro/puros/cover";
 import { calcularQuadroRoleta, iniciarRoleta } from "@/filtro/puros/roleta";
+import {
+  calcularDestinoPalavra,
+  SuavizadorDestinoPalavra,
+} from "@/filtro/puros/posicaoPalavra";
+import {
+  obterDetectorRostoCompartilhado,
+} from "@/filtro/rosto/detectorRosto";
 
 describe("calcularRecorteCover (9:16)", () => {
   it("corta as laterais igualmente quando o vídeo é 16:9 (1280x720) para canvas 9:16", () => {
@@ -140,5 +147,69 @@ describe("gerarNomeArquivo", () => {
     expect(gerarNomeArquivo(data, "jpg")).toBe("revelar-2026-12-01-090542.jpg");
     expect(gerarNomeArquivo(data, "mp4")).toBe("revelar-2026-12-01-090542.mp4");
     expect(gerarNomeArquivo(data, "webm")).toBe("revelar-2026-12-01-090542.webm");
+  });
+});
+
+describe("área segura da palavra", () => {
+  it("define uma área normalizada válida para cada uma das 5 molduras", () => {
+    expect(MOLDURAS).toHaveLength(5);
+    for (const moldura of MOLDURAS) {
+      const area = moldura.areaSeguraPalavra;
+      expect(area.x).toBeGreaterThanOrEqual(0);
+      expect(area.y).toBeGreaterThanOrEqual(0);
+      expect(area.x + area.largura).toBeLessThanOrEqual(1);
+      expect(area.y + area.altura).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("reduz a palavra a 70% quando só assim ela cabe acima da cabeça", () => {
+    const destino = calcularDestinoPalavra(
+      "ÚNICA",
+      { x: 360, y: 371.2, queixoY: 650, larguraPx: 400 },
+      720,
+      1280,
+      { x: 0.05, y: 0.2, largura: 0.9, altura: 0.6 },
+    );
+    expect(destino.posicao).toBe("acima");
+    expect(destino.escala).toBe(0.7);
+  });
+
+  it("move a palavra para abaixo do queixo quando nem a 70% ela cabe acima", () => {
+    const polaroid = MOLDURAS.find((m) => m.id === "polaroid");
+    expect(polaroid).toBeDefined();
+    if (!polaroid) return;
+    const destino = calcularDestinoPalavra(
+      "ÚNICA",
+      { x: 360, y: 204.8, queixoY: 537.6, larguraPx: 400 },
+      720,
+      1280,
+      polaroid.areaSeguraPalavra,
+    );
+    expect(destino.posicao).toBe("abaixo");
+    expect(destino.escala).toBe(0.7);
+    expect(destino.yNorm * 1280).toBeGreaterThan(537.6);
+  });
+
+  it("suaviza a transição de posição em vez de saltar diretamente ao novo destino", () => {
+    const suavizador = new SuavizadorDestinoPalavra();
+    suavizador.suavizar({ xNorm: 0.5, yNorm: 0.2, escala: 1, posicao: "acima" }, 0);
+    const transicao = suavizador.suavizar(
+      { xNorm: 0.5, yNorm: 0.7, escala: 0.7, posicao: "abaixo" },
+      16.7,
+    );
+    expect(transicao.yNorm).toBeGreaterThan(0.2);
+    expect(transicao.yNorm).toBeLessThan(0.7);
+    expect(transicao.escala).toBeGreaterThan(0.7);
+    expect(transicao.escala).toBeLessThan(1);
+  });
+});
+
+describe("detector de rosto compartilhado", () => {
+  it("retorna a mesma instância até o pagehide e só então permite outra", () => {
+    const primeiro = obterDetectorRostoCompartilhado();
+    expect(obterDetectorRostoCompartilhado()).toBe(primeiro);
+    window.dispatchEvent(new Event("pagehide"));
+    expect(obterDetectorRostoCompartilhado()).not.toBe(primeiro);
+    window.dispatchEvent(new Event("pagehide"));
   });
 });

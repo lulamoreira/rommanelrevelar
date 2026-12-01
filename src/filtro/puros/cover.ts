@@ -17,6 +17,8 @@ export interface RostoNormalizado {
   y: number;
   /** Largura normalizada [0..1] do rosto (ex.: têmpora a têmpora) em relação à largura do vídeo. */
   largura: number;
+  /** Posição Y normalizada [0..1] do queixo, usada no fallback da palavra. */
+  queixoY?: number;
   /** Timestamp (ms) da última detecção válida. */
   detectadoEm: number;
 }
@@ -24,8 +26,10 @@ export interface RostoNormalizado {
 export interface RostoNoCanvas {
   /** Coordenada X em pixels no canvas (já espelhada como o vídeo). */
   x: number;
-  /** Coordenada Y em pixels no canvas. */
+  /** Coordenada Y em pixels no canvas da âncora acima da testa. */
   y: number;
+  /** Coordenada Y em pixels no canvas do queixo. */
+  queixoY: number;
   /** Largura estimada do rosto em pixels no canvas. */
   larguraPx: number;
 }
@@ -70,7 +74,8 @@ export function calcularRecorteCover(
  * para o espaço em pixels do canvas onde o vídeo é desenhado em "cover" e ESPELHADO horizontalmente.
  */
 export function converterRostoParaEspelhado(
-  rosto: Pick<RostoNormalizado, "x" | "y" | "largura">,
+  rosto: Pick<RostoNormalizado, "x" | "y" | "largura"> &
+    Partial<Pick<RostoNormalizado, "queixoY">>,
   videoLargura: number,
   videoAltura: number,
   canvasLargura: number,
@@ -78,7 +83,12 @@ export function converterRostoParaEspelhado(
 ): RostoNoCanvas {
   const recorte = calcularRecorteCover(videoLargura, videoAltura, canvasLargura, canvasAltura);
   if (recorte.sw <= 0 || recorte.sh <= 0) {
-    return { x: canvasLargura / 2, y: canvasAltura / 3, larguraPx: canvasLargura * 0.4 };
+    return {
+      x: canvasLargura / 2,
+      y: canvasAltura / 3,
+      queixoY: canvasAltura * 0.58,
+      larguraPx: canvasLargura * 0.4,
+    };
   }
 
   // Coordenada no frame do vídeo (pixels)
@@ -93,10 +103,15 @@ export function converterRostoParaEspelhado(
   const xEspelhado = (1 - relX) * canvasLargura;
   const yCanvas = relY * canvasAltura;
   const larguraPx = ((rosto.largura * videoLargura) / recorte.sw) * canvasLargura;
+  const queixoY =
+    rosto.queixoY === undefined
+      ? yCanvas + larguraPx * 1.55
+      : ((rosto.queixoY * videoAltura - recorte.sy) / recorte.sh) * canvasAltura;
 
   return {
     x: xEspelhado,
     y: yCanvas,
+    queixoY,
     larguraPx: Math.max(0, larguraPx),
   };
 }

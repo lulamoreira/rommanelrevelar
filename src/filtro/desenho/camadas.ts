@@ -1,5 +1,9 @@
 import { CORES, FRASES, type IdLuz, type NivelGrao } from "@/config/filtro";
 import { calcularRecorteCover, type RostoNoCanvas } from "@/filtro/puros/cover";
+import {
+  calcularTamanhoBasePalavra,
+  type DestinoPalavra,
+} from "@/filtro/puros/posicaoPalavra";
 import { desenharBorboleta, desenharEstrela4Pontas } from "./elementosMarca";
 import type { CacheRecursos } from "./recursos";
 
@@ -55,16 +59,16 @@ export function desenharLuz(
     const oy = h * (0.28 + Math.cos(t * 0.8) * 0.06);
     const raio = Math.max(w, h) * 0.92;
     const grad = ctx.createRadialGradient(ox, oy, raio * 0.04, ox, oy, raio);
-    grad.addColorStop(0, "rgba(255, 226, 176, 0.52)");
-    grad.addColorStop(0.38, "rgba(245, 184, 122, 0.24)");
-    grad.addColorStop(0.72, "rgba(235, 180, 194, 0.10)");
+    grad.addColorStop(0, "rgba(255, 226, 176, 0.90)");
+    grad.addColorStop(0.38, "rgba(245, 184, 122, 0.60)");
+    grad.addColorStop(0.72, "rgba(235, 180, 194, 0.25)");
     grad.addColorStop(1, "rgba(235, 180, 194, 0)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
     // Contra-reflexo quente discreto na base esquerda
     const g2 = ctx.createRadialGradient(w * 0.08, h * 0.82, 0, w * 0.08, h * 0.82, w * 0.72);
-    g2.addColorStop(0, "rgba(255, 214, 165, 0.20)");
+    g2.addColorStop(0, "rgba(255, 214, 165, 0.50)");
     g2.addColorStop(1, "rgba(255, 214, 165, 0)");
     ctx.fillStyle = g2;
     ctx.fillRect(0, 0, w, h);
@@ -75,16 +79,16 @@ export function desenharLuz(
     const oy = h * (0.14 + Math.cos(t * 0.7) * 0.05);
     const raio = Math.max(w, h) * 0.88;
     const grad = ctx.createRadialGradient(ox, oy, raio * 0.03, ox, oy, raio);
-    grad.addColorStop(0, "rgba(235, 180, 194, 0.62)");
-    grad.addColorStop(0.4, "rgba(206, 163, 188, 0.34)");
-    grad.addColorStop(0.75, "rgba(172, 144, 181, 0.14)");
+    grad.addColorStop(0, "rgba(235, 180, 194, 0.92)");
+    grad.addColorStop(0.4, "rgba(206, 163, 188, 0.78)");
+    grad.addColorStop(0.75, "rgba(172, 144, 181, 0.35)");
     grad.addColorStop(1, "rgba(172, 144, 181, 0)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
     // Vazamento secundário no canto inferior direito
     const g2 = ctx.createRadialGradient(w * 0.94, h * 0.86, 0, w * 0.94, h * 0.86, w * 0.65);
-    g2.addColorStop(0, "rgba(235, 180, 194, 0.38)");
+    g2.addColorStop(0, "rgba(235, 180, 194, 0.82)");
     g2.addColorStop(1, "rgba(235, 180, 194, 0)");
     ctx.fillStyle = g2;
     ctx.fillRect(0, 0, w, h);
@@ -143,14 +147,14 @@ export function desenharFlashPaparazzi(
   const intensidade = p < 0.2 ? p / 0.2 : Math.pow(1 - (p - 0.2) / 0.8, 1.8);
   const cx = flash.xNorm * w;
   const cy = flash.yNorm * h;
-  const raio = Math.max(w, h) * (0.45 + p * 0.32);
+  const raio = Math.max(w, h) * (0.58 + p * 0.38);
 
   ctx.save();
   ctx.globalCompositeOperation = "screen";
   const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, raio);
-  grad.addColorStop(0, `rgba(255, 252, 245, ${0.95 * intensidade})`);
-  grad.addColorStop(0.28, `rgba(255, 238, 222, ${0.58 * intensidade})`);
-  grad.addColorStop(0.65, `rgba(235, 180, 194, ${0.22 * intensidade})`);
+  grad.addColorStop(0, `rgba(255, 252, 245, ${0.98 * intensidade})`);
+  grad.addColorStop(0.28, `rgba(255, 238, 222, ${0.85 * intensidade})`);
+  grad.addColorStop(0.65, `rgba(235, 180, 194, ${0.45 * intensidade})`);
   grad.addColorStop(1, "rgba(255, 255, 255, 0)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
@@ -220,22 +224,13 @@ export function desenharPalavra(
   progressoBrilho: number,
   rosto: RostoNoCanvas | null,
   tempoMs: number,
-  deslocamentoTopo = 0.24,
+  destino: DestinoPalavra | null = null,
 ): void {
   if (!palavra) return;
 
-  // Posição padrão: terço superior, centralizada
-  let cx = w * 0.5;
-  let cy = h * deslocamentoTopo;
-  let tamPalavra = w * 0.115;
-
-  if (rosto) {
-    cx = Math.max(w * 0.2, Math.min(w * 0.8, rosto.x));
-    cy = Math.max(h * 0.14, Math.min(h * 0.52, rosto.y));
-    const proporcional = rosto.larguraPx * 0.34;
-    tamPalavra = Math.max(w * 0.082, Math.min(w * 0.145, proporcional));
-  }
-
+  const tamPalavra = calcularTamanhoBasePalavra(w, rosto) * (destino?.escala ?? 1);
+  const cx = destino ? destino.xNorm * w : rosto?.x ?? w * 0.5;
+  const cy = destino ? destino.yNorm * h : rosto?.y ?? h * 0.24;
   const tamRotulo = tamPalavra * 0.32;
 
   ctx.save();

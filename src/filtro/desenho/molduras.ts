@@ -54,18 +54,23 @@ function desenharLogoRommanelOuTexto(
   alturaMax: number,
   alinhamento: "centro" | "esquerda" | "direita",
   corTextoFallback: string,
+  desfoqueSombra = 0,
 ) {
+  ctx.save();
+  if (desfoqueSombra > 0) {
+    ctx.shadowColor = "rgba(78, 48, 77, 0.35)";
+    ctx.shadowBlur = desfoqueSombra;
+  }
   const ok = desenharImagemAjustada(ctx, img, x, y, larguraMax, alturaMax, alinhamento);
   if (!ok) {
-    ctx.save();
     ctx.fillStyle = corTextoFallback;
     ctx.font = `700 ${Math.max(12, alturaMax * 0.65)}px "Urbanist", sans-serif`;
     ctx.textAlign =
       alinhamento === "centro" ? "center" : alinhamento === "direita" ? "right" : "left";
     ctx.textBaseline = "middle";
     ctx.fillText("ROMMANEL", x, y);
-    ctx.restore();
   }
+  ctx.restore();
 }
 
 function desenharAssinaturaOuFallback(
@@ -120,16 +125,17 @@ export function desenharMoldura(
     ctx.lineWidth = Math.max(1.5, w * 0.0025);
     ctx.strokeRect(margemLat, margemTopo, w - margemLat * 2, h - margemTopo - margemBase);
 
-    // Logo Rommanel branco pequeno no canto superior esquerdo sobre a foto
+    // Logo 40% maior com sombra ameixa suave (8 px em 1080) para contraste sobre fundos claros
     desenharLogoRommanelOuTexto(
       ctx,
       recursos.rommanelBranco,
       margemLat + w * 0.04,
       margemTopo + h * 0.032,
-      w * 0.25,
-      h * 0.034,
+      w * 0.35,
+      h * 0.0476,
       "esquerda",
       CORES.branco,
+      w * (8 / 1080),
     );
 
     // Assinatura revele-se_lilas.png à direita na base mais alta
@@ -306,16 +312,17 @@ export function desenharMoldura(
       CORES.branco,
     );
   } else if (moldura === "livre") {
-    // Só a foto com efeitos + rommanel_logo_branco pequeno no canto inferior
+    // Mesma ampliação e sombra da Polaroid para preservar a leitura sobre qualquer foto
     desenharLogoRommanelOuTexto(
       ctx,
       recursos.rommanelBranco,
       w - w * 0.06,
       h - h * 0.045,
-      w * 0.26,
-      h * 0.034,
+      w * 0.364,
+      h * 0.0476,
       "direita",
       CORES.branco,
+      w * (8 / 1080),
     );
   }
   ctx.restore();
