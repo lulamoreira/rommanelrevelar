@@ -350,7 +350,7 @@
 .admin-label select:focus-visible { outline: 2px solid var(--ameixa); outline-offset: 2px; }
 .admin-filters .admin-label:first-child { grid-column: 1 / -1; }
 .admin-page button { min-height: 44px; }
-.admin-table-scroll { overflow-x: auto; border-top: 1px solid var(--admin-border); }
+.admin-table-scroll { position: relative; max-width: 100%; min-width: 0; overflow-x: auto; border-top: 1px solid var(--admin-border); }
 .admin-table { width: 100%; min-width: 760px; border-collapse: collapse; text-align: left; font-size: 13px; }
 .admin-table th { font-size: 11px; font-weight: 500; color: var(--admin-secondary); padding: 12px; }
 .admin-table td { padding: 16px 12px; border-top: 1px solid var(--admin-border); }

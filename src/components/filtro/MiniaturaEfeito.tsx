@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import type { RostoNoCanvas } from "@/filtro/puros/cover";
 import { converterRostoParaEspelhado, type RostoNormalizado } from "@/filtro/puros/cover";
 import type { CategoriaEfeito, OpcaoCamera } from "./opcoesCamera";
+import { obterApliquePadrao } from "@/filtro/puros/apliques";
 
 export interface QuadroMiniaturas {
   dados: DadosQuadro;
@@ -37,7 +38,8 @@ export function MiniaturaEfeito({ opcao, categoria, selecionada, quadroRef, onSe
       let rosto: RostoNoCanvas | null = null;
       if (quadro.rosto && vw > 0 && vh > 0) rosto = converterRostoParaEspelhado(quadro.rosto, vw, vh, origem.width, origem.height);
       const dados: DadosQuadro = { ...quadro.dados,
-        efeitos: { ...quadro.dados.efeitos, ...opcao.parcial },
+        efeitos: { ...quadro.dados.efeitos, ...opcao.parcial,
+          ...(opcao.parcial.moldura || categoria === "aplique" ? { transformacaoAplique: obterApliquePadrao(opcao.parcial.moldura ?? quadro.dados.efeitos.moldura) } : {}) },
         palavraAtual: opcao.palavra ?? quadro.dados.palavraAtual,
         destinoPalavra: null,
       };

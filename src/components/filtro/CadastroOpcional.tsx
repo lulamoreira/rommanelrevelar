@@ -49,7 +49,10 @@ export default function CadastroOpcional({ efeitos }: CadastroOpcionalProps) {
           <Button variant="camera" className="cadastro-close" aria-label="Fechar cadastro" onClick={() => setAberto(false)}><X strokeWidth={1.5} /></Button>
           <DrawerTitle className="text-xl leading-tight">Novidades da Coleção REVELAR</DrawerTitle>
           <DrawerDescription className="mt-2 text-sm text-ameixa-escura/75">Queremos conhecer você.</DrawerDescription>
-          <form onSubmit={(e) => void enviar(e)} className="mt-5 flex flex-col gap-3" noValidate>
+          <form onSubmit={(e) => {
+            if (form.getValues("empresa")) { e.preventDefault(); setSucesso(true); setAberto(false); dispensar(); return; }
+            void enviar(e);
+          }} className="mt-5 flex flex-col gap-3" noValidate>
             <label htmlFor="cadastro-nome" className="cadastro-label">Nome
               <Input id="cadastro-nome" autoComplete="name" maxLength={80} {...form.register("nome")} aria-invalid={Boolean(form.formState.errors.nome)} />
               {form.formState.errors.nome && <span role="alert">{form.formState.errors.nome.message}</span>}

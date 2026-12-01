@@ -116,7 +116,11 @@ export function TelaCamera({
     setCapturandoFoto(true);
     try {
       const midia = await atual.parar();
-      if (midia) onCapturar(midia);
+      if (midia) {
+        const palavra = quadroMiniaturasRef.current?.dados.palavraAtual;
+        if (palavra) onAtualizarEfeitos({ palavraEscolhida: palavra });
+        onCapturar(midia);
+      }
     } catch {
       setErroCaptura("Não foi possível salvar o vídeo. Tente novamente.");
     } finally {
@@ -125,7 +129,7 @@ export function TelaCamera({
       setGravando(false);
       setProgressoVideo(0);
     }
-  }, [onCapturar]);
+  }, [onCapturar, onAtualizarEfeitos]);
 
   const handleSortearPalavra = useCallback(() => {
     const agora = performance.now();
@@ -316,13 +320,14 @@ export function TelaCamera({
         agora,
         rostoValido,
       );
+      onAtualizarEfeitos({ palavraEscolhida: quadroRoleta.palavraAtual });
       onCapturar(midia);
     } catch {
       setErroCaptura("Não foi possível tirar a foto. Tente novamente.");
     } finally {
       setCapturandoFoto(false);
     }
-  }, [capturandoFoto, onCapturar, roletaRef, videoRef]);
+  }, [capturandoFoto, onCapturar, onAtualizarEfeitos, roletaRef, videoRef]);
 
   const handleIniciarVideo = useCallback((): boolean => {
     if (!suporteVideo.suportado || !suporteVideo.mime || gravacaoRef.current ||
