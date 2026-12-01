@@ -1,7 +1,5 @@
 export type TelaFiltro = "descanso" | "abertura" | "navegador_app" | "camera" | "resultado" | "cadastro" | "erro";
 
-export const CAMERA_TIMEOUT_ABERTURA_MS = 60_000;
-
 export interface EntradaFiltro {
   tela: TelaFiltro;
   passo: number;

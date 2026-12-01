@@ -199,10 +199,8 @@ export const PARAMETROS_MIDIA = {
   roletaDuracaoMs: 2500,
   /** Tempo sem rosto antes de fixar a palavra no terço superior (1 s). */
   semRostoFallbackMs: 1000,
-  /** Tempo em segundo plano antes de desligar a câmera (30 s). */
-  cameraTimeoutOcultoMs: 30_000,
-  /** Tempo parado na tela de resultado antes de desligar a câmera (3 min). */
-  cameraTimeoutResultadoMs: 180_000,
+  /** Limite em segundo plano; quiosque é isento e telas internas não desligam a câmera. */
+  cameraTimeoutOcultoMs: 120_000,
   /** Ordem de preferência de mime-types para gravação de vídeo. */
   ordemMimeVideo: [
     "video/mp4;codecs=avc1",

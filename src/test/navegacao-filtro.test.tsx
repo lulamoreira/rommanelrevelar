@@ -1,8 +1,7 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useNavegacaoFiltro } from "@/components/filtro/useNavegacaoFiltro";
-import { useRetencaoCamera } from "@/components/filtro/useRetencaoCamera";
-import { lerEntradaFiltro, type TelaFiltro } from "@/filtro/puros/navegacao";
+import { lerEntradaFiltro } from "@/filtro/puros/navegacao";
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
@@ -53,28 +52,5 @@ describe("histórico das telas do filtro", () => {
     expect(result.current.tela).toBe("abertura");
     expect(history.state.key).toBe("router");
     expect(lerEntradaFiltro(history.state)?.passo).toBe(0);
-  });
-});
-
-describe("retenção da câmera na abertura", () => {
-  it("mantém a câmera até 59.999 ms e desliga exatamente em 60 s", () => {
-    vi.useFakeTimers();
-    const desligar = vi.fn();
-    renderHook(() => useRetencaoCamera("abertura", desligar));
-    act(() => vi.advanceTimersByTime(59_999));
-    expect(desligar).not.toHaveBeenCalled();
-    act(() => vi.advanceTimersByTime(1));
-    expect(desligar).toHaveBeenCalledTimes(1);
-  });
-
-  it("voltar à câmera antes de 60 s cancela o desligamento", () => {
-    vi.useFakeTimers();
-    const desligar = vi.fn();
-    const { rerender } = renderHook(({ tela }: { tela: TelaFiltro }) => useRetencaoCamera(tela, desligar),
-      { initialProps: { tela: "abertura" as TelaFiltro } });
-    act(() => vi.advanceTimersByTime(59_000));
-    rerender({ tela: "camera" });
-    act(() => vi.advanceTimersByTime(60_000));
-    expect(desligar).not.toHaveBeenCalled();
   });
 });

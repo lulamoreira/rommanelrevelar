@@ -81,3 +81,10 @@
 # Ordem das luzes
 - [x] Unificar listas em Nenhuma, Brilho de joia, Dourada, Rosa sem mudar padrão ou opções do sorteio.
 - [x] Validar 173 testes e segunda bolinha centralizada em 393 e 360 px, com Nenhuma à esquerda e trocas funcionando.
+
+# Câmera durante a visita
+- [x] Remover desligamentos na Abertura, Resultado e descanso do quiosque; manter pausa de desenho/detecção.
+- [x] Desligar somente em pagehide ou após mais de 2 minutos oculto, exceto quiosque.
+- [x] Reutilizar stream live, proteger aberturas concorrentes e recuperar interrupção do iOS uma única vez.
+- [x] Acrescentar orientações de permissão Safari/Chrome iPhone; validar 190 testes e fluxos de retenção, recuperação e quiosque em câmera simulada.
+- [ ] Confirmar ausência de novo aviso de permissão no Safari/Chrome do iPhone — requer aparelho físico, indisponível neste ambiente.

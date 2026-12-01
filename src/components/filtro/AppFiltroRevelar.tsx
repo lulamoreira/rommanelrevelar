@@ -46,6 +46,7 @@ export default function AppFiltroRevelar() {
   });
   const { tela, navegar, voltar, inicio } = useNavegacaoFiltro(telaInicial);
   const [erroCamera, setErroCamera] = useState<ErroCameraTipo>("permissao_negada");
+  const [orientarPermissao, setOrientarPermissao] = useState(false);
   const [abrindoCamera, setAbrindoCamera] = useState(false);
   const visita = useEfeitosVisita();
   const { efeitos, atualizar: atualizarEfeitos, aplicarConfiguracao, resetar: resetarEfeitos } = visita;
@@ -61,6 +62,8 @@ export default function AppFiltroRevelar() {
   const modoQuiosque = quiosquePorUrl || config.recursos.quiosque.ativo;
 
   const gerenciadorRef = useRef<GerenciadorCamera | null>(null);
+  const aberturaEmAndamentoRef = useRef(false);
+  const aberturaAutomaticaRef = useRef<() => boolean>(() => false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const roletaRef = useRef<EstadoRoleta | null>(null);
   const ultimaSurpresaRef = useRef<EstadoEfeitos | null>(null);
@@ -71,6 +74,11 @@ export default function AppFiltroRevelar() {
   if (!gerenciadorRef.current) {
     gerenciadorRef.current = new GerenciadorCamera();
   }
+
+  const { recuperar: recuperarCamera, permitirNovaTentativa } = useRetencaoCamera({
+    tela, modoQuiosque, gerenciador: gerenciadorRef.current,
+    onRetomar: () => aberturaAutomaticaRef.current(),
+  });
 
   // Lê ?loja=CODIGO da URL e guarda em sessionStorage
   useEffect(() => {
@@ -104,7 +112,6 @@ export default function AppFiltroRevelar() {
   // Reseta completamente o quiosque e limpa a memória do tablet
   const resetarParaDescanso = useCallback(() => {
     boomerangIdRef.current += 1;
-    gerenciadorRef.current?.desligar();
     setMidia(null);
     setBoomerangMidia(null);
     setBoomerangStatus("inativo");
@@ -139,9 +146,9 @@ export default function AppFiltroRevelar() {
     };
   }, [modoQuiosque, tela, config.recursos.quiosque.descanso_segundos, resetarParaDescanso]);
 
-  const abrirOuReaproveitarCamera = useCallback(async () => {
+  const abrirOuReaproveitarCamera = useCallback(async (automatica = false) => {
     const gerenciador = gerenciadorRef.current;
-    if (!gerenciador) return;
+    if (!gerenciador || aberturaEmAndamentoRef.current) return;
     const telaOrigem = telaRef.current;
     if (typeof navigator.mediaDevices?.getUserMedia !== "function") {
       registrarErroApp("camera", new Error("Acesso à câmera não disponível neste navegador"));
@@ -149,40 +156,47 @@ export default function AppFiltroRevelar() {
       return;
     }
 
+    if (!automatica) permitirNovaTentativa();
+    aberturaEmAndamentoRef.current = true;
     setAbrindoCamera(true);
+    setOrientarPermissao(false);
     try {
-      const stream = await gerenciador.garantirStream(() => {
-        // Track encerrada em segundo plano pelo iOS: reconecta ao voltar para a câmera
-        if (!document.hidden && telaRef.current === "camera") {
-          void abrirOuReaproveitarCamera();
-        }
-      });
+      const stream = await gerenciador.garantirStream(recuperarCamera);
 
       if (videoRef.current) {
         await gerenciador.anexarAoVideo(videoRef.current, stream);
       }
       // A pending camera request must not bring a user back after navigation.
-      if (telaRef.current !== telaOrigem) return;
+      if (document.hidden || telaRef.current !== telaOrigem) return;
       registrarEvento({ tipo: "camera_ok" });
       navegar("camera", telaOrigem === "camera" || telaOrigem === "erro");
     } catch (erro) {
       registrarErroApp("camera", erro);
+      setOrientarPermissao(automatica);
       if (erro instanceof ErroCamera) {
         setErroCamera(erro.tipo);
         if (erro.tipo === "permissao_negada") registrarEvento({ tipo: "camera_negada" });
       } else {
         setErroCamera("indisponivel");
       }
-      if (telaRef.current === telaOrigem) {
+      if (!document.hidden && telaRef.current === telaOrigem) {
         const embutido = telaOrigem === "navegador_app" || ehNavegadorDeApp(navigator.userAgent, navigator.maxTouchPoints);
         navegar(embutido ? "navegador_app" : "erro", embutido || telaOrigem === "camera" || telaOrigem === "erro");
       }
     } finally {
+      aberturaEmAndamentoRef.current = false;
       setAbrindoCamera(false);
+      // Um retorno rápido pode ocorrer enquanto video.play ainda está terminando.
+      if (telaRef.current === "camera" && gerenciador.precisaRecuperar()) recuperarCamera();
     }
-  }, [navegar]);
+  }, [navegar, recuperarCamera, permitirNovaTentativa]);
+  aberturaAutomaticaRef.current = () => {
+    if (aberturaEmAndamentoRef.current) return false;
+    void abrirOuReaproveitarCamera(true);
+    return true;
+  };
 
-  // Ciclo de vida da câmera: pagehide, 30 s em segundo plano e reconexão ao voltar
+  // Retorno da página de compartilhamento para a câmera.
   useEffect(() => {
     try {
       if (sessionStorage.getItem("revelar-abrir-camera") !== "1") return;
@@ -192,61 +206,13 @@ export default function AppFiltroRevelar() {
   }, [abrirOuReaproveitarCamera]);
 
   useEffect(() => {
-    let timerOculto: number | null = null;
-
-    const onPageHide = () => {
-      gerenciadorRef.current?.desligar();
-    };
-
-    const onVisibilityChange = () => {
-      if (document.hidden) {
-        timerOculto = window.setTimeout(() => {
-          gerenciadorRef.current?.desligar();
-        }, PARAMETROS_MIDIA.cameraTimeoutOcultoMs);
-      } else {
-        if (timerOculto !== null) {
-          window.clearTimeout(timerOculto);
-          timerOculto = null;
-        }
-        // Se estava na câmera e a track foi morta pelo iOS, reconecta sem perder efeitos
-        if (telaRef.current === "camera" && !gerenciadorRef.current?.estaAtiva()) {
-          void abrirOuReaproveitarCamera();
-        }
-      }
-    };
-
-    window.addEventListener("pagehide", onPageHide);
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => {
-      if (timerOculto !== null) window.clearTimeout(timerOculto);
-      window.removeEventListener("pagehide", onPageHide);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      gerenciadorRef.current?.desligar();
-    };
-  }, [abrirOuReaproveitarCamera]);
-
-  // Desliga a câmera após 3 min parado na tela de resultado
-  useEffect(() => {
-    if (tela !== "resultado") return;
-    const timer = window.setTimeout(() => {
-      gerenciadorRef.current?.desligar();
-    }, PARAMETROS_MIDIA.cameraTimeoutResultadoMs);
-    return () => window.clearTimeout(timer);
-  }, [tela]);
-
-  const desligarCamera = useCallback(() => gerenciadorRef.current?.desligar(), []);
-  useRetencaoCamera(tela, desligarCamera);
-
-  useEffect(() => {
-    if (tela === "camera") {
-      if (!gerenciadorRef.current?.estaAtiva()) void abrirOuReaproveitarCamera();
-    } else if (tela !== "resultado" && tela !== "cadastro") {
+    if (tela !== "camera" && tela !== "resultado" && tela !== "cadastro") {
       boomerangIdRef.current += 1;
       setMidia(null);
       setBoomerangMidia(null);
       setBoomerangStatus("inativo");
     }
-  }, [tela, abrirOuReaproveitarCamera]);
+  }, [tela]);
 
   // Revoga ObjectURL anterior quando muda ou desmonta
   useEffect(() => {
@@ -402,6 +368,7 @@ export default function AppFiltroRevelar() {
       {tela === "erro" && (
         <TelaErroCamera
           tipo={erroCamera}
+          orientarPermissao={orientarPermissao}
           onTentarDeNovo={() => void abrirOuReaproveitarCamera()}
           onInicio={inicio}
         />

@@ -1,7 +1,7 @@
 /**
  * Gerenciador de câmera frontal com foco em iOS Safari e Android Chrome/Samsung Internet.
  * - Mantém UMA única MediaStream por visita (reaproveitada em "Tirar outra").
- * - Desliga as tracks em pagehide, após 30 s em segundo plano ou após 3 min no resultado.
+ * - A visita mantém a stream; pagehide ou >2 min oculto a encerram (quiosque: só pagehide).
  * - Detecta quando o iOS encerra a track em segundo plano e reconecta ao voltar.
  */
 
@@ -19,6 +19,7 @@ export class ErroCamera extends Error {
 export class GerenciadorCamera {
   private stream: MediaStream | null = null;
   private promessaAbertura: Promise<MediaStream> | null = null;
+  private geracao = 0;
 
   /** Verifica se há uma stream ativa com ao menos uma track viva. */
   estaAtiva(): boolean {
@@ -31,17 +32,25 @@ export class GerenciadorCamera {
     return this.estaAtiva() ? this.stream : null;
   }
 
+  /** Uma track live porém muted ao retornar pode ter sido suspensa pelo iOS. */
+  precisaRecuperar(): boolean {
+    return !this.stream?.getVideoTracks().some((track) => track.readyState === "live" && !track.muted);
+  }
+
   /**
    * Abre a câmera frontal uma vez e reutiliza a mesma stream enquanto estiver viva.
    */
   async garantirStream(onTrackEncerrada?: () => void): Promise<MediaStream> {
-    if (this.estaAtiva() && this.stream) {
+    if (this.estaAtiva() && !this.precisaRecuperar() && this.stream) {
       return this.stream;
     }
 
     if (this.promessaAbertura) {
       return this.promessaAbertura;
     }
+
+    // Nunca pedir outra stream com uma track anterior live: aposentar a stream inutilizável primeiro.
+    if (this.stream) this.desligar();
 
     if (
       typeof navigator === "undefined" ||
@@ -51,6 +60,7 @@ export class GerenciadorCamera {
       throw new ErroCamera("indisponivel", "Este navegador não oferece acesso à câmera.");
     }
 
+    const geracao = this.geracao;
     this.promessaAbertura = (async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -62,20 +72,22 @@ export class GerenciadorCamera {
           audio: false,
         });
 
+        if (geracao !== this.geracao) {
+          for (const track of stream.getTracks()) track.stop();
+          throw new ErroCamera("indisponivel", "A abertura da câmera foi cancelada ao sair da página.");
+        }
         this.stream = stream;
         stream.getVideoTracks().forEach((track) => {
           track.onended = () => {
-            if (this.stream === stream) {
-              this.stream = null;
-            }
-            onTrackEncerrada?.();
+            if (this.stream === stream) onTrackEncerrada?.();
           };
         });
 
         return stream;
       } catch (erro) {
         registrarErroApp("camera", erro);
-        this.stream = null;
+        if (geracao === this.geracao) this.stream = null;
+        if (erro instanceof ErroCamera) throw erro;
         const nome = erro instanceof DOMException ? erro.name : "";
         if (nome === "NotAllowedError" || nome === "PermissionDeniedError" || nome === "SecurityError") {
           throw new ErroCamera("permissao_negada", "Permissão de câmera negada.");
@@ -105,19 +117,23 @@ export class GerenciadorCamera {
       await video.play();
     } catch (erro) {
       registrarErroApp("camera", erro);
-      // Alguns navegadores precisam aguardar loadedmetadata antes do play()
+      // Alguns navegadores precisam aguardar metadata; jamais prender a recuperação indefinidamente.
       await new Promise<void>((resolve) => {
         const onReady = () => {
+          window.clearTimeout(timer);
           video.removeEventListener("loadedmetadata", onReady);
-          void video.play().catch((falha: unknown) => registrarErroApp("camera", falha)).finally(resolve);
+          resolve();
         };
+        const timer = window.setTimeout(onReady, 2000);
         video.addEventListener("loadedmetadata", onReady, { once: true });
       });
+      await video.play();
     }
   }
 
-  /** Encerra todas as tracks imediatamente (usado em pagehide e timeouts de inatividade). */
+  /** Encerra tracks e invalida pedidos pendentes ao sair da página/ocultação prolongada. */
   desligar(): void {
+    this.geracao += 1;
     if (!this.stream) return;
     for (const track of this.stream.getTracks()) {
       track.onended = null;

@@ -38,7 +38,7 @@ use the editor.
 - QuickTake owns pointer capture and a 350ms timer, with unconditional stop on release/cancel and capture locked until encoding ends, preventing accidental continued recordings.
 - Client screens share a browser-history controller that preserves router state; back actions pop entries, and leaving the camera cancels pending captures to prevent stale results.
 - Media saving shares a prebuilt File synchronously from the tap, falls back to a same-tab download, and uses a history-dismissable in-page overlay only on detectable failure; browsers cannot confirm a download was actually saved.
-- Permanent camera controls live outside the contain-fit preview; the persistent stream is retained for 60 seconds on the opening screen to allow quick returns without another permission request.
+- Permanent camera controls live outside the contain-fit preview; a visit-owned camera stream survives internal screens and kiosk resets, stopping only on page exit or over two minutes hidden outside kiosk mode, to avoid repeated permission prompts.
 - Initial effects are validated field by field and merged store > general > code; visit-owned effects/mode/timer survive screen changes, late config never overwrites a customer choice, and kiosk resets use merged defaults plus a fresh roulette.
 - Sticker transforms and protected brand zones use normalized 9:16 coordinates; cached alpha-outline rasters enter the shared renderer between frame and word so every output has identical safe composition.
 - Optional registrations use direct minimal anonymous INSERT with column grants, database validation and São Paulo-day uniqueness; RLS restricts reads/deletes to verified administrator roles and keeps media entirely local.
@@ -52,3 +52,4 @@ use the editor.
 - Pose notices and countdowns share one cancellable scheduler; callers reserve the displayed word before counting, so its hint matches the captured pose and stale timers cannot trigger a photo.
 
 - Grain is a fixed neutral soft-light layer in the shared renderer, independent of effect state; legacy grain configuration is stripped so all capture paths stay consistent.
+- Camera retention owns one automatic recovery per foreground/camera return; the manager deduplicates permission requests, retires unusable muted tracks before replacement, and invalidates pending streams on page exit to prevent recovery loops and orphaned cameras.

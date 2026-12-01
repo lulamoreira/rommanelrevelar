@@ -1,4 +1,5 @@
 import { CameraOff, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import type { ErroCameraTipo } from "@/filtro/camera/gerenciadorCamera";
 import { BotaoRetorno } from "./BotaoRetorno";
 import {
@@ -9,12 +10,13 @@ import {
 
 export interface TelaErroCameraProps {
   tipo: ErroCameraTipo;
+  orientarPermissao?: boolean;
   onTentarDeNovo: () => void;
   onInicio: () => void;
 }
 
-export function TelaErroCamera({ tipo, onTentarDeNovo, onInicio }: TelaErroCameraProps) {
-  const permissaoNegada = tipo === "permissao_negada";
+export function TelaErroCamera({ tipo, orientarPermissao = false, onTentarDeNovo, onInicio }: TelaErroCameraProps) {
+  const permissaoNegada = tipo === "permissao_negada" || orientarPermissao;
 
   return (
     <main className="bg-campanha safe-pt safe-pb relative flex min-h-dvh w-full flex-col items-center justify-between overflow-hidden px-10 text-center text-papel">
@@ -37,8 +39,10 @@ export function TelaErroCamera({ tipo, onTentarDeNovo, onInicio }: TelaErroCamer
         {permissaoNegada ? (
           <div className="space-y-2 text-left text-sm leading-relaxed text-ameixa-escura/90">
             <p>
-              <strong>iPhone (Safari):</strong> toque em <strong>AA</strong> ou no cadeado na barra
-              de endereço → <strong>Ajustes do Site</strong> → <strong>Câmera: Permitir</strong>.
+              <strong>Safari:</strong> Toque em aA › Ajustes do Site › Câmera › Permitir
+            </p>
+            <p>
+              <strong>Chrome no iPhone:</strong> Toque no ícone de câmera ao lado do endereço › Permitir sempre
             </p>
             <p>
               <strong>Android (Chrome):</strong> toque no ícone de ajustes/cadeado na barra de
@@ -52,14 +56,14 @@ export function TelaErroCamera({ tipo, onTentarDeNovo, onInicio }: TelaErroCamer
           </p>
         )}
 
-        <button
+        <Button
           type="button"
           onClick={onTentarDeNovo}
           className="btn-primario-campanha mt-1 inline-flex w-full items-center justify-center gap-2 px-5 text-sm"
         >
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
           <span>Tentar de novo</span>
-        </button>
+        </Button>
       </section>
 
       <footer className="relative z-10 pb-2">
