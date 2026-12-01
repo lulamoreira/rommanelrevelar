@@ -143,6 +143,46 @@ export type Database = {
           },
         ]
       }
+      erros_app: {
+        Row: {
+          created_at: string
+          detalhe: string
+          etapa: string
+          id: string
+          loja: string | null
+          mensagem: string
+          modelo_tela: string
+          navegador: string
+          plataforma: string
+          versao_app: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          detalhe?: string
+          etapa: string
+          id?: string
+          loja?: string | null
+          mensagem: string
+          modelo_tela: string
+          navegador: string
+          plataforma: string
+          versao_app: string
+        }
+        Update: {
+          created_at?: string
+          detalhe?: string
+          etapa?: string
+          id?: string
+          loja?: string | null
+          mensagem?: string
+          modelo_tela?: string
+          navegador?: string
+          plataforma?: string
+          versao_app?: string
+        }
+        Relationships: []
+      }
       eventos: {
         Row: {
           aplique: string | null
@@ -317,6 +357,16 @@ export type Database = {
           p_palavra?: string
           p_telefone: string
           p_versao_termo: string
+        }
+        Returns: Json
+      }
+      resumo_erros_app: {
+        Args: {
+          p_etapa?: string
+          p_fim?: string
+          p_inicio?: string
+          p_loja?: string
+          p_plataforma?: string
         }
         Returns: Json
       }

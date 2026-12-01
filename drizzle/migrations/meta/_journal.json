@@ -36,6 +36,13 @@
       "when": 1796156793152,
       "tag": "0004_produtos_brinde_cupons_quiosque",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796159030814,
+      "tag": "0005_proteger_autoria_registrar_erros_quiosque",
+      "breakpoints": true
     }
   ]
 }

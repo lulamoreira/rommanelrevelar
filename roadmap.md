@@ -45,3 +45,10 @@
 - [x] Definir padrão Filme, nenhum aplique/luz/grão/palavra, Flashes ligado, Foto e timer desligado.
 - [x] Acrescentar efeitos_iniciais à configuração geral e aos ajustes por loja, com validação e controles no painel.
 - [x] Preservar escolhas na visita e restaurar os efeitos configurados a cada descanso do quiosque; testar os fluxos.
+
+# Correções de segurança e falhas
+- [ ] Atualizar início para Filme, Nenhum, Brilho de joia, grão/palavra/flash desligados, Foto e timer desligado.
+- [ ] Isolar autoria da configuração no histórico privado e restringir envio do quiosque.
+- [ ] Registrar até 10 falhas únicas por visita, sanitizadas, com recuperação e aba Erros/diagnóstico.
+- [ ] Blindar QuickTake com captura de ponteiro defensiva, alternativa no document e parada em aba oculta.
+- [ ] Validar banco, testes e fluxo real do painel e câmera simulada.
