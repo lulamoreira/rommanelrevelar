@@ -101,12 +101,28 @@ export function CamposRecursos({
   const cadastro = valor("cadastro");
   const metricas = valor("metricas");
   const revelacao = valor("revelacao_animada");
+  const reveleSe = valor("revele_se");
 
   return (
     <div className="space-y-6">
       <section className="admin-settings-group" aria-label="Experiência de câmera">
         <h3 className="admin-settings-title">Experiência de câmera</h3>
         <div className="admin-settings-card">
+          <LinhaAjuste
+            titulo="Revele-se"
+            descricao={DESCRICOES_RECURSOS.revele_se}
+            modoLoja={modoLoja}
+            usaGeral={usaGeral("revele_se")}
+            onAlternarGeral={(u) => alternarGeral("revele_se", u)}
+            controle={<Switch aria-label="Revele-se" checked={reveleSe.ativo} disabled={desabilitado}
+              onCheckedChange={(ativo) => atualizar("revele_se", { ...reveleSe, ativo })} />}
+            extras={reveleSe.ativo && <label className="admin-label">Contagem Revele-se (segundos)
+              <Input aria-label="Contagem Revele-se (segundos)" type="number" min={1} max={10}
+                value={reveleSe.contagem_segundos} disabled={desabilitado}
+                onChange={(e) => atualizar("revele_se", { ...reveleSe,
+                  contagem_segundos: Math.max(1, Math.min(10, Number(e.target.value) || 3)) })} />
+            </label>}
+          />
           <LinhaAjuste
             titulo="Revelação animada"
             descricao={DESCRICOES_RECURSOS.revelacao_animada}

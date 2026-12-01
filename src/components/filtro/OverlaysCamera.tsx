@@ -12,6 +12,7 @@ export function OverlaysCamera({ contagem, capturandoBoomerang }: OverlaysCamera
       <span className="camera-boomerang-dot" aria-hidden="true" />BOOMERANG
     </span>}
     {contagem && <div className="camera-countdown-overlay" role="status" aria-live="assertive">
+      {contagem.subtitulo === "Revele-se!" && <p className="camera-countdown-sub">{contagem.subtitulo}</p>}
       <div className="camera-countdown-ring-wrap">
         <svg viewBox="0 0 120 120" className="camera-countdown-svg" aria-hidden="true">
           <circle cx="60" cy="60" r="54" fill="none" className="camera-countdown-track" strokeWidth="5" />
@@ -20,7 +21,7 @@ export function OverlaysCamera({ contagem, capturandoBoomerang }: OverlaysCamera
         </svg>
         <span className="camera-countdown-number">{contagem.numero}</span>
       </div>
-      {contagem.subtitulo && <p className="camera-countdown-sub">{contagem.subtitulo}</p>}
+      {contagem.subtitulo && contagem.subtitulo !== "Revele-se!" && <p className="camera-countdown-sub">{contagem.subtitulo}</p>}
     </div>}
   </>;
 }

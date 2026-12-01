@@ -40,7 +40,7 @@ import {
   type DetectorRosto,
 } from "@/filtro/rosto/detectorRosto";
 import { BarraEfeitos } from "./BarraEfeitos";
-import { ControlesDisparo } from "./ControlesDisparo";
+import { useReveleSe, type TokenReveleSe } from "./useReveleSe";
 import { ControlesTopoCamera, type ContagemOverlay, type ModoCamera } from "./ControlesTopoCamera";
 import { OverlaysCamera } from "./OverlaysCamera";
 import type { QuadroMiniaturas } from "./MiniaturaEfeito";
@@ -63,6 +63,7 @@ export interface TelaCameraProps {
   onAtualizarEfeitos: (parcial: Partial<EstadoEfeitos>) => void;
   onCapturar: (resultado: ResultadoCapturaCamera) => void;
   roletaRef: React.RefObject<EstadoRoleta | null>;
+  ultimaSurpresaRef: React.RefObject<EstadoEfeitos | null>;
   onInicio: () => void;
   modo: ModoCamera;
   onMudarModo: (modo: ModoCamera) => void;
@@ -78,6 +79,7 @@ export function TelaCamera({
   onAtualizarEfeitos,
   onCapturar,
   roletaRef,
+  ultimaSurpresaRef,
   onInicio,
   modo: modoEscolhido,
   onMudarModo,
@@ -125,6 +127,7 @@ export function TelaCamera({
   const [sequenciaAtiva, setSequenciaAtiva] = useState(false);
   const cancelamentoSeqRef = useRef<{ cancelado: boolean }>({ cancelado: false });
   const rotuloTimerRef = useRef<number | null>(null);
+  const cancelarSurpresaRef = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     saiuRef.current = false;
@@ -387,6 +390,7 @@ export function TelaCamera({
   const handleInicio = useCallback(() => {
     saiuRef.current = true;
     cancelamentoSeqRef.current.cancelado = true;
+    cancelarSurpresaRef.current();
     gravacaoRef.current?.cancelar();
     gravacaoRef.current = null;
     onInicio();
@@ -397,9 +401,9 @@ export function TelaCamera({
     window.setTimeout(() => setFlashObturador(false), 220);
   }, []);
 
-  const executarCabine = useCallback(async () => {
+  const executarCabine = useCallback(async (surpresa?: TokenReveleSe) => {
     if (!videoRef.current || capturandoFoto || gravacaoRef.current || finalizandoRef.current) return;
-    const token = { cancelado: false };
+    const token = surpresa ?? { cancelado: false };
     cancelamentoSeqRef.current = token;
     setCapturandoFoto(true);
     setSequenciaAtiva(true);
@@ -412,7 +416,7 @@ export function TelaCamera({
       const contagemPose = recursos.cabine.contagem_segundos;
 
       // Timer opcional vale apenas antes da primeira pose
-      if (recursos.timer.ativo && timerValor > 0) {
+      if (!surpresa && recursos.timer.ativo && timerValor > 0) {
         const okTimer = await executarContagem(timerValor, token, "Prepare-se · Pose 1 de 4");
         if (!okTimer || !videoRef.current) return;
       }
@@ -424,7 +428,7 @@ export function TelaCamera({
         roletaRef.current = fixarPalavraRoleta(palavrasRef.current, palavraPose, performance.now());
         onAtualizarEfeitos({ palavraEscolhida: palavraPose });
 
-        if (!(i === 0 && recursos.timer.ativo && timerValor > 0)) {
+        if (!(i === 0 && (surpresa || (recursos.timer.ativo && timerValor > 0)))) {
           const okPose = await executarContagem(contagemPose, token, `Pose ${i + 1} de 4`);
           if (!okPose || !videoRef.current) return;
         }
@@ -475,19 +479,19 @@ export function TelaCamera({
     videoRef,
   ]);
 
-  const handleTirarFoto = useCallback(async () => {
+  const handleTirarFoto = useCallback(async (surpresa?: TokenReveleSe) => {
     if (capturandoFoto || gravacaoRef.current || finalizandoRef.current) return;
     if (modo === "cabine" && recursos.cabine.ativo) {
-      await executarCabine();
+      await executarCabine(surpresa);
       return;
     }
 
-    const token = { cancelado: false };
+    const token = surpresa ?? { cancelado: false };
     cancelamentoSeqRef.current = token;
     setErroCaptura(null);
     setCapturandoFoto(true);
 
-    if (recursos.timer.ativo && timerValor > 0) {
+    if (!surpresa && recursos.timer.ativo && timerValor > 0) {
       setSequenciaAtiva(true);
       const ok = await executarContagem(timerValor, token);
       setSequenciaAtiva(false);
@@ -581,9 +585,15 @@ export function TelaCamera({
     videoRef,
   ]);
 
+  const surpresa = useReveleSe({ efeitosRef, anteriorRef: ultimaSurpresaRef,
+    palavras: palavrasRef.current, config: recursos.revele_se, bloqueado: capturandoFoto || gravando || sequenciaAtiva,
+    modo, onAtualizar: onAtualizarEfeitos, onPalavra: handleEscolherPalavra,
+    onContagem: executarContagem, onCapturar: handleTirarFoto });
+  cancelarSurpresaRef.current = surpresa.cancelar;
+
   const handleIniciarVideo = useCallback((): boolean => {
     if (!suporteVideo.suportado || !suporteVideo.mime || gravacaoRef.current ||
-      finalizandoRef.current || capturandoFoto) return false;
+      finalizandoRef.current || capturandoFoto || surpresa.ativo) return false;
     setErroCaptura(null);
     try {
       gravacaoRef.current = iniciarGravacaoVideo(suporteVideo.mime, () => void finalizarGravacao());
@@ -597,7 +607,7 @@ export function TelaCamera({
       setErroCaptura("Não foi possível gravar o vídeo neste aparelho.");
       return false;
     }
-  }, [capturandoFoto, suporteVideo.mime, suporteVideo.suportado, finalizarGravacao]);
+  }, [capturandoFoto, surpresa.ativo, suporteVideo.mime, suporteVideo.suportado, finalizarGravacao]);
 
   return (
     <main className="camera-screen relative flex h-dvh w-full flex-col items-center overflow-hidden">
@@ -608,7 +618,7 @@ export function TelaCamera({
         timerValor={timerValor}
         rotuloTimer={rotuloTimer}
         gravando={gravando || capturandoBoomerang}
-        sequenciaAtiva={sequenciaAtiva}
+        sequenciaAtiva={sequenciaAtiva || surpresa.ativo}
         miniaturasCabine={miniaturasCabine}
         onMudarModo={onMudarModo}
         onAlternarTimer={handleAlternarTimer}
@@ -647,22 +657,22 @@ export function TelaCamera({
           palavras={palavrasRef.current}
           quadroRef={quadroMiniaturasRef}
           gravando={gravando}
+          progressoVideo={progressoVideo}
+          capturandoFoto={capturandoFoto}
+          ocultarLaterais={gravando || contagem !== null || capturandoFoto}
+          sorteando={surpresa.ativo}
+          categoriaSorteio={surpresa.categoria}
+          reveleSeAtivo={recursos.revele_se.ativo}
+          onReveleSe={() => { if (surpresa.ativo) setContagem(null); void surpresa.iniciar(); }}
+          suportaVideo={modo === "foto" && suporteVideo.suportado}
+          onTirarFoto={() => void handleTirarFoto()}
+          onIniciarVideo={handleIniciarVideo}
+          onPararVideo={() => void finalizarGravacao()}
           onAtualizar={onAtualizarEfeitos}
           onSortearPalavra={handleSortearPalavra}
           onEscolherPalavra={handleEscolherPalavra}
         />
 
-        <ControlesDisparo
-          suportaVideo={modo === "foto" && suporteVideo.suportado}
-          gravando={gravando}
-          progressoVideo={progressoVideo}
-          capturandoFoto={capturandoFoto}
-          palavraAtiva={efeitos.palavraAtiva}
-          onSortear={handleSortearPalavra}
-          onTirarFoto={() => void handleTirarFoto()}
-          onIniciarVideo={handleIniciarVideo}
-          onPararVideo={() => void finalizarGravacao()}
-        />
       </section>
     </main>
   );

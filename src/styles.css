@@ -112,6 +112,8 @@
   --camera-top-glass: rgba(255, 255, 255, 0.12);
   --camera-muted: rgba(255, 255, 255, 0.7);
   --camera-inactive: rgba(255, 255, 255, 0.5);
+  --camera-option-label: rgba(255, 255, 255, 0.85);
+  --camera-surprise-gradient: linear-gradient(150deg, var(--campanha-lilas), var(--campanha-rosa));
   --camera-countdown-track: rgba(255, 255, 255, 0.25);
   --camera-overlay: rgba(20, 13, 20, 0.5);
   --camera-shadow: 0 3px 16px rgba(0, 0, 0, 0.16);
@@ -289,15 +291,31 @@
 .camera-panel { height: calc(218px + env(safe-area-inset-bottom, 0px)); padding: 8px 0 calc(4px + env(safe-area-inset-bottom, 0px)); background: var(--camera-glass); backdrop-filter: blur(24px) saturate(160%); border-top: 1px solid var(--camera-line); }
 .camera-button { background: transparent; color: inherit; box-shadow: none; }
 .camera-button:focus-visible { outline: 2px solid var(--papel); outline-offset: 4px; }
-.camera-effects { height: 132px; max-width: 440px; margin: 0 auto; transition: opacity 250ms ease; }
-.camera-effects.is-recording { opacity: 0; pointer-events: none; }
-.camera-options { position: relative; display: flex; gap: 8px; height: 88px; padding: 4px calc(50% - 36px) 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; }
+.camera-effects { width: 100%; margin: 0 auto; }
+.camera-carousel-row { position: relative; width: 100%; height: 96px; }
+.camera-options { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; height: 96px; padding: 0 calc(50% - 29px); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; overscroll-behavior-x: contain; }
 .camera-options::-webkit-scrollbar, .camera-categories::-webkit-scrollbar { display: none; }
-.camera-option { flex: 0 0 72px; width: 72px; height: 84px; padding: 0; display: flex; flex-direction: column; gap: 4px; border-radius: 0; scroll-snap-align: center; white-space: normal; }
-.camera-thumbnail { position: relative; display: block; flex-shrink: 0; width: 60px; height: 60px; border-radius: 14px; background: var(--camera-background); outline: 2px solid transparent; outline-offset: 2px; transition: outline-color 250ms ease, transform 250ms cubic-bezier(.22, 1.3, .36, 1); }
+.camera-option { flex: 0 0 58px; width: 58px; height: 76px; padding: 0; gap: 0; border-radius: 0; scroll-snap-align: center; white-space: normal; user-select: none; -webkit-touch-callout: none; touch-action: pan-x; }
+.camera-thumbnail { position: relative; display: block; flex-shrink: 0; width: 58px; height: 58px; overflow: hidden; border-radius: 50%; background: var(--camera-background); transform: scale(.72); opacity: .75; transition: opacity 300ms ease, transform 300ms cubic-bezier(.34, 1.56, .64, 1); }
 .camera-thumbnail canvas { width: 100%; height: 100%; border-radius: inherit; }
-.camera-option.is-selected .camera-thumbnail { outline-color: var(--papel); }
-.camera-option:active .camera-thumbnail { transform: scale(.95); }
+.camera-option.is-selected .camera-thumbnail { transform: scale(1); opacity: 1; }
+.camera-selected-name { height: 28px; text-align: center; font-size: 13px; line-height: 24px; font-weight: 600; color: var(--camera-option-label); }
+.camera-selected-name span { display: inline-block; animation: camera-option-name 150ms ease; }
+@keyframes camera-option-name { from { opacity: 0; } to { opacity: 1; } }
+.camera-capture-ring { position: absolute; width: 76px; height: 76px; top: 10px; left: calc(50% - 38px); border: 4px solid var(--papel); border-radius: 50%; pointer-events: none; color: var(--papel); }
+.camera-recording-core { position: absolute; width: 28px; height: 28px; top: calc(50% - 14px); left: calc(50% - 14px); border-radius: 6px; background: var(--camera-recording); }
+.camera-capture-ring.is-recording { background: var(--camera-background); border-color: var(--camera-line); }
+.camera-capture-progress { position: absolute; inset: -4px; width: 76px; height: 76px; transform: rotate(-90deg); }
+.camera-carousel-hint { height: 30px; text-align: center; padding-top: 4px; font-size: 11px; color: var(--camera-muted); }
+.camera-thumbnail-none { position: absolute; right: 7px; bottom: 4px; color: var(--papel); font-size: 16px; text-shadow: 0 1px 3px var(--ameixa-escura); }
+.camera-revele-se { position: absolute; top: 16px; left: calc(50% - 170px); width: 64px; min-height: 76px; height: 76px; padding: 0; display: flex; flex-direction: column; gap: 4px; border-radius: 0; color: var(--papel); }
+.camera-revele-se-circle { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--camera-surprise-gradient); }
+.camera-revele-se-circle svg { width: 24px; height: 24px; }
+.camera-revele-se-label { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .06em; }
+.camera-effects.is-capturing .camera-category, .camera-effects.is-capturing .camera-selected-name, .camera-effects.is-capturing .camera-option:not(.is-selected) { opacity: 0; pointer-events: none; }
+.camera-effects.is-capturing .camera-category::after { opacity: 0; }
+.camera-category, .camera-option, .camera-selected-name { transition: opacity 200ms ease; }
+.camera-effects.is-capturing .camera-options { overflow-x: hidden; }
 .camera-option-name { font-size: 11px; font-weight: 400; line-height: 12px; color: var(--papel); opacity: .7; width: 72px; text-align: center; }
 .camera-option.is-selected .camera-option-name { opacity: 1; font-weight: 600; }
 .camera-thumbnail-overlay { position: absolute; inset: 0; border-radius: inherit; display: grid; place-items: center; background: var(--camera-overlay); }
@@ -376,6 +394,7 @@
 .resultado-seletor-pill.is-active { background: var(--papel); color: var(--ameixa-escura); }
 .resultado-seletor-pill:disabled { opacity: 0.7; }
 @media (prefers-reduced-motion: reduce) {
+  .camera-selected-name span { animation: none; }
   .camera-mode-pill.animate-mode-icon svg { animation: none; }
   .camera-screen *, .camera-screen *::after { transition: none !important; scroll-behavior: auto !important; }
   .resultado-peca.is-revelando, .resultado-peca.is-revelando .resultado-midia, .resultado-veu, .camera-boomerang-dot { animation: none !important; }

@@ -71,6 +71,13 @@
       "when": 1796159854057,
       "tag": "0009_evento_navegador_app",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796160213797,
+      "tag": "0010_evento_revele_se",
+      "breakpoints": true
     }
   ]
 }

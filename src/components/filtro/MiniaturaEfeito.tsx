@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, type RefObject, type ComponentProps } from "react";
 import { Dice5, Zap, ZapOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { desenharQuadro, type DadosQuadro } from "@/filtro/desenho/desenharQuadro";
@@ -13,14 +13,14 @@ export interface QuadroMiniaturas {
   rosto: RostoNormalizado | null;
   tempoMs: number;
 }
-export interface MiniaturaEfeitoProps {
+export interface MiniaturaEfeitoProps extends ComponentProps<"button"> {
   opcao: OpcaoCamera;
   categoria: CategoriaEfeito;
   selecionada: boolean;
   quadroRef: RefObject<QuadroMiniaturas | null>;
-  onSelecionar: () => void;
+  onSelecionar: NonNullable<ComponentProps<"button">["onClick"]>;
 }
-export function MiniaturaEfeito({ opcao, categoria, selecionada, quadroRef, onSelecionar }: MiniaturaEfeitoProps) {
+export function MiniaturaEfeito({ opcao, categoria, selecionada, quadroRef, onSelecionar, className, ...props }: MiniaturaEfeitoProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const origem = document.createElement("canvas");
@@ -45,13 +45,8 @@ export function MiniaturaEfeito({ opcao, categoria, selecionada, quadroRef, onSe
       };
       desenharQuadro(ctxOrigem, origem.width, origem.height, dados, quadro.tempoMs, rosto);
       ctx.clearRect(0, 0, 120, 120);
-      if (categoria === "moldura" || categoria === "aplique") {
-        ctx.drawImage(origem, 26.25, 0, 67.5, 120);
-      } else if (categoria === "grao") {
-        ctx.drawImage(origem, 300, 580, 120, 120, 0, 0, 120, 120);
-      } else {
-        ctx.drawImage(origem, 0, 70, 180, 180, 0, 0, 120, 120);
-      }
+      const lado = origem.width;
+      ctx.drawImage(origem, 0, (origem.height - lado) / 2, lado, lado, 0, 0, 120, 120);
     };
     atualizar();
     const timer = window.setInterval(atualizar, 500);
@@ -60,13 +55,13 @@ export function MiniaturaEfeito({ opcao, categoria, selecionada, quadroRef, onSe
   const Icone = opcao.icone === "dado" ? Dice5 : opcao.icone === "raio" ? Zap : ZapOff;
   return (
     <Button variant="camera" data-option={opcao.id} onClick={onSelecionar} aria-label={opcao.nome}
-      aria-pressed={selecionada} className={cn("camera-option", selecionada && "is-selected")}>
+      role="option" aria-selected={selecionada} className={cn("camera-option", selecionada && "is-selected", className)} {...props}>
       <span className="camera-thumbnail">
         <canvas ref={canvasRef} width={120} height={120} aria-hidden="true" />
         {opcao.icone && <span className="camera-thumbnail-overlay"><Icone size={24} strokeWidth={1.5} aria-hidden="true" /></span>}
+        {!opcao.icone && ["nenhum", "nenhuma", "desligado", "off"].includes(opcao.id) && <span className="camera-thumbnail-none" aria-hidden="true">⌀</span>}
         {opcao.palavra && <span className="camera-thumbnail-word">{opcao.palavra}</span>}
       </span>
-      <span className="camera-option-name">{opcao.nome}</span>
     </Button>
   );
 }

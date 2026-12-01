@@ -28,6 +28,10 @@ export const schemaListaPalavras = z
 
 export const schemaRecursos = z.object({
   revelacao_animada: z.boolean(),
+  revele_se: z.object({
+    ativo: z.boolean(),
+    contagem_segundos: z.number().int().min(1).max(10),
+  }).default({ ativo: true, contagem_segundos: 3 }),
   cabine: z.object({
     ativo: z.boolean(),
     contagem_segundos: z.number().int().min(1).max(10),
@@ -83,6 +87,7 @@ export const schemaAjustesLoja = z.object({
   recursos: z
     .object({
       revelacao_animada: z.boolean().optional(),
+      revele_se: schemaRecursos.shape.revele_se.optional(),
       cabine: schemaRecursos.shape.cabine.optional(),
       timer: schemaRecursos.shape.timer.optional(),
       boomerang: schemaRecursos.shape.boomerang.optional(),
@@ -151,6 +156,7 @@ export function brindeAtivoParaLoja(brinde: BrindeConfig, loja: string | null): 
 export const CONFIG_PADRAO: ConfiguracaoSistema = {
   recursos: {
     revelacao_animada: true,
+    revele_se: { ativo: true, contagem_segundos: 3 },
     cabine: { ativo: true, contagem_segundos: 3 },
     timer: { ativo: true, padrao_segundos: 0 },
     boomerang: { ativo: true },
@@ -166,6 +172,7 @@ export const CONFIG_PADRAO: ConfiguracaoSistema = {
 
 export const DESCRICOES_RECURSOS = {
   revelacao_animada: "Mostra a foto se revelando aos poucos, como um filme instantâneo.",
+  revele_se: "Sorteia uma combinação de efeitos e fotografa após a contagem.",
   cabine: "Tira uma sequência de fotos em tira com contagem regressiva.",
   timer: "Permite disparar a câmera com atraso de 3 ou 10 segundos.",
   boomerang: "Grava um clipe curto em vai e vem para compartilhar.",
@@ -192,6 +199,9 @@ function aplicarParcial(base: ConfiguracaoSistema, camada: unknown): Configuraca
 
   const recBruto = lerObjeto(obj["recursos"]);
   const recursos: RecursosConfig = {
+    revele_se: recBruto?.["revele_se"] !== undefined && schemaRecursos.shape.revele_se.safeParse(recBruto["revele_se"]).success
+      ? schemaRecursos.shape.revele_se.parse(recBruto["revele_se"])
+      : base.recursos.revele_se,
     revelacao_animada:
       typeof recBruto?.["revelacao_animada"] === "boolean"
         ? recBruto["revelacao_animada"]

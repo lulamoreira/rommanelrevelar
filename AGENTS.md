@@ -47,3 +47,5 @@ use the editor.
 - Client error reporting uses one anonymous, sanitized, visit-scoped budget shared by global listeners and handled errors; campaign boundaries recover child screens while retaining the persistent camera manager.
 - QuickTake installs document release/cancel listeners and guards pointer capture/release; recorder failures settle bounded completion promises, avoiding stranded capture locks when a mobile device loses its pointer or encoder.
 - In-app detection shares pure UA/touch rules across camera entry, error labels and saving; missing camera APIs and failed in-app retries show browser-exit guidance, while unsupported in-app file sharing always stays in a dismissible overlay instead of navigating to a blob.
+- The centered carousel option owns QuickTake through a shared gesture hook; native horizontal scrolling remains enabled and displacement cancels capture, so swipes cannot accidentally record.
+- Surprise sequences use cancellable visit-owned combinations and delegate to the existing photo/cabine capture functions with the first countdown already fulfilled, avoiding a second capture pipeline or duplicate timer.

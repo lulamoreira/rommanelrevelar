@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ControlesDisparo } from "@/components/filtro/ControlesDisparo";
+import { useQuickTake, type QuickTakeProps } from "@/components/filtro/useQuickTake";
+import { Button } from "@/components/ui/button";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -13,12 +14,31 @@ function preparar(suportaVideo = true) {
   const foto = vi.fn();
   const iniciar = vi.fn(() => true);
   const parar = vi.fn();
-  render(<ControlesDisparo suportaVideo={suportaVideo} gravando={false} progressoVideo={0}
-    capturandoFoto={false} palavraAtiva={true} onSortear={vi.fn()} onTirarFoto={foto}
+  function Alvo(props: QuickTakeProps) {
+    const { handlers } = useQuickTake(props);
+    return <Button {...handlers}>Tirar foto</Button>;
+  }
+  render(<Alvo suportaVideo={suportaVideo} bloqueado={false} onTirarFoto={foto}
     onIniciarVideo={iniciar} onPararVideo={parar} />);
   return { botao: screen.getByRole("button", { name: "Tirar foto" }), foto, iniciar, parar };
 }
 describe("disparo único QuickTake", () => {
+  it("mover mais de 10px cancela o segurar e não tira foto", () => {
+    const { botao, foto, iniciar } = preparar();
+    fireEvent.pointerDown(botao, { button: 0, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(document, { clientX: 111, clientY: 100 });
+    act(() => vi.advanceTimersByTime(500));
+    fireEvent.pointerUp(document);
+    expect(foto).not.toHaveBeenCalled();
+    expect(iniciar).not.toHaveBeenCalled();
+  });
+  it("mover exatamente 10px ainda permite o toque", () => {
+    const { botao, foto } = preparar();
+    fireEvent.pointerDown(botao, { button: 0, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(document, { clientX: 110, clientY: 100 });
+    fireEvent.pointerUp(document);
+    expect(foto).toHaveBeenCalledTimes(1);
+  });
   it("toque de 349ms tira foto e não inicia vídeo", () => {
     const { botao, foto, iniciar } = preparar();
     fireEvent.pointerDown(botao, { button: 0 });

@@ -60,3 +60,9 @@
 - [x] Impedir download/blob externo nos apps e orientar vídeo; registrar identificação e evento.
 - [x] Validar testes e fluxo de câmera, falha, copiar link e salvar no navegador simulado.
 - [ ] Validar menu externo e salvar por pressão no WhatsApp/Safari/Chrome reais — requer aparelhos físicos.
+
+# Carrossel no disparo e Revele-se
+- [x] Integrar bolinhas ao vivo, encaixe central, nome e QuickTake com cancelamento por movimento.
+- [x] Adicionar sorteio Revele-se cancelável, contagem, foto/Cabine e persistência na visita.
+- [x] Integrar configuração geral/loja e evento anônimo revele_se.
+- [x] Testar regras, câmera, cancelamento, configurações e captura em telas móveis.

@@ -63,6 +63,7 @@ export default function AppFiltroRevelar() {
   const gerenciadorRef = useRef<GerenciadorCamera | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const roletaRef = useRef<EstadoRoleta | null>(null);
+  const ultimaSurpresaRef = useRef<EstadoEfeitos | null>(null);
   const telaRef = useRef<TelaAtiva>(tela);
   telaRef.current = tela;
   definirContextoErros(tela === "descanso" ? "quiosque" : tela === "erro" ? "camera" : tela === "navegador_app" ? "abertura" : tela, codigoLoja);
@@ -110,6 +111,7 @@ export default function AppFiltroRevelar() {
     setPalavraCabine(null);
     resetarEfeitos(config.efeitos_iniciais);
     roletaRef.current = null;
+    ultimaSurpresaRef.current = null;
     try {
       sessionStorage.removeItem("revelar-cadastro-dispensado");
     } catch {
@@ -361,6 +363,7 @@ export default function AppFiltroRevelar() {
           onAtualizarEfeitos={handleAtualizarEfeitos}
           onCapturar={handleCapturar}
           roletaRef={roletaRef}
+          ultimaSurpresaRef={ultimaSurpresaRef}
           onInicio={inicio}
         />
       )}
