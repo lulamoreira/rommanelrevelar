@@ -64,6 +64,13 @@
       "when": 1796159673662,
       "tag": "0008_privilegios_minimos_erros_app",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796159854057,
+      "tag": "0009_evento_navegador_app",
+      "breakpoints": true
     }
   ]
 }

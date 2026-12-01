@@ -14,7 +14,8 @@ export type TipoEvento =
   | "cadastro"
   | "clicou_produto"
   | "quiosque_qr"
-  | "diagnostico";
+  | "diagnostico"
+  | "navegador_app";
 
 export type ModoEvento = "foto" | "cabine" | "video" | "boomerang";
 export type PlataformaEvento = "ios" | "android" | "outro";

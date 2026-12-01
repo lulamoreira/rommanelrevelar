@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ehIOS, ehNavegadorDeApp } from "@/filtro/puros/ambiente";
 
 export const ETAPAS_ERRO = ["abertura", "camera", "modelo_rosto", "captura", "video", "boomerang", "cabine", "resultado", "salvar", "compartilhar", "cadastro", "quiosque", "outro"] as const;
 export type EtapaErro = typeof ETAPAS_ERRO[number];
@@ -36,15 +37,21 @@ export function descreverErro(erro: unknown): { mensagem: string; detalhe: strin
   return { mensagem: sanitizarErro(erro.message, 500) || "Falha inesperada", detalhe: sanitizarErro(`${nome}\n${stack}`.trim(), 1000) };
 }
 
-export function resumirNavegador(ua: string): string {
+export function resumirNavegador(ua: string, maxTouchPoints = 0): string {
+  const ios = ehIOS(ua, maxTouchPoints);
+  if (/WhatsApp/i.test(ua)) return `WhatsApp in-app ${ios ? "iOS" : /Android/i.test(ua) ? "Android" : ""}`.trim();
   if (/Instagram/i.test(ua)) return "Instagram in-app";
   if (/FBAN|FBAV/i.test(ua)) return "Facebook in-app";
-  const ios = /iPhone|iPad|iPod/i.test(ua);
+  if (/Line\//i.test(ua)) return "Line in-app";
+  if (/Snapchat/i.test(ua)) return "Snapchat in-app";
+  if (/TikTok|musical_ly/i.test(ua)) return "TikTok in-app";
+  if (ehNavegadorDeApp(ua, maxTouchPoints)) return ios ? "WebView iOS" : "WebView Android";
   const sistema = ios ? `iOS ${ua.match(/OS (\d+[\d_]*)/)?.[1]?.replaceAll("_", ".") ?? ""}` : /Android/i.test(ua) ? "Android" : "desktop";
   const chrome = ua.match(/(?:CriOS|Chrome)\/(\d+)/)?.[1];
+  if (/EdgiOS/i.test(ua)) return `Edge ${sistema}`;
+  if (/Firefox|FxiOS/i.test(ua)) return `Firefox ${sistema}`;
   if (chrome) return `Chrome ${sistema} ${chrome}`.trim();
   if (/Safari/i.test(ua)) return `Safari ${sistema}`.trim();
-  if (/Firefox|FxiOS/i.test(ua)) return `Firefox ${sistema}`;
   return `Outro navegador ${sistema}`;
 }
 

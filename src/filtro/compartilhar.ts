@@ -1,6 +1,6 @@
 import { FRASES } from "@/config/filtro";
 import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
-import { ehIOS } from "@/filtro/puros/ambiente";
+import { ehIOS, ehNavegadorDeApp } from "@/filtro/puros/ambiente";
 import { registrarErroApp } from "@/filtro/errosApp";
 
 export type AcaoMidia = "salvar" | "compartilhar";
@@ -44,6 +44,8 @@ function downloadDireto(midia: MidiaCapturada, acao: AcaoMidia, aoFalhar?: () =>
 export function executarAcaoMidia(
   midia: MidiaCapturada, arquivo: File, acao: AcaoMidia, aoAbrirMenu?: () => void, aoFalhar?: () => void,
 ): Promise<ResultadoCompartilhamento> {
+  const alternativa = () => ehNavegadorDeApp(navigator.userAgent ?? "", navigator.maxTouchPoints ?? 0)
+    ? "sobreposicao" as const : downloadDireto(midia, acao, aoFalhar);
   try {
     if (typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [arquivo] })) {
       const dados: ShareData = acao === "compartilhar"
@@ -55,7 +57,7 @@ export function executarAcaoMidia(
         if (foiCancelado(erro)) return "cancelado";
         registrarErroApp(acao, erro);
         aoFalhar?.();
-        return downloadDireto(midia, acao, aoFalhar);
+        return alternativa();
       });
     }
   } catch (erro) {
@@ -63,5 +65,5 @@ export function executarAcaoMidia(
     registrarErroApp(acao, erro);
     aoFalhar?.();
   }
-  return Promise.resolve(downloadDireto(midia, acao, aoFalhar));
+  return Promise.resolve(alternativa());
 }

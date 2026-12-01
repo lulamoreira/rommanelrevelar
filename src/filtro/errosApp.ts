@@ -23,7 +23,7 @@ export function registrarErroApp(etapa: EtapaErro, erro: unknown): void {
     void fetch(`${url}/rest/v1/erros_app`, {
       method: "POST", keepalive: true,
       headers: { apikey: key, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({ etapa, ...descricao, plataforma, navegador: resumirNavegador(ua),
+      body: JSON.stringify({ etapa, ...descricao, plataforma, navegador: resumirNavegador(ua, navigator.maxTouchPoints),
         modelo_tela: `${window.innerWidth} x ${window.innerHeight} x ${window.devicePixelRatio || 1}`,
         loja: lojaAtual, versao_app: import.meta.env["VITE_APP_BUILD_DATE"] ?? "2026-12-01" }),
     }).catch(() => undefined);

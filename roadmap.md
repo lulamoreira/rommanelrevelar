@@ -53,3 +53,10 @@
 - [x] Registrar até 10 falhas únicas por visita, sanitizadas, com recuperação e aba Erros/diagnóstico.
 - [x] Blindar QuickTake com captura de ponteiro defensiva, alternativa no document e parada em aba oculta.
 - [x] Validar banco, configuração salva/relida, envio anônimo seguro, aba Erros, testes automatizados e foto/vídeo com ponteiro inativo.
+
+# Navegadores dentro de apps
+- [x] Detectar WebViews iOS/Android e apps conhecidos sem bloquear navegadores normais.
+- [x] Orientar abertura externa, copiar link com loja e tentar câmera com retorno seguro.
+- [x] Impedir download/blob externo nos apps e orientar vídeo; registrar identificação e evento.
+- [x] Validar testes e fluxo de câmera, falha, copiar link e salvar no navegador simulado.
+- [ ] Validar menu externo e salvar por pressão no WhatsApp/Safari/Chrome reais — requer aparelhos físicos.

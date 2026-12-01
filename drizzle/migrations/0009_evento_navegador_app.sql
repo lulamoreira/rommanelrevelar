@@ -1,0 +1,2 @@
+ALTER TABLE public.eventos DROP CONSTRAINT eventos_tipo_check;
+ALTER TABLE public.eventos ADD CONSTRAINT eventos_tipo_check CHECK (tipo IN ('abriu','camera_ok','camera_negada','foto','video','cabine','boomerang','compartilhou','baixou','cadastro','clicou_produto','quiosque_qr','diagnostico','navegador_app'));

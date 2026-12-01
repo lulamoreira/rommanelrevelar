@@ -39,7 +39,8 @@ export default function AppFiltroRevelar() {
     if (typeof window !== "undefined" && lerModoQuiosqueDaUrl(window.location.search)) {
       return "descanso";
     }
-    return typeof navigator !== "undefined" && ehNavegadorDeApp(navigator.userAgent)
+    return typeof navigator !== "undefined" && (ehNavegadorDeApp(navigator.userAgent, navigator.maxTouchPoints)
+      || typeof navigator.mediaDevices?.getUserMedia !== "function")
       ? "navegador_app"
       : "abertura";
   });
@@ -56,6 +57,7 @@ export default function AppFiltroRevelar() {
   const [boomerangMidia, setBoomerangMidia] = useState<MidiaCapturada | null>(null);
   const [boomerangStatus, setBoomerangStatus] = useState<"inativo" | "montando" | "pronto">("inativo");
   const boomerangIdRef = useRef(0);
+  const telaNavegadorRegistradaRef = useRef(false);
   const modoQuiosque = quiosquePorUrl || config.recursos.quiosque.ativo;
 
   const gerenciadorRef = useRef<GerenciadorCamera | null>(null);
@@ -90,6 +92,13 @@ export default function AppFiltroRevelar() {
       pararMetricas();
     };
   }, [navegar, aplicarConfiguracao]);
+
+  useEffect(() => {
+    if (tela !== "navegador_app") { telaNavegadorRegistradaRef.current = false; return; }
+    if (telaNavegadorRegistradaRef.current) return;
+    telaNavegadorRegistradaRef.current = true;
+    registrarEvento({ tipo: "navegador_app" });
+  }, [tela]);
 
   // Reseta completamente o quiosque e limpa a memória do tablet
   const resetarParaDescanso = useCallback(() => {
@@ -132,6 +141,11 @@ export default function AppFiltroRevelar() {
     const gerenciador = gerenciadorRef.current;
     if (!gerenciador) return;
     const telaOrigem = telaRef.current;
+    if (typeof navigator.mediaDevices?.getUserMedia !== "function") {
+      registrarErroApp("camera", new Error("Acesso à câmera não disponível neste navegador"));
+      navegar("navegador_app", true);
+      return;
+    }
 
     setAbrindoCamera(true);
     try {
@@ -157,7 +171,10 @@ export default function AppFiltroRevelar() {
       } else {
         setErroCamera("indisponivel");
       }
-      if (telaRef.current === telaOrigem) navegar("erro", telaOrigem === "camera" || telaOrigem === "erro");
+      if (telaRef.current === telaOrigem) {
+        const embutido = telaOrigem === "navegador_app" || ehNavegadorDeApp(navigator.userAgent, navigator.maxTouchPoints);
+        navegar(embutido ? "navegador_app" : "erro", embutido || telaOrigem === "camera" || telaOrigem === "erro");
+      }
     } finally {
       setAbrindoCamera(false);
     }
@@ -315,7 +332,7 @@ export default function AppFiltroRevelar() {
 
       <LimiteErroApp onRecomecar={recomecar} etapa={tela === "camera" ? "camera" : "resultado"}>
       {tela === "navegador_app" && (
-        <TelaNavegadorApp onInicio={inicio} onContinuarMesmoAssim={() => navegar("abertura", true)} />
+        <TelaNavegadorApp onInicio={inicio} carregando={abrindoCamera} onContinuarMesmoAssim={() => void abrirOuReaproveitarCamera()} />
       )}
 
       {tela === "descanso" && (

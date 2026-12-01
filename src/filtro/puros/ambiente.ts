@@ -45,15 +45,17 @@ export function escolherMimeVideo(
  * Detecta se o acesso vem de um navegador embutido de aplicativo (WebView)
  * onde a câmera costuma falhar (Instagram, Facebook, Line, Android WebView).
  */
-export function ehNavegadorDeApp(userAgent: string): boolean {
+export function ehNavegadorDeApp(userAgent: string, maxTouchPoints = 0): boolean {
   if (!userAgent) return false;
-  return (
-    userAgent.includes("Instagram") ||
-    userAgent.includes("FBAN") ||
-    userAgent.includes("FBAV") ||
-    userAgent.includes("Line/") ||
-    userAgent.includes("; wv)")
-  );
+  return /WhatsApp|Instagram|FBAN|FBAV|Line\/|Snapchat|TikTok|musical_ly|; wv\)/i.test(userAgent)
+    || (ehIOS(userAgent, maxTouchPoints) && /AppleWebKit/i.test(userAgent) && !/Safari\//i.test(userAgent));
+}
+
+export function instrucaoNavegadorApp(userAgent: string, maxTouchPoints = 0): string {
+  if (/Android/i.test(userAgent)) return "Toque em ⋮ e escolha 'Abrir no Chrome'";
+  if (ehIOS(userAgent, maxTouchPoints) && /WhatsApp/i.test(userAgent)) return "Toque em ⋯ ou no ícone de compartilhar e escolha 'Abrir no Safari'";
+  if (/Instagram|FBAN|FBAV/i.test(userAgent)) return "Toque em ⋯ e escolha 'Abrir no navegador'";
+  return "Toque em ⋯ ou no ícone de compartilhar e escolha 'Abrir no Safari'";
 }
 
 /**

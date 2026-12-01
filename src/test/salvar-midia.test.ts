@@ -54,4 +54,22 @@ describe("salvar mídia sem sair do app", () => {
     expect(await executarAcaoMidia(foto, criarArquivoMidia(foto), "salvar")).toBe("sobreposicao");
     expect(document.querySelector('a[download]')).toBeNull();
   });
+  it.each(["salvar", "compartilhar"] as const)("%s no WhatsApp sem share usa sobreposição, nunca download", async (acao) => {
+    vi.stubGlobal("navigator", { userAgent: "iPhone AppleWebKit/605.1 WhatsApp/2", maxTouchPoints: 1 });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    expect(await executarAcaoMidia(foto, criarArquivoMidia(foto), acao)).toBe("sobreposicao");
+    expect(click).not.toHaveBeenCalled();
+  });
+  it("WebView iOS com canShare false não tenta download", async () => {
+    vi.stubGlobal("navigator", { userAgent: "iPhone AppleWebKit/605.1 Mobile/15", canShare: () => false, share: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    expect(await executarAcaoMidia(foto, criarArquivoMidia(foto), "salvar")).toBe("sobreposicao");
+    expect(click).not.toHaveBeenCalled();
+  });
+  it("falha do share em navegador embutido também nunca baixa o blob", async () => {
+    vi.stubGlobal("navigator", { userAgent: "Instagram iPhone", canShare: () => true, share: () => Promise.reject(new Error("Falhou")) });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    expect(await executarAcaoMidia(foto, criarArquivoMidia(foto), "compartilhar")).toBe("sobreposicao");
+    expect(click).not.toHaveBeenCalled();
+  });
 });
