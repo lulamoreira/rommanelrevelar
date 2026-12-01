@@ -31,6 +31,8 @@ export interface DadosQuadro {
   destinoPalavra?: DestinoPalavra | null;
   /** Recursos pré-carregados (PNGs e tiles de grão). */
   recursos?: CacheRecursos;
+  /** Quando true, desenha apenas vídeo espelhado + luz + flash + grão (usado em cada pose da Cabine). */
+  somenteCamadasBase?: boolean;
 }
 
 /**
@@ -71,6 +73,10 @@ export function desenharQuadro(
 
   // 4. Grão analógico + vinheta + tom rosado
   desenharGrao(ctx, largura, altura, estado.efeitos.grao, tempoMs, recursos);
+
+  if (estado.somenteCamadasBase) {
+    return;
+  }
 
   // 5. Moldura (orientação normal, textos e logos sempre legíveis)
   desenharMoldura(ctx, largura, altura, estado.efeitos.moldura, recursos);

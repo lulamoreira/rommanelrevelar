@@ -12,9 +12,12 @@ import {
   type GravacaoEmAndamento,
   type MidiaCapturada,
 } from "@/filtro/captura/capturaMidia";
+import { capturarQuadrosBoomerang, montarVideoBoomerang } from "@/filtro/captura/capturaBoomerang";
+import { capturarPoseCabine, montarFotoCabine, type PoseCabine } from "@/filtro/captura/montarCabine";
 import type { FlashPaparazzi } from "@/filtro/desenho/camadas";
 import { desenharQuadro } from "@/filtro/desenho/desenharQuadro";
 import { carregarRecursosFiltro, obterRecursosSincrono } from "@/filtro/desenho/recursos";
+import { proximoValorTimer, sortearPalavraSemRepetir, type ValorTimer } from "@/filtro/puros/experiencia";
 import {
   converterRostoParaEspelhado,
   type RostoNoCanvas,
@@ -38,15 +41,24 @@ import {
 } from "@/filtro/rosto/detectorRosto";
 import { BarraEfeitos } from "./BarraEfeitos";
 import { ControlesDisparo } from "./ControlesDisparo";
+import { ControlesTopoCamera, type ContagemOverlay, type ModoCamera } from "./ControlesTopoCamera";
 import type { QuadroMiniaturas } from "./MiniaturaEfeito";
 import { useGestosAplique } from "./useGestosAplique";
+import type { RecursosConfig } from "@/lib/config-dinamica";
+
+export interface ResultadoCapturaCamera {
+  midia: MidiaCapturada;
+  modo: "foto" | "cabine" | "video";
+  boomerangPromessa?: Promise<MidiaCapturada | null>;
+}
 
 export interface TelaCameraProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   efeitos: EstadoEfeitos;
   palavras: readonly string[];
+  recursos: RecursosConfig;
   onAtualizarEfeitos: (parcial: Partial<EstadoEfeitos>) => void;
-  onCapturar: (midia: MidiaCapturada) => void;
+  onCapturar: (resultado: ResultadoCapturaCamera) => void;
   roletaRef: React.RefObject<EstadoRoleta | null>;
 }
 
@@ -54,6 +66,7 @@ export function TelaCamera({
   videoRef,
   efeitos,
   palavras,
+  recursos,
   onAtualizarEfeitos,
   onCapturar,
   roletaRef,
@@ -89,6 +102,30 @@ export function TelaCamera({
   const [flashObturador, setFlashObturador] = useState(false);
   const [erroCaptura, setErroCaptura] = useState<string | null>(null);
   const gestosAplique = useGestosAplique(efeitos, quadroMiniaturasRef, onAtualizarEfeitos);
+  const [modo, setModo] = useState<ModoCamera>("foto");
+  const [timerValor, setTimerValor] = useState<ValorTimer>(recursos.timer.padrao_segundos);
+  const [rotuloTimer, setRotuloTimer] = useState<string | null>(null);
+  const [contagem, setContagem] = useState<ContagemOverlay | null>(null);
+  const [miniaturasCabine, setMiniaturasCabine] = useState<string[]>([]);
+  const [capturandoBoomerang, setCapturandoBoomerang] = useState(false);
+  const [sequenciaAtiva, setSequenciaAtiva] = useState(false);
+  const cancelamentoSeqRef = useRef<{ cancelado: boolean }>({ cancelado: false });
+  const rotuloTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!recursos.cabine.ativo && modo === "cabine") setModo("foto");
+  }, [recursos.cabine.ativo, modo]);
+
+  useEffect(() => {
+    setTimerValor(recursos.timer.ativo ? recursos.timer.padrao_segundos : 0);
+  }, [recursos.timer.ativo, recursos.timer.padrao_segundos]);
+
+  useEffect(() => {
+    return () => {
+      cancelamentoSeqRef.current.cancelado = true;
+      if (rotuloTimerRef.current !== null) window.clearTimeout(rotuloTimerRef.current);
+    };
+  }, []);
 
   // Pré-carrega fontes, PNGs de marca/molduras e tiles de grão
   useEffect(() => {
@@ -123,7 +160,7 @@ export function TelaCamera({
       if (midia) {
         const palavra = quadroMiniaturasRef.current?.dados.palavraAtual;
         if (palavra) onAtualizarEfeitos({ palavraEscolhida: palavra });
-        onCapturar(midia);
+        onCapturar({ midia, modo: "video" });
       }
     } catch {
       setErroCaptura("Não foi possível salvar o vídeo. Tente novamente.");
@@ -294,12 +331,156 @@ export function TelaCamera({
     };
   }, [finalizarGravacao, roletaRef, videoRef]);
 
-  const handleTirarFoto = useCallback(async () => {
-    if (capturandoFoto || gravacaoRef.current || finalizandoRef.current) return;
-    setErroCaptura(null);
-    setCapturandoFoto(true);
+  const executarContagem = useCallback(
+    (segundos: number, token: { cancelado: boolean }, subtitulo?: string): Promise<boolean> =>
+      new Promise((resolve) => {
+        if (segundos <= 0) {
+          resolve(!token.cancelado);
+          return;
+        }
+        const duracaoMs = segundos * 1000;
+        const inicio = performance.now();
+        const passo = () => {
+          if (token.cancelado) {
+            setContagem(null);
+            resolve(false);
+            return;
+          }
+          const decorrido = performance.now() - inicio;
+          const restanteMs = Math.max(0, duracaoMs - decorrido);
+          if (restanteMs <= 0) {
+            setContagem(null);
+            resolve(true);
+            return;
+          }
+          setContagem({
+            numero: Math.ceil(restanteMs / 1000),
+            progresso: decorrido / duracaoMs,
+            ...(subtitulo ? { subtitulo } : {}),
+          });
+          window.requestAnimationFrame(passo);
+        };
+        window.requestAnimationFrame(passo);
+      }),
+    [],
+  );
+
+  const handleAlternarTimer = useCallback(() => {
+    const proximo = proximoValorTimer(timerValor);
+    setTimerValor(proximo);
+    setRotuloTimer(proximo === 0 ? "Desligado" : `${proximo} s`);
+    if (rotuloTimerRef.current !== null) window.clearTimeout(rotuloTimerRef.current);
+    rotuloTimerRef.current = window.setTimeout(() => setRotuloTimer(null), 1400);
+  }, [timerValor]);
+
+  const handleCancelarSequencia = useCallback(() => {
+    cancelamentoSeqRef.current.cancelado = true;
+    setContagem(null);
+    setMiniaturasCabine([]);
+    setSequenciaAtiva(false);
+    setCapturandoFoto(false);
+    setCapturandoBoomerang(false);
+  }, []);
+
+  const dispararFlashTela = useCallback(() => {
     setFlashObturador(true);
     window.setTimeout(() => setFlashObturador(false), 220);
+  }, []);
+
+  const executarCabine = useCallback(async () => {
+    if (!videoRef.current || capturandoFoto || gravacaoRef.current || finalizandoRef.current) return;
+    const token = { cancelado: false };
+    cancelamentoSeqRef.current = token;
+    setCapturandoFoto(true);
+    setSequenciaAtiva(true);
+    setMiniaturasCabine([]);
+    setErroCaptura(null);
+
+    try {
+      const poses: PoseCabine[] = [];
+      const usadas: string[] = [];
+      const contagemPose = recursos.cabine.contagem_segundos;
+
+      // Timer opcional vale apenas antes da primeira pose
+      if (recursos.timer.ativo && timerValor > 0) {
+        const okTimer = await executarContagem(timerValor, token, "Prepare-se · Pose 1 de 4");
+        if (!okTimer || !videoRef.current) return;
+      }
+
+      for (let i = 0; i < 4; i++) {
+        if (token.cancelado || !videoRef.current) return;
+        const palavraPose = sortearPalavraSemRepetir(palavrasRef.current, usadas);
+        usadas.push(palavraPose);
+        roletaRef.current = fixarPalavraRoleta(palavrasRef.current, palavraPose, performance.now());
+        onAtualizarEfeitos({ palavraEscolhida: palavraPose });
+
+        if (!(i === 0 && recursos.timer.ativo && timerValor > 0)) {
+          const okPose = await executarContagem(contagemPose, token, `Pose ${i + 1} de 4`);
+          if (!okPose || !videoRef.current) return;
+        }
+
+        dispararFlashTela();
+        const agora = performance.now();
+        const rostoValido =
+          rostoNormRef.current && agora - rostoNormRef.current.detectadoEm <= PARAMETROS_MIDIA.semRostoFallbackMs
+            ? rostoNormRef.current
+            : null;
+        const pose = capturarPoseCabine(videoRef.current, efeitosRef.current, agora, rostoValido, palavraPose);
+        poses.push(pose);
+        setMiniaturasCabine(poses.map((p) => p.miniaturaUrl));
+      }
+
+      if (token.cancelado) return;
+      const midiaCabine = await montarFotoCabine(poses, efeitosRef.current);
+      if (!token.cancelado) {
+        onCapturar({ midia: midiaCabine, modo: "cabine" });
+      }
+    } catch {
+      if (!token.cancelado) {
+        setErroCaptura("Não foi possível montar as 4 poses. Tente novamente.");
+      }
+    } finally {
+      setContagem(null);
+      setMiniaturasCabine([]);
+      setSequenciaAtiva(false);
+      setCapturandoFoto(false);
+    }
+  }, [
+    capturandoFoto,
+    dispararFlashTela,
+    executarContagem,
+    onAtualizarEfeitos,
+    onCapturar,
+    recursos.cabine.contagem_segundos,
+    recursos.timer.ativo,
+    roletaRef,
+    timerValor,
+    videoRef,
+  ]);
+
+  const handleTirarFoto = useCallback(async () => {
+    if (capturandoFoto || gravacaoRef.current || finalizandoRef.current) return;
+    if (modo === "cabine" && recursos.cabine.ativo) {
+      await executarCabine();
+      return;
+    }
+
+    const token = { cancelado: false };
+    cancelamentoSeqRef.current = token;
+    setErroCaptura(null);
+    setCapturandoFoto(true);
+
+    if (recursos.timer.ativo && timerValor > 0) {
+      setSequenciaAtiva(true);
+      const ok = await executarContagem(timerValor, token);
+      setSequenciaAtiva(false);
+      if (!ok || !videoRef.current) {
+        setCapturandoFoto(false);
+        return;
+      }
+    }
+
+    dispararFlashTela();
 
     try {
       const agora = performance.now();
@@ -311,27 +492,67 @@ export function TelaCamera({
           ? rostoNormRef.current
           : null;
 
+      const dadosFoto = {
+        efeitos: efeitosRef.current,
+        palavraAtual: quadroRoleta.palavraAtual,
+        progressoBrilhoPalavra: quadroRoleta.progressoBrilho,
+        flashAtivo: flashRef.current,
+        destinoPalavra: destinoPalavraRef.current,
+        recursos: obterRecursosSincrono(),
+      };
+
       const midia = await capturarFotoAltaResolucao(
-        {
-          video: videoRef.current,
-          efeitos: efeitosRef.current,
-          palavraAtual: quadroRoleta.palavraAtual,
-          progressoBrilhoPalavra: quadroRoleta.progressoBrilho,
-          flashAtivo: flashRef.current,
-          destinoPalavra: destinoPalavraRef.current,
-          recursos: obterRecursosSincrono(),
-        },
+        { ...dadosFoto, video: videoRef.current },
         agora,
         rostoValido,
       );
       onAtualizarEfeitos({ palavraEscolhida: quadroRoleta.palavraAtual });
-      onCapturar(midia);
+
+      // Boomerang opcional (só no modo Foto e se aparelho grava MP4)
+      let boomerangPromessa: Promise<MidiaCapturada | null> | undefined;
+      if (recursos.boomerang.ativo && suporteVideo.suportado && suporteVideo.mime && videoRef.current) {
+        setCapturandoBoomerang(true);
+        const quadros = await capturarQuadrosBoomerang(videoRef.current);
+        setCapturandoBoomerang(false);
+        if (quadros.length >= 4) {
+          boomerangPromessa = montarVideoBoomerang(
+            quadros,
+            suporteVideo.mime,
+            dadosFoto,
+            agora,
+            rostoValido,
+          );
+        }
+      }
+
+      onCapturar({
+        midia,
+        modo: "foto",
+        ...(boomerangPromessa ? { boomerangPromessa } : {}),
+      });
     } catch {
       setErroCaptura("Não foi possível tirar a foto. Tente novamente.");
     } finally {
+      setCapturandoBoomerang(false);
       setCapturandoFoto(false);
     }
-  }, [capturandoFoto, onCapturar, onAtualizarEfeitos, roletaRef, videoRef]);
+  }, [
+    capturandoFoto,
+    dispararFlashTela,
+    executarCabine,
+    executarContagem,
+    modo,
+    onAtualizarEfeitos,
+    onCapturar,
+    recursos.boomerang.ativo,
+    recursos.cabine.ativo,
+    recursos.timer.ativo,
+    roletaRef,
+    suporteVideo.mime,
+    suporteVideo.suportado,
+    timerValor,
+    videoRef,
+  ]);
 
   const handleIniciarVideo = useCallback((): boolean => {
     if (!suporteVideo.suportado || !suporteVideo.mime || gravacaoRef.current ||
@@ -362,6 +583,21 @@ export function TelaCamera({
           aria-label="Pré-visualização ao vivo do Filtro REVELAR"
           className="h-full w-full"
         />
+        <ControlesTopoCamera
+          modo={modo}
+          cabineAtiva={recursos.cabine.ativo}
+          timerAtivo={recursos.timer.ativo}
+          timerValor={timerValor}
+          rotuloTimer={rotuloTimer}
+          gravando={gravando}
+          capturandoBoomerang={capturandoBoomerang}
+          sequenciaAtiva={sequenciaAtiva}
+          miniaturasCabine={miniaturasCabine}
+          contagem={contagem}
+          onMudarModo={setModo}
+          onAlternarTimer={handleAlternarTimer}
+          onCancelarSequencia={handleCancelarSequencia}
+        />
         {gravando && <span role="status" aria-label="Tempo de gravação" className="camera-recording-time">
           {`0:${String(Math.floor(progressoVideo * PARAMETROS_MIDIA.videoDuracaoMaxMs / 1000)).padStart(2, "0")}`}
         </span>}
@@ -390,7 +626,7 @@ export function TelaCamera({
         />
 
         <ControlesDisparo
-          suportaVideo={suporteVideo.suportado}
+          suportaVideo={modo === "foto" && suporteVideo.suportado}
           gravando={gravando}
           progressoVideo={progressoVideo}
           capturandoFoto={capturandoFoto}

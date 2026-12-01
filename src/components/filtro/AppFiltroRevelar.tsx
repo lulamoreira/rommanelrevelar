@@ -14,7 +14,7 @@ import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
 import { ehNavegadorDeApp, salvarCodigoLojaDaUrl } from "@/filtro/puros/ambiente";
 import { iniciarRoleta, type EstadoRoleta } from "@/filtro/puros/roleta";
 import { TelaAbertura } from "./TelaAbertura";
-import { TelaCamera } from "./TelaCamera";
+import { TelaCamera, type ResultadoCapturaCamera } from "./TelaCamera";
 import { TelaErroCamera } from "./TelaErroCamera";
 import { TelaNavegadorApp } from "./TelaNavegadorApp";
 import { TelaResultado } from "./TelaResultado";
@@ -36,6 +36,10 @@ export default function AppFiltroRevelar() {
   const [efeitos, setEfeitos] = useState<EstadoEfeitos>(PRESET_INICIAL);
   const [config, setConfig] = useState<ConfiguracaoSistema>(CONFIG_PADRAO);
   const [midia, setMidia] = useState<MidiaCapturada | null>(null);
+  const [modoMidia, setModoMidia] = useState<"foto" | "cabine" | "video">("foto");
+  const [boomerangMidia, setBoomerangMidia] = useState<MidiaCapturada | null>(null);
+  const [boomerangStatus, setBoomerangStatus] = useState<"inativo" | "montando" | "pronto">("inativo");
+  const boomerangIdRef = useRef(0);
 
   const gerenciadorRef = useRef<GerenciadorCamera | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -146,6 +150,12 @@ export default function AppFiltroRevelar() {
     };
   }, [midia]);
 
+  useEffect(() => {
+    return () => {
+      if (boomerangMidia) URL.revokeObjectURL(boomerangMidia.url);
+    };
+  }, [boomerangMidia]);
+
   const handleAtualizarEfeitos = useCallback((parcial: Partial<EstadoEfeitos>) => {
     // Reinicia sincronicamente, antes de uma escolha explícita fixar sua palavra.
     // Um efeito pós-render sobrescreveria a escolha ao sair de "Sem palavra".
@@ -157,20 +167,50 @@ export default function AppFiltroRevelar() {
       ...(parcial.moldura && parcial.moldura !== anterior.moldura ? { transformacaoAplique: obterApliquePadrao(parcial.moldura) } : {}) }));
   }, [config.palavras, efeitos.palavraAtiva, efeitos.palavraEscolhida]);
 
-  const handleCapturar = useCallback((novaMidia: MidiaCapturada) => {
+  const handleCapturar = useCallback((resultado: ResultadoCapturaCamera) => {
     registrarEvento({
-      tipo: novaMidia.tipo === "video" ? "video" : "foto",
-      modo: novaMidia.tipo === "video" ? "video" : "foto",
+      tipo: resultado.modo,
+      modo: resultado.modo,
       moldura: efeitos.moldura,
       aplique: efeitos.aplique ?? "nenhum",
       palavra: efeitos.palavraAtiva ? efeitos.palavraEscolhida : null,
     });
-    setMidia(novaMidia);
+    setMidia(resultado.midia);
+    setModoMidia(resultado.modo);
+    setBoomerangMidia(null);
+    const idAtual = ++boomerangIdRef.current;
+    if (resultado.boomerangPromessa) {
+      setBoomerangStatus("montando");
+      void resultado.boomerangPromessa.then((videoBoom) => {
+        if (boomerangIdRef.current !== idAtual) {
+          if (videoBoom) URL.revokeObjectURL(videoBoom.url);
+          return;
+        }
+        if (videoBoom) {
+          setBoomerangMidia(videoBoom);
+          setBoomerangStatus("pronto");
+          registrarEvento({
+            tipo: "boomerang",
+            modo: "boomerang",
+            moldura: efeitos.moldura,
+            aplique: efeitos.aplique ?? "nenhum",
+            palavra: efeitos.palavraAtiva ? efeitos.palavraEscolhida : null,
+          });
+        } else {
+          setBoomerangStatus("inativo");
+        }
+      });
+    } else {
+      setBoomerangStatus("inativo");
+    }
     setTela("resultado");
   }, [efeitos]);
 
   const handleTirarOutra = useCallback(() => {
+    boomerangIdRef.current += 1;
     setMidia(null);
+    setBoomerangMidia(null);
+    setBoomerangStatus("inativo");
     // Reaproveita a mesma stream se ainda ativa (evita novo popup de permissão no iOS)
     if (gerenciadorRef.current?.estaAtiva()) {
       setTela("camera");
@@ -211,6 +251,7 @@ export default function AppFiltroRevelar() {
           videoRef={videoRef}
           efeitos={efeitos}
           palavras={config.palavras}
+          recursos={config.recursos}
           onAtualizarEfeitos={handleAtualizarEfeitos}
           onCapturar={handleCapturar}
           roletaRef={roletaRef}
@@ -220,6 +261,10 @@ export default function AppFiltroRevelar() {
       {tela === "resultado" && midia && (
         <TelaResultado
           midia={midia}
+          modoCaptura={modoMidia}
+          boomerangMidia={boomerangMidia}
+          boomerangStatus={boomerangStatus}
+          revelacaoAnimada={config.recursos.revelacao_animada}
           efeitos={efeitos}
           mostrarCadastro={config.recursos.cadastro.ativo}
           onTirarOutra={handleTirarOutra}

@@ -4,6 +4,7 @@ import { CheckCircle2, LoaderCircle, Play, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Database } from "@/integrations/supabase/types";
 import { detectarPlataforma } from "@/filtro/metricas";
+import { detectarSuporteVideoMp4 } from "@/filtro/captura/capturaMidia";
 
 interface ItemDiagnostico {
   id: string;
@@ -192,6 +193,17 @@ export function AbaDiagnostico() {
         detalhe: e instanceof Error ? e.message : "Falha ao carregar ativo da marca.",
       });
     }
+
+    // 7. Informativo: suporte a gravação MP4 neste aparelho
+    const mp4 = detectarSuporteVideoMp4();
+    resultados.push({
+      id: "suporte-mp4",
+      nome: "Gravação MP4 suportada neste aparelho",
+      status: "ok",
+      detalhe: mp4.suportado
+        ? `Sim — formato ativo: ${mp4.mime ?? "video/mp4"} (Vídeo e Boomerang habilitados).`
+        : "Não neste navegador (informativo: o app oculta vídeo e Boomerang e mantém apenas foto).",
+    });
 
     setItens(resultados);
     setRodando(false);
