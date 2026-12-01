@@ -35,7 +35,6 @@ export default function AppFiltroRevelar() {
   const gerenciadorRef = useRef<GerenciadorCamera | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const roletaRef = useRef<EstadoRoleta | null>(null);
-  const palavraAtivaAnteriorRef = useRef(efeitos.palavraAtiva);
   const telaRef = useRef<TelaAtiva>(tela);
   telaRef.current = tela;
 
@@ -47,20 +46,6 @@ export default function AppFiltroRevelar() {
   useEffect(() => {
     salvarCodigoLojaDaUrl();
   }, []);
-
-  // A roleta só reinicia ao religar a Palavra; "Tirar outra" conserva o estado já parado.
-  useEffect(() => {
-    const estavaAtiva = palavraAtivaAnteriorRef.current;
-    if (efeitos.palavraAtiva && !estavaAtiva) {
-      roletaRef.current = iniciarRoleta(
-        PALAVRAS_ESTILO,
-        performance.now(),
-        PARAMETROS_MIDIA.roletaDuracaoMs,
-        efeitos.palavraEscolhida,
-      );
-    }
-    palavraAtivaAnteriorRef.current = efeitos.palavraAtiva;
-  }, [efeitos.palavraAtiva, efeitos.palavraEscolhida]);
 
   const abrirOuReaproveitarCamera = useCallback(async () => {
     const gerenciador = gerenciadorRef.current;
@@ -143,8 +128,14 @@ export default function AppFiltroRevelar() {
   }, [midia]);
 
   const handleAtualizarEfeitos = useCallback((parcial: Partial<EstadoEfeitos>) => {
+    // Reinicia sincronicamente, antes de uma escolha explícita fixar sua palavra.
+    // Um efeito pós-render sobrescreveria a escolha ao sair de "Sem palavra".
+    if (parcial.palavraAtiva && !efeitos.palavraAtiva && !parcial.palavraEscolhida) {
+      roletaRef.current = iniciarRoleta(PALAVRAS_ESTILO, performance.now(),
+        PARAMETROS_MIDIA.roletaDuracaoMs, efeitos.palavraEscolhida);
+    }
     setEfeitos((anterior) => ({ ...anterior, ...parcial }));
-  }, []);
+  }, [efeitos.palavraAtiva, efeitos.palavraEscolhida]);
 
   const handleCapturar = useCallback((novaMidia: MidiaCapturada) => {
     setMidia(novaMidia);

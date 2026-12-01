@@ -19,6 +19,9 @@ export interface RostoNormalizado {
   largura: number;
   /** Posição Y normalizada [0..1] do queixo, usada no fallback da palavra. */
   queixoY?: number;
+  testaY?: number;
+  /** FACE_OVAL ampliado 12%, no frame original; nunca suavizar estes limites. */
+  limites?: RetanguloRosto;
   /** Timestamp (ms) da última detecção válida. */
   detectadoEm: number;
 }
@@ -32,6 +35,15 @@ export interface RostoNoCanvas {
   queixoY: number;
   /** Largura estimada do rosto em pixels no canvas. */
   larguraPx: number;
+  testaY?: number;
+  limites?: RetanguloRosto;
+}
+
+export interface RetanguloRosto {
+  x: number;
+  y: number;
+  largura: number;
+  altura: number;
 }
 
 /**
@@ -75,7 +87,7 @@ export function calcularRecorteCover(
  */
 export function converterRostoParaEspelhado(
   rosto: Pick<RostoNormalizado, "x" | "y" | "largura"> &
-    Partial<Pick<RostoNormalizado, "queixoY">>,
+    Partial<Pick<RostoNormalizado, "queixoY" | "testaY" | "limites">>,
   videoLargura: number,
   videoAltura: number,
   canvasLargura: number,
@@ -113,5 +125,12 @@ export function converterRostoParaEspelhado(
     y: yCanvas,
     queixoY,
     larguraPx: Math.max(0, larguraPx),
+    ...(rosto.testaY === undefined ? {} : { testaY: ((rosto.testaY * videoAltura - recorte.sy) / recorte.sh) * canvasAltura }),
+    ...(rosto.limites ? { limites: {
+      x: (1 - ((rosto.limites.x + rosto.limites.largura) * videoLargura - recorte.sx) / recorte.sw) * canvasLargura,
+      y: ((rosto.limites.y * videoAltura - recorte.sy) / recorte.sh) * canvasAltura,
+      largura: rosto.limites.largura * videoLargura / recorte.sw * canvasLargura,
+      altura: rosto.limites.altura * videoAltura / recorte.sh * canvasAltura,
+    } } : {}),
   };
 }

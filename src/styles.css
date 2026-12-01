@@ -38,6 +38,7 @@
   --font-sans: "Urbanist", system-ui, -apple-system, sans-serif;
   --font-label: "Open Sans", system-ui, sans-serif;
   --font-display: "Anton", Impact, sans-serif;
+  --font-camera: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, Roboto, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -87,6 +88,8 @@
   --color-prata-claro: var(--prata-claro);
   --color-prata-medio: var(--prata-medio);
   --color-papel: var(--papel);
+  --color-camera-background: var(--camera-background);
+  --color-camera-recording: var(--camera-recording);
 }
 
 :root {
@@ -101,6 +104,13 @@
   --prata-claro: oklch(0.967 0.003 286.3);        /* #F4F4F6 */
   --prata-medio: oklch(0.889 0.005 286.3);        /* #D9DADE */
   --papel: oklch(1 0 0);                          /* #FFFFFF */
+  --camera-background: #140D14;
+  --camera-glass: rgba(20, 13, 20, 0.72);
+  --camera-recording: #FF3B30;
+  --camera-line: rgba(255, 255, 255, 0.08);
+  --camera-icon-glass: rgba(255, 255, 255, 0.09);
+  --camera-overlay: rgba(20, 13, 20, 0.5);
+  --camera-shadow: 0 3px 16px rgba(0, 0, 0, 0.16);
 
   --background: var(--campanha-lilas);
   --foreground: var(--papel);
@@ -260,4 +270,44 @@
   &:active {
     transform: scale(0.98);
   }
+}
+
+/* Material de câmera: apenas propriedade padrão; Lightning CSS gera os prefixos Safari. */
+.camera-screen { background: var(--camera-background); font-family: var(--font-camera); color: var(--papel); }
+.camera-preview-area { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; padding: 8px 12px; container-type: size; }
+.camera-preview-piece { position: relative; width: min(100cqw, calc(100cqh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; box-shadow: var(--camera-shadow); }
+.camera-panel { height: calc(218px + env(safe-area-inset-bottom, 0px)); padding: 8px 0 calc(4px + env(safe-area-inset-bottom, 0px)); background: var(--camera-glass); backdrop-filter: blur(24px) saturate(160%); border-top: 1px solid var(--camera-line); }
+.camera-button { background: transparent; color: inherit; box-shadow: none; }
+.camera-button:focus-visible { outline: 2px solid var(--papel); outline-offset: 4px; }
+.camera-effects { height: 132px; max-width: 440px; margin: 0 auto; transition: opacity 250ms ease; }
+.camera-effects.is-recording { opacity: 0; pointer-events: none; }
+.camera-options { display: flex; gap: 8px; height: 88px; padding: 4px 14px 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; }
+.camera-options::-webkit-scrollbar, .camera-categories::-webkit-scrollbar { display: none; }
+.camera-option { flex: 0 0 72px; width: 72px; height: 84px; padding: 0; display: flex; flex-direction: column; gap: 4px; border-radius: 0; scroll-snap-align: center; white-space: normal; }
+.camera-thumbnail { position: relative; display: block; flex-shrink: 0; width: 60px; height: 60px; border-radius: 14px; background: var(--camera-background); outline: 2px solid transparent; outline-offset: 2px; transition: outline-color 250ms ease, transform 250ms cubic-bezier(.22, 1.3, .36, 1); }
+.camera-thumbnail canvas { width: 100%; height: 100%; border-radius: inherit; }
+.camera-option.is-selected .camera-thumbnail { outline-color: var(--papel); }
+.camera-option:active .camera-thumbnail { transform: scale(.95); }
+.camera-option-name { font-size: 11px; font-weight: 400; line-height: 12px; color: var(--papel); opacity: .7; width: 72px; text-align: center; }
+.camera-option.is-selected .camera-option-name { opacity: 1; font-weight: 600; }
+.camera-thumbnail-overlay { position: absolute; inset: 0; border-radius: inherit; display: grid; place-items: center; background: var(--camera-overlay); }
+.camera-thumbnail-word { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-size: 8px; text-shadow: 0 1px 3px var(--ameixa-escura); background: var(--camera-overlay); border-radius: inherit; }
+.camera-categories { position: relative; display: flex; gap: 12px; height: 44px; padding: 0 calc(50% - 44px); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.camera-category { position: relative; flex-shrink: 0; width: 88px; min-width: 88px; height: 44px; padding: 0 4px 9px; border-radius: 0; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0; opacity: .5; scroll-snap-align: center; }
+.camera-category.is-selected { opacity: 1; }
+.camera-category.is-selected::after { content: ""; position: absolute; bottom: 4px; left: calc(50% - 2px); width: 4px; height: 4px; border-radius: 50%; background: var(--campanha-rosa); }
+.camera-shoot-row { position: relative; height: 74px; max-width: 440px; margin: 0 auto; display: grid; grid-template-columns: 1fr 74px 1fr; align-items: center; justify-items: center; }
+.camera-shoot-side { width: 44px; height: 44px; }
+.camera-dice { width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--camera-icon-glass); backdrop-filter: blur(24px); }
+.camera-shoot-hint { position: absolute; bottom: 88px; left: 0; width: 100%; text-align: center; font-size: 12px; line-height: 16px; opacity: .7; pointer-events: none; background: var(--camera-background); }
+.camera-shutter { position: relative; width: 74px; height: 74px; flex-shrink: 0; padding: 3px; border: 4px solid var(--papel); border-radius: 50%; touch-action: none; user-select: none; -webkit-touch-callout: none; transition: transform 200ms ease, border-color 250ms ease; }
+.camera-shutter.is-pressed { transform: scale(.92); }
+.camera-shutter-core { display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--papel); transition: width 250ms ease, height 250ms ease, border-radius 250ms ease, background-color 250ms ease; }
+.camera-shutter.is-recording { border-color: var(--camera-line); }
+.camera-shutter.is-recording .camera-shutter-core { width: 28px; height: 28px; border-radius: 6px; background: var(--camera-recording); }
+.camera-progress { position: absolute; inset: -4px; width: 74px; height: 74px; transform: rotate(-90deg); }
+.camera-recording-time { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: var(--camera-recording); color: var(--papel); border-radius: 20px; padding: 6px 12px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.camera-error { position: absolute; bottom: 12px; left: 12px; right: 12px; text-align: center; font-size: 13px; background: var(--camera-glass); padding: 8px; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .camera-screen *, .camera-screen *::after { transition: none !important; scroll-behavior: auto !important; }
 }

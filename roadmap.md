@@ -1,5 +1,10 @@
 # Ajustes do Filtro REVELAR
 
+- [x] Redesenhar controles escuros com miniaturas ao vivo e categorias centralizadas.
+- [x] Implementar disparo único com toque, QuickTake, cancelamento e dica por visita.
+- [x] Corrigir âncora e impedir interseção da palavra com FACE_OVAL ampliado.
+- [x] Validar testes e fluxo de foto/vídeo em câmera simulada, incluindo 360px.
+
 - [x] Criar área segura da palavra por moldura, com redução a 70%, fallback abaixo do queixo e suavização.
 - [x] Manter uma única instância do FaceLandmarker por visita e fechá-la somente no pagehide.
 - [x] Ampliar e aplicar sombra ameixa aos logos das molduras Polaroid e Livre.

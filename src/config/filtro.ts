@@ -172,6 +172,8 @@ export const PARAMETROS_MIDIA = {
   videoDuracaoMaxMs: 10_000,
   /** Toques mais curtos que isso no botão de vídeo são ignorados (400 ms). */
   videoToqueMinMs: 400,
+  /** Espera do disparo único antes de iniciar QuickTake. */
+  quickTakeEsperaMs: 350,
   /** Taxa de quadros do desenho no canvas e da captura de vídeo. */
   fpsDesenho: 30,
   /** Taxa de quadros da detecção facial MediaPipe. */

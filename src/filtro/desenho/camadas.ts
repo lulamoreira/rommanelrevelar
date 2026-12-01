@@ -226,7 +226,7 @@ export function desenharPalavra(
   tempoMs: number,
   destino: DestinoPalavra | null = null,
 ): void {
-  if (!palavra) return;
+  if (!palavra || destino?.oculta) return;
 
   const tamPalavra = calcularTamanhoBasePalavra(w, rosto) * (destino?.escala ?? 1);
   const cx = destino ? destino.xNorm * w : rosto?.x ?? w * 0.5;
@@ -247,7 +247,7 @@ export function desenharPalavra(
 
   // Palavra em Anton caixa alta
   ctx.font = `400 ${tamPalavra}px "Anton", sans-serif`;
-  ctx.fillText(palavra.toUpperCase(), cx, cy);
+  ctx.fillText(palavra.toUpperCase(), cx, cy, w * 0.72);
 
   // Brilhos de 4 pontas ao parar a roleta
   if (progressoBrilho > 0 && progressoBrilho < 1) {

@@ -1,6 +1,7 @@
-import type { EstadoEfeitos } from "@/config/filtro";
+import { MOLDURAS, type EstadoEfeitos } from "@/config/filtro";
 import type { RostoNoCanvas } from "@/filtro/puros/cover";
 import type { DestinoPalavra } from "@/filtro/puros/posicaoPalavra";
+import { garantirDestinoSeguro } from "@/filtro/puros/posicaoPalavra";
 import {
   desenharFlashPaparazzi,
   desenharGrao,
@@ -74,6 +75,10 @@ export function desenharQuadro(
 
   // 6. Palavra por último: nunca é coberta ou cortada pela arte da moldura
   if (estado.efeitos.palavraAtiva) {
+    const area = MOLDURAS.find((m) => m.id === estado.efeitos.moldura)?.areaSeguraPalavra;
+    const destino = area ? garantirDestinoSeguro(estado.palavraAtual, estado.destinoPalavra ?? null,
+      rosto, largura, altura, area) : estado.destinoPalavra;
+    if (destino?.oculta) return;
     desenharPalavra(
       ctx,
       largura,
@@ -82,7 +87,7 @@ export function desenharQuadro(
       estado.progressoBrilhoPalavra,
       rosto,
       tempoMs,
-      estado.destinoPalavra,
+      destino,
     );
   }
 }

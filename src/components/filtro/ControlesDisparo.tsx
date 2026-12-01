@@ -1,98 +1,84 @@
-import { Square, Video } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Dice5 } from "lucide-react";
+import { PARAMETROS_MIDIA } from "@/config/filtro";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export interface ControlesDisparoProps {
   suportaVideo: boolean;
   gravando: boolean;
   progressoVideo: number;
   capturandoFoto: boolean;
+  palavraAtiva: boolean;
+  onSortear: () => void;
   onTirarFoto: () => void;
-  onAlternarVideo: () => void;
+  onIniciarVideo: () => boolean;
+  onPararVideo: () => void;
 }
-
-/**
- * Botão de disparo redondo branco com anel ameixa (toque = foto)
- * e botão "Vídeo" ao lado (anel de progresso no degradê da campanha, até 10 s).
- */
-export function ControlesDisparo({
-  suportaVideo,
-  gravando,
-  progressoVideo,
-  capturandoFoto,
-  onTirarFoto,
-  onAlternarVideo,
-}: ControlesDisparoProps) {
-  const raio = 27;
-  const circunferencia = 2 * Math.PI * raio;
-  const dashOffset = circunferencia * (1 - Math.max(0, Math.min(1, progressoVideo)));
-
+export function ControlesDisparo({ suportaVideo, gravando, progressoVideo, capturandoFoto,
+  palavraAtiva, onSortear, onTirarFoto, onIniciarVideo, onPararVideo }: ControlesDisparoProps) {
+  const timerRef = useRef<number | null>(null);
+  const ponteiroRef = useRef<number | null>(null);
+  const iniciouVideoRef = useRef(false);
+  const [pressionado, setPressionado] = useState(false);
+  const [dica, setDica] = useState(false);
+  useEffect(() => {
+    let mostrar = true;
+    try {
+      mostrar = !sessionStorage.getItem("revelar-dica-disparo");
+      sessionStorage.setItem("revelar-dica-disparo", "1");
+    } catch { /* Modo privado não impede a captura. */ }
+    setDica(mostrar);
+    const timer = window.setTimeout(() => setDica(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => () => { if (timerRef.current !== null) window.clearTimeout(timerRef.current); }, []);
+  const encerrar = (cancelado: boolean) => {
+    if (ponteiroRef.current === null) return;
+    ponteiroRef.current = null;
+    if (timerRef.current !== null) { window.clearTimeout(timerRef.current); timerRef.current = null; }
+    setPressionado(false);
+    if (iniciouVideoRef.current) {
+      iniciouVideoRef.current = false;
+      onPararVideo();
+    } else if (!cancelado) onTirarFoto();
+  };
+  const raio = 34;
+  const circunferencia = Math.PI * 2 * raio;
   return (
-    <div className="relative flex w-full items-center justify-center px-6 pt-1">
-      {/* Botão principal de FOTO */}
-      <button
-        type="button"
-        onClick={onTirarFoto}
-        disabled={gravando || capturandoFoto}
-        aria-label="Tirar foto"
-        className="relative flex h-[74px] w-[74px] items-center justify-center rounded-full border-[4px] border-ameixa bg-papel shadow-lg transition-transform active:scale-95 disabled:opacity-50"
-      >
-        <span className="h-[58px] w-[58px] rounded-full border-2 border-ameixa/30 bg-papel" />
-      </button>
-
-      {/* Botão VÍDEO ao lado direito (exibido apenas quando o aparelho suporta MP4) */}
-      {suportaVideo && (
-        <div className="absolute right-6 flex flex-col items-center gap-1">
-          <button
-            type="button"
-            onClick={onAlternarVideo}
-            disabled={capturandoFoto}
-            aria-label={gravando ? "Parar gravação de vídeo" : "Gravar vídeo de até 10 segundos"}
-            className="relative flex h-[58px] w-[58px] items-center justify-center rounded-full bg-papel/85 text-ameixa-escura shadow-md backdrop-blur-md transition-transform active:scale-95"
-          >
-            {gravando && (
-              <svg
-                className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
-                viewBox="0 0 60 60"
-                aria-hidden="true"
-              >
-                <defs>
-                  <linearGradient id="degrade-progresso-video" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#AC90B5" />
-                    <stop offset="50%" stopColor="#CEA3BC" />
-                    <stop offset="100%" stopColor="#EBB4C2" />
-                  </linearGradient>
-                </defs>
-                <circle
-                  cx="30"
-                  cy="30"
-                  r={raio}
-                  fill="none"
-                  stroke="rgba(123,85,124,0.22)"
-                  strokeWidth="4"
-                />
-                <circle
-                  cx="30"
-                  cy="30"
-                  r={raio}
-                  fill="none"
-                  stroke="url(#degrade-progresso-video)"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                  strokeDasharray={circunferencia}
-                  strokeDashoffset={dashOffset}
-                />
-              </svg>
-            )}
-            {gravando ? (
-              <Square className="h-5 w-5 fill-ameixa text-ameixa" aria-hidden="true" />
-            ) : (
-              <Video className="h-5 w-5 text-ameixa" aria-hidden="true" />
-            )}
-          </button>
-          <span className="sombra-texto-campanha text-[11px] font-semibold text-papel">
-            {gravando ? "Parar" : "Vídeo"}
-          </span>
-        </div>
-      )}
+    <div className="camera-shoot-row">
+      {dica && !gravando && <span className="camera-shoot-hint">{suportaVideo ? "Toque para foto · segure para vídeo" : "Toque para tirar a foto"}</span>}
+      <div className="camera-shoot-side">
+        {palavraAtiva && !gravando && <Button variant="camera" aria-label="Sortear de novo" title="Sortear"
+          disabled={capturandoFoto} onClick={onSortear} className="camera-dice">
+          <Dice5 size={22} strokeWidth={1.5} aria-hidden="true" />
+        </Button>}
+      </div>
+      <Button variant="camera" aria-label={gravando ? "Gravando vídeo; solte para encerrar" : "Tirar foto"}
+        disabled={capturandoFoto} className={cn("camera-shutter", pressionado && "is-pressed", gravando && "is-recording")}
+        onContextMenu={(e) => e.preventDefault()}
+        onPointerDown={(e) => {
+          if (e.button !== 0 || ponteiroRef.current !== null || gravando) return;
+          e.preventDefault();
+          e.currentTarget.setPointerCapture(e.pointerId);
+          ponteiroRef.current = e.pointerId;
+          iniciouVideoRef.current = false;
+          setPressionado(true);
+          if (suportaVideo) timerRef.current = window.setTimeout(() => {
+            iniciouVideoRef.current = onIniciarVideo();
+          }, PARAMETROS_MIDIA.quickTakeEsperaMs);
+        }}
+        onPointerUp={(e) => { if (e.pointerId === ponteiroRef.current) encerrar(false); }}
+        onPointerCancel={(e) => { if (e.pointerId === ponteiroRef.current) encerrar(true); }}
+        onLostPointerCapture={() => encerrar(true)}
+        onClick={(e) => { if (e.detail === 0 && !gravando) onTirarFoto(); }}>
+        <span className="camera-shutter-core" />
+        {gravando && <svg viewBox="0 0 74 74" className="camera-progress" aria-hidden="true">
+          <circle cx="37" cy="37" r={raio} fill="none" stroke="currentColor" strokeWidth="4"
+            strokeDasharray={circunferencia} strokeDashoffset={circunferencia * (1 - Math.min(1, Math.max(0, progressoVideo)))} />
+        </svg>}
+      </Button>
+      <div className="camera-shoot-side" aria-hidden="true" />
     </div>
   );
 }

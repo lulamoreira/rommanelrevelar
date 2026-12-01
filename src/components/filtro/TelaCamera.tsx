@@ -28,6 +28,7 @@ import {
 } from "@/filtro/puros/roleta";
 import {
   calcularDestinoPalavra,
+  garantirDestinoSeguro,
   SuavizadorDestinoPalavra,
   type DestinoPalavra,
 } from "@/filtro/puros/posicaoPalavra";
@@ -37,6 +38,7 @@ import {
 } from "@/filtro/rosto/detectorRosto";
 import { BarraEfeitos } from "./BarraEfeitos";
 import { ControlesDisparo } from "./ControlesDisparo";
+import type { QuadroMiniaturas } from "./MiniaturaEfeito";
 
 export interface TelaCameraProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -72,12 +74,15 @@ export function TelaCamera({
   const flashRef = useRef<FlashPaparazzi | null>(null);
   const proximoFlashMsRef = useRef<number>(0);
   const gravacaoRef = useRef<GravacaoEmAndamento | null>(null);
+  const quadroMiniaturasRef = useRef<QuadroMiniaturas | null>(null);
+  const finalizandoRef = useRef(false);
 
   const [suporteVideo] = useState(() => detectarSuporteVideoMp4());
   const [gravando, setGravando] = useState(false);
   const [progressoVideo, setProgressoVideo] = useState(0);
   const [capturandoFoto, setCapturandoFoto] = useState(false);
   const [flashObturador, setFlashObturador] = useState(false);
+  const [erroCaptura, setErroCaptura] = useState<string | null>(null);
 
   // Pré-carrega fontes, PNGs de marca/molduras e tiles de grão
   useEffect(() => {
@@ -105,11 +110,18 @@ export function TelaCamera({
     const atual = gravacaoRef.current;
     if (!atual) return;
     gravacaoRef.current = null;
-    setGravando(false);
-    setProgressoVideo(0);
-    const midia = await atual.parar();
-    if (midia) {
-      onCapturar(midia);
+    finalizandoRef.current = true;
+    setCapturandoFoto(true);
+    try {
+      const midia = await atual.parar();
+      if (midia) onCapturar(midia);
+    } catch {
+      setErroCaptura("Não foi possível salvar o vídeo. Tente novamente.");
+    } finally {
+      finalizandoRef.current = false;
+      setCapturandoFoto(false);
+      setGravando(false);
+      setProgressoVideo(0);
     }
   }, [onCapturar]);
 
@@ -128,7 +140,7 @@ export function TelaCamera({
   const handleEscolherPalavra = useCallback(
     (palavra: string) => {
       roletaRef.current = fixarPalavraRoleta(PALAVRAS_ESTILO, palavra, performance.now());
-      onAtualizarEfeitos({ palavraEscolhida: palavra });
+      onAtualizarEfeitos({ palavraEscolhida: palavra, palavraAtiva: true });
     },
     [onAtualizarEfeitos, roletaRef],
   );
@@ -219,7 +231,9 @@ export function TelaCamera({
           canvas.height,
           configMoldura.areaSeguraPalavra,
         );
-        destinoPalavraRef.current = suavizadorPalavraRef.current.suavizar(destinoBruto, agora);
+        destinoPalavraRef.current = garantirDestinoSeguro(quadroRoleta.palavraAtual,
+          suavizadorPalavraRef.current.suavizar(destinoBruto, agora), rostoPreview,
+          canvas.width, canvas.height, configMoldura.areaSeguraPalavra);
       }
 
       const dadosQuadro = {
@@ -231,6 +245,7 @@ export function TelaCamera({
         destinoPalavra: destinoPalavraRef.current,
         recursos,
       };
+      quadroMiniaturasRef.current = { dados: dadosQuadro, rosto: rostoValido, tempoMs: agora };
 
       // Preview 720x1280
       desenharQuadro(
@@ -270,7 +285,8 @@ export function TelaCamera({
   }, [finalizarGravacao, roletaRef, videoRef]);
 
   const handleTirarFoto = useCallback(async () => {
-    if (capturandoFoto || gravacaoRef.current) return;
+    if (capturandoFoto || gravacaoRef.current || finalizandoRef.current) return;
+    setErroCaptura(null);
     setCapturandoFoto(true);
     setFlashObturador(true);
     window.setTimeout(() => setFlashObturador(false), 220);
@@ -299,45 +315,47 @@ export function TelaCamera({
         rostoValido,
       );
       onCapturar(midia);
+    } catch {
+      setErroCaptura("Não foi possível tirar a foto. Tente novamente.");
     } finally {
       setCapturandoFoto(false);
     }
   }, [capturandoFoto, onCapturar, roletaRef, videoRef]);
 
-  const handleAlternarVideo = useCallback(() => {
-    if (!suporteVideo.suportado || !suporteVideo.mime) return;
-
-    const atual = gravacaoRef.current;
-    if (atual) {
-      // Toques < 400 ms no gravar são ignorados para evitar parada acidental
-      if (performance.now() - atual.iniciadaEmMs < PARAMETROS_MIDIA.videoToqueMinMs) {
-        return;
-      }
-      void finalizarGravacao();
-      return;
-    }
-
+  const handleIniciarVideo = useCallback((): boolean => {
+    if (!suporteVideo.suportado || !suporteVideo.mime || gravacaoRef.current ||
+      finalizandoRef.current || capturandoFoto) return false;
+    setErroCaptura(null);
     try {
       gravacaoRef.current = iniciarGravacaoVideo(suporteVideo.mime);
       setGravando(true);
       setProgressoVideo(0);
+      return true;
     } catch {
       gravacaoRef.current = null;
       setGravando(false);
+      setErroCaptura("Não foi possível gravar o vídeo neste aparelho.");
+      return false;
     }
-  }, [finalizarGravacao, suporteVideo.mime, suporteVideo.suportado]);
+  }, [capturandoFoto, suporteVideo.mime, suporteVideo.suportado]);
 
   return (
-    <main className="bg-campanha relative flex h-dvh w-full flex-col items-center overflow-hidden">
+    <main className="camera-screen relative flex h-dvh w-full flex-col items-center overflow-hidden">
       {/* A área restante contém o 9:16 inteiro; os controles ficam fora e nunca cobrem a peça. */}
-      <div className="flex min-h-0 w-full flex-1 items-center justify-center">
+      <div className="camera-preview-area">
+        <div className="camera-preview-piece">
         <canvas
           ref={canvasRef}
           width={PARAMETROS_MIDIA.previewLargura}
           height={PARAMETROS_MIDIA.previewAltura}
           aria-label="Pré-visualização ao vivo do Filtro REVELAR"
-          className="h-full w-full object-contain"
+          className="h-full w-full"
         />
+        {gravando && <span role="status" aria-label="Tempo de gravação" className="camera-recording-time">
+          {`0:${String(Math.floor(progressoVideo * PARAMETROS_MIDIA.videoDuracaoMaxMs / 1000)).padStart(2, "0")}`}
+        </span>}
+        </div>
+        {erroCaptura && <p role="alert" className="camera-error">{erroCaptura}</p>}
       </div>
 
       {/* Flash branco + clique visual de obturador ao fotografar */}
@@ -349,9 +367,11 @@ export function TelaCamera({
       )}
 
       {/* Barra inferior com abas de efeitos e disparo */}
-      <section className="safe-pb relative z-20 flex w-full shrink-0 flex-col items-center gap-3 bg-ameixa-escura/35 pt-3">
+      <section aria-label="Controles da câmera" className="camera-panel relative z-20 w-full shrink-0">
         <BarraEfeitos
           efeitos={efeitos}
+          quadroRef={quadroMiniaturasRef}
+          gravando={gravando}
           onAtualizar={onAtualizarEfeitos}
           onSortearPalavra={handleSortearPalavra}
           onEscolherPalavra={handleEscolherPalavra}
@@ -362,8 +382,11 @@ export function TelaCamera({
           gravando={gravando}
           progressoVideo={progressoVideo}
           capturandoFoto={capturandoFoto}
+          palavraAtiva={efeitos.palavraAtiva}
+          onSortear={handleSortearPalavra}
           onTirarFoto={() => void handleTirarFoto()}
-          onAlternarVideo={handleAlternarVideo}
+          onIniciarVideo={handleIniciarVideo}
+          onPararVideo={() => void finalizarGravacao()}
         />
       </section>
     </main>

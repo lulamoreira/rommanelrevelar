@@ -33,3 +33,6 @@ use the editor.
 
 - **Pipeline único de renderização (`src/filtro/desenho/desenharQuadro.ts`).** Preview (720×1280), foto (1080×1920 JPEG 0,92) e vídeo (720×1280 MP4) devem chamar a mesma função `desenharQuadro` com espelhamento aplicado apenas na camada do vídeo via transform do canvas — nunca espelhar o canvas com CSS nem usar `ctx.filter`, para garantir fidelidade entre preview e saída no Safari iOS e Android.
 - **Isolamento SSR.** O app da câmera é carregado via `ClientOnly` + `React.lazy` em `src/routes/index.tsx`, mantendo `src/filtro/puros/*` isomórfico e testável em Vitest.
+- Camera option thumbnails reuse the shared renderer at most twice per second and only for the visible category, keeping previews faithful without competing with the main camera loop.
+- Face exclusion uses unsmoothed FACE_OVAL bounds transformed through the video cover crop; validate smoothed word destinations in the shared renderer so transitions cannot cross the face.
+- QuickTake owns pointer capture and a 350ms timer, with unconditional stop on release/cancel and capture locked until encoding ends, preventing accidental continued recordings.

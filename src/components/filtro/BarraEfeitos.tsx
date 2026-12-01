@@ -1,192 +1,89 @@
-import { useState } from "react";
-import { Shuffle } from "lucide-react";
-import {
-  LUZES,
-  MOLDURAS,
-  PALAVRAS_ESTILO,
-  type EstadoEfeitos,
-  type NivelGrao,
-} from "@/config/filtro";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import type { EstadoEfeitos } from "@/config/filtro";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-
-type AbaEfeito = "moldura" | "luz" | "flash" | "grao" | "palavra";
-
-const ABAS: readonly { id: AbaEfeito; rotulo: string }[] = [
-  { id: "moldura", rotulo: "Moldura" },
-  { id: "luz", rotulo: "Luz" },
-  { id: "flash", rotulo: "Flash" },
-  { id: "grao", rotulo: "Grão" },
-  { id: "palavra", rotulo: "Palavra" },
-];
-
-const NIVEIS_GRAO: readonly { id: NivelGrao; rotulo: string }[] = [
-  { id: "desligado", rotulo: "Desligado" },
-  { id: "leve", rotulo: "Leve" },
-  { id: "forte", rotulo: "Forte" },
-];
+import { MiniaturaEfeito, type QuadroMiniaturas } from "./MiniaturaEfeito";
+import { CATEGORIAS, obterOpcoes, opcaoSelecionada, type CategoriaEfeito, type OpcaoCamera } from "./opcoesCamera";
 
 export interface BarraEfeitosProps {
   efeitos: EstadoEfeitos;
+  quadroRef: RefObject<QuadroMiniaturas | null>;
+  gravando: boolean;
   onAtualizar: (parcial: Partial<EstadoEfeitos>) => void;
   onSortearPalavra: () => void;
   onEscolherPalavra: (palavra: string) => void;
 }
-
-export function BarraEfeitos({
-  efeitos,
-  onAtualizar,
-  onSortearPalavra,
-  onEscolherPalavra,
-}: BarraEfeitosProps) {
-  const [abaAtiva, setAbaAtiva] = useState<AbaEfeito>("moldura");
-
+export function BarraEfeitos({ efeitos, quadroRef, gravando, onAtualizar,
+  onSortearPalavra, onEscolherPalavra }: BarraEfeitosProps) {
+  const [categoria, setCategoria] = useState<CategoriaEfeito>("moldura");
+  const trilhoRef = useRef<HTMLDivElement | null>(null);
+  const categoriaRef = useRef(categoria);
+  const programatico = useRef(false);
+  const timerRef = useRef<number | null>(null);
+  const opcoes = useMemo(() => obterOpcoes(categoria), [categoria]);
+  const mudar = (nova: CategoriaEfeito) => {
+    if (categoriaRef.current === nova) return;
+    categoriaRef.current = nova;
+    setCategoria(nova);
+    if (/Android/i.test(navigator.userAgent)) navigator.vibrate?.(8);
+  };
+  useEffect(() => {
+    const trilho = trilhoRef.current;
+    const ativo = trilho?.querySelector<HTMLElement>(`[data-category="${categoria}"]`);
+    if (!trilho || !ativo) return;
+    programatico.current = true;
+    trilho.scrollTo({ left: ativo.offsetLeft - (trilho.clientWidth - ativo.clientWidth) / 2,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    const timer = window.setTimeout(() => { programatico.current = false; }, 450);
+    return () => window.clearTimeout(timer);
+  }, [categoria]);
+  useEffect(() => () => { if (timerRef.current !== null) window.clearTimeout(timerRef.current); }, []);
+  const onScroll = () => {
+    if (programatico.current) return;
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      const trilho = trilhoRef.current;
+      if (!trilho) return;
+      const centro = trilho.scrollLeft + trilho.clientWidth / 2;
+      let melhor: CategoriaEfeito = categoriaRef.current;
+      let distancia = Infinity;
+      for (const item of CATEGORIAS) {
+        const elemento = trilho.querySelector<HTMLElement>(`[data-category="${item.id}"]`);
+        if (!elemento) continue;
+        const d = Math.abs(elemento.offsetLeft + elemento.clientWidth / 2 - centro);
+        if (d < distancia) { distancia = d; melhor = item.id; }
+      }
+      mudar(melhor);
+    }, 120);
+  };
+  const selecionar = (o: OpcaoCamera) => {
+    if (o.sortear) {
+      onAtualizar({ palavraAtiva: true });
+      onSortearPalavra();
+    } else if (o.palavra) {
+      onAtualizar({ palavraAtiva: true });
+      onEscolherPalavra(o.palavra);
+    } else onAtualizar(o.parcial);
+  };
   return (
-    <div className="flex w-full flex-col gap-2">
-      {/* Opções da aba selecionada */}
-      <div
-        role="group"
-        aria-label={`Opções de ${abaAtiva}`}
-        className="flex w-full items-center gap-2 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {abaAtiva === "moldura" &&
-          MOLDURAS.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => onAtualizar({ moldura: m.id })}
-              aria-pressed={efeitos.moldura === m.id}
-              className={cn(
-                "shrink-0 px-4 text-xs font-semibold",
-                efeitos.moldura === m.id ? "chip-efeito-ativo" : "chip-efeito",
-              )}
-            >
-              {m.nome}
-            </button>
-          ))}
-
-        {abaAtiva === "luz" &&
-          LUZES.map((l) => (
-            <button
-              key={l.id}
-              type="button"
-              onClick={() => onAtualizar({ luz: l.id })}
-              aria-pressed={efeitos.luz === l.id}
-              className={cn(
-                "shrink-0 px-4 text-xs font-semibold",
-                efeitos.luz === l.id ? "chip-efeito-ativo" : "chip-efeito",
-              )}
-            >
-              {l.nome}
-            </button>
-          ))}
-
-        {abaAtiva === "flash" && (
-          <>
-            <button
-              type="button"
-              onClick={() => onAtualizar({ flash: false })}
-              aria-pressed={!efeitos.flash}
-              className={cn(
-                "shrink-0 px-4 text-xs font-semibold",
-                !efeitos.flash ? "chip-efeito-ativo" : "chip-efeito",
-              )}
-            >
-              Desligado
-            </button>
-            <button
-              type="button"
-              onClick={() => onAtualizar({ flash: true })}
-              aria-pressed={efeitos.flash}
-              className={cn(
-                "shrink-0 px-4 text-xs font-semibold",
-                efeitos.flash ? "chip-efeito-ativo" : "chip-efeito",
-              )}
-            >
-              Flashes
-            </button>
-          </>
-        )}
-
-        {abaAtiva === "grao" &&
-          NIVEIS_GRAO.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              onClick={() => onAtualizar({ grao: g.id })}
-              aria-pressed={efeitos.grao === g.id}
-              className={cn(
-                "shrink-0 px-4 text-xs font-semibold",
-                efeitos.grao === g.id ? "chip-efeito-ativo" : "chip-efeito",
-              )}
-            >
-              {g.rotulo}
-            </button>
-          ))}
-
-        {abaAtiva === "palavra" && (
-          <>
-            <button
-              type="button"
-              onClick={() => onAtualizar({ palavraAtiva: !efeitos.palavraAtiva })}
-              aria-pressed={efeitos.palavraAtiva}
-              className={cn(
-                "shrink-0 px-4 text-xs font-semibold",
-                efeitos.palavraAtiva ? "chip-efeito-ativo" : "chip-efeito",
-              )}
-            >
-              {efeitos.palavraAtiva ? "Ligada" : "Desligada"}
-            </button>
-            {efeitos.palavraAtiva && (
-              <>
-                <button
-                  type="button"
-                  onClick={onSortearPalavra}
-                  className="chip-efeito inline-flex shrink-0 items-center gap-1.5 px-4 text-xs font-semibold"
-                >
-                  <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Sortear de novo</span>
-                </button>
-                {PALAVRAS_ESTILO.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => onEscolherPalavra(p)}
-                    aria-pressed={efeitos.palavraEscolhida === p}
-                    className={cn(
-                      "shrink-0 px-3.5 text-xs font-semibold",
-                      efeitos.palavraEscolhida === p ? "chip-efeito-ativo" : "chip-efeito",
-                    )}
-                  >
-                    {p}
-                  </button>
-                ))}
-              </>
-            )}
-          </>
-        )}
+    <div className={cn("camera-effects", gravando && "is-recording")} inert={gravando}>
+      <div key={categoria} role="group" aria-label={`Opções de ${categoria}`} className="camera-options">
+        {!gravando && opcoes.map((o) => <MiniaturaEfeito key={o.id} opcao={o} categoria={categoria}
+          quadroRef={quadroRef} selecionada={opcaoSelecionada(o, efeitos)} onSelecionar={() => selecionar(o)} />)}
       </div>
-
-      {/* Abas principais */}
-      <div
-        role="tablist"
-        aria-label="Categorias de efeitos"
-        className="flex w-full items-center justify-center gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {ABAS.map((aba) => (
-          <button
-            key={aba.id}
-            type="button"
-            role="tab"
-            aria-selected={abaAtiva === aba.id}
-            onClick={() => setAbaAtiva(aba.id)}
-            className={cn(
-              "shrink-0 px-3.5 text-xs font-bold tracking-wide",
-              abaAtiva === aba.id ? "chip-efeito-ativo" : "chip-efeito",
-            )}
-          >
-            {aba.rotulo}
-          </button>
-        ))}
+      <div ref={trilhoRef} onScroll={onScroll} role="tablist" aria-label="Categorias de efeitos"
+        className="camera-categories" onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          const i = CATEGORIAS.findIndex((c) => c.id === categoria);
+          const nova = CATEGORIAS[Math.max(0, Math.min(CATEGORIAS.length - 1, i + (e.key === "ArrowRight" ? 1 : -1)))];
+          if (nova) { mudar(nova.id); trilhoRef.current?.querySelector<HTMLElement>(`[data-category="${nova.id}"]`)?.focus(); }
+        }}>
+        {CATEGORIAS.map((c) => <Button key={c.id} variant="camera" role="tab" data-category={c.id}
+          aria-selected={categoria === c.id} tabIndex={categoria === c.id ? 0 : -1}
+          onClick={() => mudar(c.id)} className={cn("camera-category", categoria === c.id && "is-selected")}>
+          {c.nome}
+        </Button>)}
       </div>
     </div>
   );

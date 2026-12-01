@@ -1,5 +1,6 @@
 import { MEDIAPIPE_CONFIG } from "@/config/filtro";
 import type { RostoNormalizado } from "@/filtro/puros/cover";
+import { extrairGeometriaRosto } from "@/filtro/puros/geometriaRosto";
 import { FiltroOneEuro } from "@/filtro/puros/oneEuro";
 
 interface FaceLandmarkerLike {
@@ -85,26 +86,9 @@ export class DetectorRosto {
       const pontos = resultado.faceLandmarks?.[0];
       if (!pontos || pontos.length < 455) return null;
 
-      // Pontos clássicos do FaceMesh: 10 (topo da testa), 152 (queixo), 234 (têmpora esq), 454 (têmpora dir)
-      const topoTesta = pontos[10];
-      const queixo = pontos[152];
-      const temporaEsq = pontos[234];
-      const temporaDir = pontos[454];
-      if (!topoTesta || !queixo || !temporaEsq || !temporaDir) return null;
-
-      const alturaRosto = Math.abs(queixo.y - topoTesta.y);
-      const larguraBruta = Math.hypot(temporaDir.x - temporaEsq.x, temporaDir.y - temporaEsq.y);
-      const ancoraXBruta = (temporaEsq.x + temporaDir.x) / 2;
-      // Posiciona acima da testa com folga proporcional à altura do rosto
-      const ancoraYBruta = topoTesta.y - alturaRosto * 0.42;
-
-      return {
-        x: this.filtroX.filtrar(ancoraXBruta, agoraMs),
-        y: this.filtroY.filtrar(ancoraYBruta, agoraMs),
-        largura: this.filtroLargura.filtrar(larguraBruta, agoraMs),
-        queixoY: queixo.y,
-        detectadoEm: agoraMs,
-      };
+      // Limites e âncora vêm do MESMO frame sem atraso. A suavização ocorre no destino
+      // da palavra e é revalidada contra estes limites atuais antes de cada desenho.
+      return extrairGeometriaRosto(pontos, agoraMs);
     } catch {
       return null;
     }
