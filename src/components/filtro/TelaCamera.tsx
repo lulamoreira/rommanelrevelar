@@ -41,7 +41,9 @@ import {
 } from "@/filtro/rosto/detectorRosto";
 import { BarraEfeitos } from "./BarraEfeitos";
 import { useReveleSe, type TokenReveleSe } from "./useReveleSe";
-import { ControlesTopoCamera, type ContagemOverlay, type ModoCamera } from "./ControlesTopoCamera";
+import { ControlesTopoCamera, type ModoCamera } from "./ControlesTopoCamera";
+import { useContagemPose } from "./useContagemPose";
+import { obterDicaPose } from "@/filtro/puros/dicasPose";
 import { OverlaysCamera } from "./OverlaysCamera";
 import type { QuadroMiniaturas } from "./MiniaturaEfeito";
 import { useGestosAplique } from "./useGestosAplique";
@@ -59,6 +61,7 @@ export interface TelaCameraProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   efeitos: EstadoEfeitos;
   palavras: readonly string[];
+  dicasPose: Readonly<Record<string, string>>;
   recursos: RecursosConfig;
   onAtualizarEfeitos: (parcial: Partial<EstadoEfeitos>) => void;
   onCapturar: (resultado: ResultadoCapturaCamera) => void;
@@ -75,6 +78,7 @@ export function TelaCamera({
   videoRef,
   efeitos,
   palavras,
+  dicasPose,
   recursos,
   onAtualizarEfeitos,
   onCapturar,
@@ -121,7 +125,7 @@ export function TelaCamera({
   const modo = recursos.cabine.ativo ? modoEscolhido : "foto";
   const timerValor = recursos.timer.ativo ? timerEscolhido : 0;
   const [rotuloTimer, setRotuloTimer] = useState<string | null>(null);
-  const [contagem, setContagem] = useState<ContagemOverlay | null>(null);
+  const { contagem, executar: executarContagem, cancelar: cancelarContagem } = useContagemPose();
   const [miniaturasCabine, setMiniaturasCabine] = useState<string[]>([]);
   const [capturandoBoomerang, setCapturandoBoomerang] = useState(false);
   const [sequenciaAtiva, setSequenciaAtiva] = useState(false);
@@ -345,40 +349,6 @@ export function TelaCamera({
     };
   }, [finalizarGravacao, roletaRef, videoRef]);
 
-  const executarContagem = useCallback(
-    (segundos: number, token: { cancelado: boolean }, subtitulo?: string): Promise<boolean> =>
-      new Promise((resolve) => {
-        if (segundos <= 0) {
-          resolve(!token.cancelado);
-          return;
-        }
-        const duracaoMs = segundos * 1000;
-        const inicio = performance.now();
-        const passo = () => {
-          if (token.cancelado) {
-            setContagem(null);
-            resolve(false);
-            return;
-          }
-          const decorrido = performance.now() - inicio;
-          const restanteMs = Math.max(0, duracaoMs - decorrido);
-          if (restanteMs <= 0) {
-            setContagem(null);
-            resolve(true);
-            return;
-          }
-          setContagem({
-            numero: Math.ceil(restanteMs / 1000),
-            progresso: decorrido / duracaoMs,
-            ...(subtitulo ? { subtitulo } : {}),
-          });
-          window.requestAnimationFrame(passo);
-        };
-        window.requestAnimationFrame(passo);
-      }),
-    [],
-  );
-
   const handleAlternarTimer = useCallback(() => {
     const proximo = proximoValorTimer(timerValor);
     onMudarTimer(proximo);
@@ -390,11 +360,12 @@ export function TelaCamera({
   const handleInicio = useCallback(() => {
     saiuRef.current = true;
     cancelamentoSeqRef.current.cancelado = true;
+    cancelarContagem();
     cancelarSurpresaRef.current();
     gravacaoRef.current?.cancelar();
     gravacaoRef.current = null;
     onInicio();
-  }, [onInicio]);
+  }, [onInicio, cancelarContagem]);
 
   const dispararFlashTela = useCallback(() => {
     setFlashObturador(true);
@@ -415,21 +386,20 @@ export function TelaCamera({
       const usadas: string[] = [];
       const contagemPose = recursos.cabine.contagem_segundos;
 
-      // Timer opcional vale apenas antes da primeira pose
-      if (!surpresa && recursos.timer.ativo && timerValor > 0) {
-        const okTimer = await executarContagem(timerValor, token, "Prepare-se · Pose 1 de 4");
-        if (!okTimer || !videoRef.current) return;
-      }
-
       for (let i = 0; i < 4; i++) {
         if (token.cancelado || !videoRef.current) return;
-        const palavraPose = sortearPalavraSemRepetir(palavrasRef.current, usadas);
+        // A surprise already showed the first word's hint: keep that word for its first pose.
+        const palavraPose = i === 0 && surpresa ? efeitosRef.current.palavraEscolhida : sortearPalavraSemRepetir(palavrasRef.current, usadas);
         usadas.push(palavraPose);
         roletaRef.current = fixarPalavraRoleta(palavrasRef.current, palavraPose, performance.now());
         onAtualizarEfeitos({ palavraEscolhida: palavraPose });
 
-        if (!(i === 0 && (surpresa || (recursos.timer.ativo && timerValor > 0)))) {
-          const okPose = await executarContagem(contagemPose, token, `Pose ${i + 1} de 4`);
+        if (!(i === 0 && surpresa)) {
+          const segundos = i === 0 && recursos.timer.ativo && timerValor > 0 ? timerValor : contagemPose;
+          const okPose = await executarContagem(segundos, token, {
+            titulo: i === 0 ? "Faça sua pose!" : "Próxima pose!",
+            dica: obterDicaPose(palavraPose, dicasPose), subtitulo: `Pose ${i + 1} de 4`,
+          });
           if (!okPose || !videoRef.current) return;
         }
 
@@ -461,7 +431,7 @@ export function TelaCamera({
         setErroCaptura("Não foi possível montar as 4 poses. Tente novamente.");
       }
     } finally {
-      setContagem(null);
+      cancelarContagem();
       setMiniaturasCabine([]);
       setSequenciaAtiva(false);
       setCapturandoFoto(false);
@@ -470,6 +440,8 @@ export function TelaCamera({
     capturandoFoto,
     dispararFlashTela,
     executarContagem,
+    cancelarContagem,
+    dicasPose,
     onAtualizarEfeitos,
     onCapturar,
     recursos.cabine.contagem_segundos,
@@ -493,7 +465,15 @@ export function TelaCamera({
 
     if (!surpresa && recursos.timer.ativo && timerValor > 0) {
       setSequenciaAtiva(true);
-      const ok = await executarContagem(timerValor, token);
+      const roletaAtual = roletaRef.current;
+      const palavraAtual = efeitosRef.current.palavraAtiva
+        ? roletaAtual ? calcularQuadroRoleta(roletaAtual, palavrasRef.current, performance.now()).palavraAtual : efeitosRef.current.palavraEscolhida
+        : null;
+      if (palavraAtual) {
+        roletaRef.current = fixarPalavraRoleta(palavrasRef.current, palavraAtual, performance.now());
+        onAtualizarEfeitos({ palavraEscolhida: palavraAtual });
+      }
+      const ok = await executarContagem(timerValor, token, { titulo: "Faça sua pose!", dica: obterDicaPose(palavraAtual, dicasPose) });
       setSequenciaAtiva(false);
       if (!ok || !videoRef.current) {
         setCapturandoFoto(false);
@@ -572,6 +552,7 @@ export function TelaCamera({
     dispararFlashTela,
     executarCabine,
     executarContagem,
+    dicasPose,
     modo,
     onAtualizarEfeitos,
     onCapturar,
@@ -588,7 +569,9 @@ export function TelaCamera({
   const surpresa = useReveleSe({ efeitosRef, anteriorRef: ultimaSurpresaRef,
     palavras: palavrasRef.current, config: recursos.revele_se, bloqueado: capturandoFoto || gravando || sequenciaAtiva,
     modo, onAtualizar: onAtualizarEfeitos, onPalavra: handleEscolherPalavra,
-    onContagem: executarContagem, onCapturar: handleTirarFoto });
+    onContagem: (segundos, token) => executarContagem(segundos, token, {
+      titulo: "Faça sua pose!", dica: obterDicaPose(efeitosRef.current.palavraAtiva ? efeitosRef.current.palavraEscolhida : null, dicasPose), revelar: true,
+    }), onCapturar: handleTirarFoto });
   cancelarSurpresaRef.current = surpresa.cancelar;
 
   const handleIniciarVideo = useCallback((): boolean => {
@@ -663,7 +646,7 @@ export function TelaCamera({
           sorteando={surpresa.ativo}
           categoriaSorteio={surpresa.categoria}
           reveleSeAtivo={recursos.revele_se.ativo}
-          onReveleSe={() => { if (surpresa.ativo) setContagem(null); void surpresa.iniciar(); }}
+          onReveleSe={() => { if (surpresa.ativo) cancelarContagem(); void surpresa.iniciar(); }}
           suportaVideo={modo === "foto" && suporteVideo.suportado}
           onTirarFoto={() => void handleTirarFoto()}
           onIniciarVideo={handleIniciarVideo}

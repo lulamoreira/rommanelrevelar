@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PALAVRAS_ESTILO } from "@/config/filtro";
 import { EFEITOS_INICIAIS_PADRAO, mesclarEfeitosIniciais, schemaEfeitosIniciais } from "./efeitos-iniciais";
+import { DICAS_POSE_PADRAO, MAX_DICA_POSE, mesclarDicasPose } from "@/filtro/puros/dicasPose";
 
 export const LINK_BASE_LOJA = "https://rommanelrevelar.lovable.app";
 export const MIN_PALAVRAS = 4;
@@ -73,6 +74,7 @@ export const schemaRecursos = z.object({
 export const schemaConfiguracao = z.object({
   recursos: schemaRecursos,
   palavras: schemaListaPalavras,
+  dicas_pose: z.record(schemaPalavra, z.string().trim().max(MAX_DICA_POSE)).default({ ...DICAS_POSE_PADRAO }),
   efeitos_iniciais: schemaEfeitosIniciais.default(EFEITOS_INICIAIS_PADRAO),
 });
 
@@ -167,6 +169,7 @@ export const CONFIG_PADRAO: ConfiguracaoSistema = {
     metricas: { ativo: true },
   },
   palavras: [...PALAVRAS_ESTILO],
+  dicas_pose: { ...DICAS_POSE_PADRAO },
   efeitos_iniciais: { ...EFEITOS_INICIAIS_PADRAO },
 };
 
@@ -236,6 +239,7 @@ function aplicarParcial(base: ConfiguracaoSistema, camada: unknown): Configuraca
   return {
     recursos,
     palavras: palavrasParsed.success ? palavrasParsed.data : base.palavras,
+    dicas_pose: mesclarDicasPose(base.dicas_pose, obj["dicas_pose"]),
     efeitos_iniciais: mesclarEfeitosIniciais(base.efeitos_iniciais, obj["efeitos_iniciais"]),
   };
 }

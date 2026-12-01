@@ -355,6 +355,7 @@ export default function AppFiltroRevelar() {
           videoRef={videoRef}
           efeitos={efeitos}
           palavras={config.palavras}
+          dicasPose={config.dicas_pose}
           recursos={config.recursos}
           modo={visita.modo}
           onMudarModo={visita.setModo}

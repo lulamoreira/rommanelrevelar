@@ -49,3 +49,4 @@ use the editor.
 - In-app detection shares pure UA/touch rules across camera entry, error labels and saving; missing camera APIs and failed in-app retries show browser-exit guidance, while unsupported in-app file sharing always stays in a dismissible overlay instead of navigating to a blob.
 - The centered carousel option owns QuickTake through a shared gesture hook; native horizontal scrolling remains enabled and displacement cancels capture, so swipes cannot accidentally record.
 - Surprise sequences use cancellable visit-owned combinations and delegate to the existing photo/cabine capture functions with the first countdown already fulfilled, avoiding a second capture pipeline or duplicate timer.
+- Pose notices and countdowns share one cancellable scheduler; callers reserve the displayed word before counting, so its hint matches the captured pose and stale timers cannot trigger a photo.

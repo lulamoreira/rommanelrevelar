@@ -3,14 +3,18 @@ import { GripVertical, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MAX_PALAVRAS, MAX_TAMANHO_PALAVRA, MIN_PALAVRAS } from "@/lib/config-dinamica";
+import { MAX_DICA_POSE } from "@/filtro/puros/dicasPose";
+import { cn } from "@/lib/utils";
 
 export interface EditorPalavrasProps {
   palavras: string[];
   onChange: (proximas: string[]) => void;
   desabilitado?: boolean;
+  dicasPose?: Readonly<Record<string, string>>;
+  onChangeDicasPose?: (dicas: Record<string, string>) => void;
 }
 
-export function EditorPalavras({ palavras, onChange, desabilitado }: EditorPalavrasProps) {
+export function EditorPalavras({ palavras, onChange, desabilitado, dicasPose, onChangeDicasPose }: EditorPalavrasProps) {
   const [nova, setNova] = useState("");
   const [erro, setErro] = useState("");
   const [arrastandoIdx, setArrastandoIdx] = useState<number | null>(null);
@@ -94,7 +98,7 @@ export function EditorPalavras({ palavras, onChange, desabilitado }: EditorPalav
         </p>
       )}
 
-      <ul className="admin-words-list" aria-label="Lista de palavras de estilo">
+      <ul className={cn("admin-words-list", onChangeDicasPose && "has-pose-tips")} aria-label="Lista de palavras de estilo">
         {palavras.map((palavra, idx) => (
           <li
             key={palavra}
@@ -108,12 +112,21 @@ export function EditorPalavras({ palavras, onChange, desabilitado }: EditorPalav
               }
             }}
             onDragEnd={() => setArrastandoIdx(null)}
-            className={`admin-word-item ${arrastandoIdx === idx ? "is-dragging" : ""}`}
+            className={cn("admin-word-item", arrastandoIdx === idx && "is-dragging")}
           >
+            <div className="min-w-0 flex-1 space-y-1">
             <span className="inline-flex items-center gap-2 font-semibold tracking-wide">
               <GripVertical className="h-4 w-4 opacity-50" aria-hidden="true" />
               {palavra}
             </span>
+            {onChangeDicasPose && <label className="admin-label">
+              Dica de pose
+              <Input aria-label={`Dica de pose para ${palavra}`} value={dicasPose?.[palavra] ?? ""}
+                maxLength={MAX_DICA_POSE} disabled={desabilitado} placeholder="Opcional"
+                draggable={false} onDragStart={(e) => e.stopPropagation()}
+                onChange={(e) => onChangeDicasPose({ ...dicasPose, [palavra]: e.target.value })} />
+            </label>}
+            </div>
             <Button
               type="button"
               variant="ghost"

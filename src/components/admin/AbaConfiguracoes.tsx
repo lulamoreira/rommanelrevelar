@@ -131,6 +131,8 @@ export function AbaConfiguracoes() {
           </p>
           <EditorPalavras
             palavras={rascunho.palavras}
+            dicasPose={rascunho.dicas_pose}
+            onChangeDicasPose={(dicas_pose) => setRascunho({ ...rascunho, dicas_pose })}
             onChange={(palavras) => setRascunho({ ...rascunho, palavras })}
             desabilitado={salvando}
           />

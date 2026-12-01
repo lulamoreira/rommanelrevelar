@@ -66,3 +66,8 @@
 - [x] Adicionar sorteio Revele-se cancelável, contagem, foto/Cabine e persistência na visita.
 - [x] Integrar configuração geral/loja e evento anônimo revele_se.
 - [x] Testar regras, câmera, cancelamento, configurações e captura em telas móveis.
+
+# Avisos de pose
+- [x] Adicionar dicas por palavra e campo opcional no editor administrativo.
+- [x] Unificar aviso de 1,2 s, contagem, pulsos e cancelamento em Revele-se, timer e Cabine.
+- [x] Validar dicas, tempos, cancelamentos, captura e edição/releitura no admin.
