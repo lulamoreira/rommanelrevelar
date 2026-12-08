@@ -508,3 +508,46 @@
   .admin-filters .admin-label:first-child { grid-column: auto; }
   .admin-kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+
+/* Política de Privacidade (página, folha no app e impressão) */
+.politica-papel { background: var(--papel); color: var(--ameixa-escura); border-radius: 20px; padding: 24px 20px 28px; box-shadow: var(--cadastro-shadow); font-family: var(--font-camera); }
+.politica-meta { font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--ameixa); margin-bottom: 8px; }
+.politica-voltar { border-radius: 999px; background: color-mix(in srgb, var(--papel) 90%, transparent); color: var(--ameixa-escura); min-height: 44px; }
+.politica-sumario { border: 1px solid color-mix(in srgb, var(--ameixa) 20%, transparent); border-radius: 16px; padding: 14px 16px; margin: 12px 0 20px; }
+.politica-sumario-titulo { font-weight: 700; margin-bottom: 6px; }
+.politica-sumario ol { display: grid; gap: 4px; font-size: 14px; }
+.politica-sumario a { color: var(--ameixa); text-decoration: underline; text-underline-offset: 2px; }
+.politica-texto { font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.politica-texto h1 { font-size: 24px; font-weight: 700; line-height: 1.2; margin-bottom: 8px; }
+.politica-texto h2 { font-size: 18px; font-weight: 700; margin: 24px 0 8px; scroll-margin-top: 16px; }
+.politica-texto h3 { font-size: 16px; font-weight: 700; margin: 16px 0 6px; }
+.politica-texto p { margin: 8px 0; }
+.politica-texto ul { list-style: disc; padding-left: 20px; margin: 8px 0; }
+.politica-texto ol { list-style: decimal; padding-left: 20px; margin: 8px 0; }
+.politica-texto li { margin: 4px 0; }
+.politica-texto hr { margin: 16px 0; border-color: color-mix(in srgb, var(--ameixa) 20%, transparent); }
+.politica-texto a { color: var(--ameixa); text-decoration: underline; }
+.politica-tabela { overflow-x: auto; margin: 12px 0; }
+.politica-tabela table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13px; }
+.politica-tabela th, .politica-tabela td { border: 1px solid color-mix(in srgb, var(--ameixa) 22%, transparent); padding: 8px; text-align: left; vertical-align: top; }
+.politica-tabela th { background: color-mix(in srgb, var(--ameixa) 10%, transparent); }
+.politica-direitos { margin-top: 28px; padding-top: 20px; border-top: 1px solid color-mix(in srgb, var(--ameixa) 20%, transparent); }
+.politica-direitos h2 { font-size: 20px; font-weight: 700; margin-bottom: 6px; scroll-margin-top: 16px; }
+.direitos-select, .direitos-textarea { width: 100%; border: 1px solid var(--input, #d9dade); border-radius: 10px; padding: 10px 12px; background: #fff; color: var(--ameixa-escura); font-size: 16px; }
+.direitos-sucesso { display: flex; gap: 8px; align-items: flex-start; padding: 14px; border-radius: 14px; background: color-mix(in srgb, var(--ameixa) 10%, transparent); font-weight: 600; }
+.politica-folha { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; background: var(--papel); color: var(--ameixa-escura); font-family: var(--font-camera); pointer-events: auto; }
+.politica-folha-topo { padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px; border-bottom: 1px solid color-mix(in srgb, var(--ameixa) 15%, transparent); }
+.politica-folha-corpo { flex: 1; overflow-y: auto; padding: 16px 20px calc(env(safe-area-inset-bottom, 0px) + 24px); max-width: 720px; width: 100%; margin: 0 auto; overscroll-behavior: contain; }
+.link-privacidade { text-decoration: underline; text-underline-offset: 2px; }
+
+@media print {
+  .politica-pagina { background: #fff !important; padding: 0 !important; }
+  .politica-acoes, .politica-direitos, .politica-sumario { display: none !important; }
+  .politica-papel { box-shadow: none; border-radius: 0; padding: 0; max-width: none; color: #000; }
+  .politica-texto, .politica-meta { color: #000; }
+  .politica-tabela table { min-width: 0; }
+  .politica-texto h2 { break-after: avoid; }
+}
+.politica-folha.is-inline { position: relative; inset: auto; z-index: auto; height: 100%; min-height: 0; }
+.cadastro-sheet.is-politica { height: 100dvh; max-height: 100dvh; border-radius: 0; overflow: hidden; }
+.cadastro-sheet.is-politica > .cadastro-sheet-inner { display: none; }

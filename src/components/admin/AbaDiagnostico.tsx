@@ -7,6 +7,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { VERSAO_TERMO } from "@/config/filtro";
 import { detectarPlataforma } from "@/filtro/metricas";
 import { detectarSuporteVideoMp4 } from "@/filtro/captura/capturaMidia";
+import { lerDadosLegais, pendenciasDadosLegais } from "@/lib/dados-legais";
 import { contarArquivosVencidosQuiosqueAdmin } from "@/lib/admin-recursos.functions";
 
 interface ItemDiagnostico {
@@ -235,6 +236,8 @@ export function AbaDiagnostico() {
         p_telefone: "11999999999",
         p_email: "diagnostico@exemplo.com",
         p_aceite_termos: true,
+        p_aceite_comunicacoes: true,
+        p_maioridade: true,
         p_versao_termo: VERSAO_TERMO,
         p_moldura: "polaroid",
         p_aplique: "nenhum",
@@ -256,6 +259,38 @@ export function AbaDiagnostico() {
         status: "erro",
         detalhe: e instanceof Error ? e.message : "Falha ao chamar registrar_cadastro.",
       });
+    }
+
+    // 9b. Sem os dois novos aceites, a função deve recusar (dry_run, nada é gravado)
+    try {
+      const { error } = await anon.rpc("registrar_cadastro", {
+        p_nome: "Teste Diagnóstico", p_telefone: "11999999999", p_email: "diagnostico@exemplo.com",
+        p_aceite_termos: true, p_versao_termo: VERSAO_TERMO, p_moldura: "polaroid", p_aplique: "nenhum", p_dry_run: true,
+      });
+      resultados.push({
+        id: "registrar-cadastro-sem-aceites",
+        nome: "Cadastro sem autorização de novidades e maioridade (deve ser recusado)",
+        status: error ? "ok" : "erro",
+        detalhe: error ? "Recusado corretamente." : "A função aceitou um cadastro sem as três confirmações.",
+      });
+    } catch (e) {
+      resultados.push({ id: "registrar-cadastro-sem-aceites", nome: "Cadastro sem autorização de novidades e maioridade (deve ser recusado)", status: "erro", detalhe: e instanceof Error ? e.message : "Falha no teste." });
+    }
+
+    // 9c. Dados legais publicados (sem eles o cadastro fica oculto no app)
+    try {
+      const { data, error } = await anon.from("configuracoes").select("dados").eq("id", 1).maybeSingle();
+      if (error) throw new Error(error.message);
+      const bruto = (data?.dados as Record<string, unknown> | null | undefined)?.["dados_legais"];
+      const faltas = pendenciasDadosLegais(lerDadosLegais(bruto));
+      resultados.push({
+        id: "dados-legais",
+        nome: "Dados legais (LGPD) para liberar o cadastro",
+        status: faltas.length ? "erro" : "ok",
+        detalhe: faltas.length ? `Faltando: ${faltas.join(", ")}. O cadastro não aparece para as clientes.` : "Completos; a política está publicada com os dados da empresa.",
+      });
+    } catch (e) {
+      resultados.push({ id: "dados-legais", nome: "Dados legais (LGPD) para liberar o cadastro", status: "erro", detalhe: e instanceof Error ? e.message : "Falha ao ler a configuração." });
     }
 
     // 10. Arquivos vencidos no bucket "quiosque" (monitoramento da limpeza horária)

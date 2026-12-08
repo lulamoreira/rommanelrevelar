@@ -21,9 +21,9 @@ export const PADROES_APLIQUE: Record<IdMoldura, TransformacaoAplique> = {
   capa: { x: 0.81, y: 0.62, largura: 0.28, rotacao: 9 },
   livre: { x: 0.22, y: 0.82, largura: 0.28, rotacao: -8 },
 };
-/** Cadastro opcional: atualize a versão ao alterar o texto do consentimento e sua política no banco. */
-export const URL_POLITICA_PRIVACIDADE = "https://www.rommanel.com.br";
-export const VERSAO_TERMO = "revelar-2026-12-01-v1";
+/** Cadastro opcional: atualize a versão ao alterar a política, a função registrar_cadastro e a política de envio. */
+export const VERSAO_TERMO = "politica-revelar-2026-12-08-v1";
+export const ROTA_POLITICA_PRIVACIDADE = "/privacidade";
 
 export interface AreaSeguraPalavra {
   /** Todas as medidas são normalizadas (0..1) em relação ao canvas 9:16. */

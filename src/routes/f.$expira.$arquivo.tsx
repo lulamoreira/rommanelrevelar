@@ -178,6 +178,7 @@ function PaginaArquivoQuiosque() {
       <footer className="flex flex-col items-center gap-2 pb-2">
         <LogoRommanelRodape />
         <p className="sombra-texto-campanha text-xs text-papel/90">{FRASES.rodapeResultado}</p>
+        <Link to="/privacidade" className="link-privacidade inline-flex min-h-11 items-center text-xs font-semibold text-papel/95">Privacidade</Link>
       </footer>
     </main>
   );

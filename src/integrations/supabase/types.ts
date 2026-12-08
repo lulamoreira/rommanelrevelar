@@ -16,9 +16,11 @@ export type Database = {
     Tables: {
       cadastros: {
         Row: {
+          aceite_comunicacoes: boolean | null
           aceite_termos: boolean
           aplique: string
           created_at: string
+          declara_maioridade: boolean | null
           dia: string | null
           email: string
           id: string
@@ -31,9 +33,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          aceite_comunicacoes?: boolean | null
           aceite_termos: boolean
           aplique?: string
           created_at?: string
+          declara_maioridade?: boolean | null
           dia?: never
           email: string
           id?: string
@@ -45,9 +49,11 @@ export type Database = {
           versao_termo: string
         }
         Update: {
+          aceite_comunicacoes?: boolean | null
           aceite_termos?: boolean
           aplique?: string
           created_at?: string
+          declara_maioridade?: boolean | null
           dia?: never
           email?: string
           id?: string
@@ -300,6 +306,46 @@ export type Database = {
         }
         Relationships: []
       }
+      solicitacoes_lgpd: {
+        Row: {
+          concluida_em: string | null
+          created_at: string
+          dia: string | null
+          email: string
+          id: string
+          mensagem: string
+          nota_interna: string
+          status: string
+          telefone: string
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          concluida_em?: string | null
+          created_at?: string
+          dia?: string | null
+          email: string
+          id?: string
+          mensagem?: string
+          nota_interna?: string
+          status?: string
+          telefone: string
+          tipo: string
+        }
+        Update: {
+          concluida_em?: string | null
+          created_at?: string
+          dia?: string | null
+          email?: string
+          id?: string
+          mensagem?: string
+          nota_interna?: string
+          status?: string
+          telefone?: string
+          tipo?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -347,11 +393,13 @@ export type Database = {
       }
       registrar_cadastro: {
         Args: {
+          p_aceite_comunicacoes?: boolean
           p_aceite_termos: boolean
           p_aplique?: string
           p_dry_run?: boolean
           p_email: string
           p_loja?: string
+          p_maioridade?: boolean
           p_moldura?: string
           p_nome: string
           p_palavra?: string

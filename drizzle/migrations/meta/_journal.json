@@ -85,6 +85,13 @@
       "when": 1796751342575,
       "tag": "0011_storage_produtos_quiosque_restricoes",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796753509703,
+      "tag": "0012_politica_privacidade_aceites_direitos_titular",
+      "breakpoints": true
     }
   ]
 }

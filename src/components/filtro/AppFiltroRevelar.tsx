@@ -1,3 +1,4 @@
+import { dadosLegaisCompletos } from "@/lib/dados-legais";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   PALAVRAS_ESTILO,
@@ -353,7 +354,8 @@ export default function AppFiltroRevelar() {
           recursos={config.recursos}
           loja={codigoLoja}
           modoQuiosque={modoQuiosque}
-          mostrarCadastro={config.recursos.cadastro.ativo}
+          mostrarCadastro={config.recursos.cadastro.ativo && dadosLegaisCompletos(config.dados_legais)}
+          dadosLegais={config.dados_legais}
           onTirarOutra={handleTirarOutra}
           onInicio={inicio}
           onConcluirQuiosque={resetarParaDescanso}

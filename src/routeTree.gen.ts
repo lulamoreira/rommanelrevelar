@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as FExpiraArquivoRouteImport } from './routes/f.$expira.$arquivo'
 import { Route as ApiPublicJobsLimparQuiosqueRouteImport } from './routes/api/public/jobs/limpar-quiosque'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacidadeRoute = PrivacidadeRouteImport.update({
+  id: '/privacidade',
+  path: '/privacidade',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FExpiraArquivoRoute = FExpiraArquivoRouteImport.update({
@@ -39,12 +45,14 @@ const ApiPublicJobsLimparQuiosqueRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/privacidade': typeof PrivacidadeRoute
   '/f/$expira/$arquivo': typeof FExpiraArquivoRoute
   '/api/public/jobs/limpar-quiosque': typeof ApiPublicJobsLimparQuiosqueRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/privacidade': typeof PrivacidadeRoute
   '/f/$expira/$arquivo': typeof FExpiraArquivoRoute
   '/api/public/jobs/limpar-quiosque': typeof ApiPublicJobsLimparQuiosqueRoute
 }
@@ -52,20 +60,30 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/privacidade': typeof PrivacidadeRoute
   '/f/$expira/$arquivo': typeof FExpiraArquivoRoute
   '/api/public/jobs/limpar-quiosque': typeof ApiPublicJobsLimparQuiosqueRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/admin' | '/f/$expira/$arquivo' | '/api/public/jobs/limpar-quiosque'
+    | '/'
+    | '/admin'
+    | '/privacidade'
+    | '/f/$expira/$arquivo'
+    | '/api/public/jobs/limpar-quiosque'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/admin' | '/f/$expira/$arquivo' | '/api/public/jobs/limpar-quiosque'
+    | '/'
+    | '/admin'
+    | '/privacidade'
+    | '/f/$expira/$arquivo'
+    | '/api/public/jobs/limpar-quiosque'
   id:
     | '__root__'
     | '/'
     | '/admin'
+    | '/privacidade'
     | '/f/$expira/$arquivo'
     | '/api/public/jobs/limpar-quiosque'
   fileRoutesById: FileRoutesById
@@ -73,6 +91,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  PrivacidadeRoute: typeof PrivacidadeRoute
   FExpiraArquivoRoute: typeof FExpiraArquivoRoute
   ApiPublicJobsLimparQuiosqueRoute: typeof ApiPublicJobsLimparQuiosqueRoute
 }
@@ -91,6 +110,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacidade': {
+      id: '/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof PrivacidadeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/f/$expira/$arquivo': {
@@ -113,6 +139,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  PrivacidadeRoute: PrivacidadeRoute,
   FExpiraArquivoRoute: FExpiraArquivoRoute,
   ApiPublicJobsLimparQuiosqueRoute: ApiPublicJobsLimparQuiosqueRoute,
 }

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { CheckCircle2, LoaderCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FolhaPolitica } from "@/components/privacidade/FolhaPolitica";
+import { DADOS_LEGAIS_PADRAO, type DadosLegais } from "@/lib/dados-legais";
 import type { IdAplique, IdMoldura } from "@/config/filtro";
 import { supabase } from "@/integrations/supabase/client";
 import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
@@ -23,6 +25,7 @@ export interface ModalQuiosqueQrProps {
   modo: "foto" | "cabine" | "video" | "boomerang";
   onFechar: () => void;
   onPronto: () => void;
+  dadosLegais?: DadosLegais;
 }
 
 export default function ModalQuiosqueQr({
@@ -36,7 +39,9 @@ export default function ModalQuiosqueQr({
   modo,
   onFechar,
   onPronto,
+  dadosLegais = DADOS_LEGAIS_PADRAO,
 }: ModalQuiosqueQrProps) {
+  const [politicaAberta, setPoliticaAberta] = useState(false);
   const [status, setStatus] = useState<"enviando" | "pronto" | "erro">("enviando");
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [erroMsg, setErroMsg] = useState<string>("");
@@ -154,6 +159,10 @@ export default function ModalQuiosqueQr({
             <p className="text-xs text-ameixa-escura/70">
               Link disponível só para você por {validadeHoras} h.
             </p>
+            <p className="text-[11px] leading-snug text-ameixa-escura/70">
+              Sua peça fica num link temporário, apagado em até {validadeHoras} h, sem nenhum dado seu.{" "}
+              <button type="button" className="link-privacidade font-semibold text-ameixa" onClick={() => setPoliticaAberta(true)}>Política de Privacidade</button>
+            </p>
             <Button
               type="button"
               onClick={onPronto}
@@ -165,6 +174,9 @@ export default function ModalQuiosqueQr({
           </>
         )}
       </div>
+      {politicaAberta && (
+        <FolhaPolitica dadosLegais={dadosLegais} validadeHoras={validadeHoras} onVoltar={() => setPoliticaAberta(false)} />
+      )}
     </div>
   );
 }

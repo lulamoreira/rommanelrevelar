@@ -9,6 +9,8 @@ import { registrarEvento } from "@/filtro/metricas";
 import { CONFIG_PADRAO, type RecursosConfig } from "@/lib/config-dinamica";
 import { cn } from "@/lib/utils";
 import { BotaoRetorno } from "./BotaoRetorno";
+import { FolhaPolitica } from "@/components/privacidade/FolhaPolitica";
+import { DADOS_LEGAIS_PADRAO, type DadosLegais } from "@/lib/dados-legais";
 const CadastroOpcional = lazy(() => import("./CadastroOpcional"));
 const CarrosselProdutos = lazy(() => import("./CarrosselProdutos"));
 const ModalQuiosqueQr = lazy(() => import("./ModalQuiosqueQr"));
@@ -30,6 +32,7 @@ export interface TelaResultadoProps {
   mostrarCadastro?: boolean;
   cadastroAberto?: boolean;
   onCadastroChange?: (aberto: boolean) => void;
+  dadosLegais?: DadosLegais;
 }
 
 export function TelaResultado({
@@ -49,7 +52,9 @@ export function TelaResultado({
   onConcluirQuiosque,
   cadastroAberto = false,
   onCadastroChange,
+  dadosLegais = DADOS_LEGAIS_PADRAO,
 }: TelaResultadoProps) {
+  const [politicaAberta, setPoliticaAberta] = useState(false);
   const [selecao, setSelecao] = useState<"foto" | "boomerang">("foto");
   const [pulouRevelacao, setPulouRevelacao] = useState(!revelacaoAnimada);
   const [modalQrAberto, setModalQrAberto] = useState(false);
@@ -215,12 +220,17 @@ export function TelaResultado({
               loja={loja}
               abertoControlado={cadastroAberto}
               onAbertoChange={onCadastroChange}
+              dadosLegais={dadosLegais}
+              validadeHoras={recursos.quiosque.validade_horas}
             />
           </Suspense>
         )}
         <p className="sombra-texto-campanha mt-2 text-xs font-normal text-papel/95">
           {FRASES.rodapeResultado}
         </p>
+        <button type="button" className="link-privacidade sombra-texto-campanha min-h-11 text-xs font-semibold text-papel/95" onClick={() => setPoliticaAberta(true)}>
+          Privacidade
+        </button>
       </section>
 
       {modoQuiosque && modalQrAberto && (
@@ -234,6 +244,7 @@ export function TelaResultado({
             aplique={efeitos.aplique ?? "nenhum"}
             palavra={palavraRecomendacao}
             modo={modoAtivo}
+            dadosLegais={dadosLegais}
             onFechar={() => setModalQrAberto(false)}
             onPronto={() => {
               setModalQrAberto(false);
@@ -241,6 +252,9 @@ export function TelaResultado({
             }}
           />
         </Suspense>
+      )}
+      {politicaAberta && (
+        <FolhaPolitica dadosLegais={dadosLegais} validadeHoras={recursos.quiosque.validade_horas} onVoltar={() => setPoliticaAberta(false)} />
       )}
     </main>
   );

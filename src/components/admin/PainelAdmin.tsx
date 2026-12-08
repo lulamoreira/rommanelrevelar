@@ -15,9 +15,12 @@ import { AbaProdutos } from "./AbaProdutos";
 import { AbaConfiguracoes } from "./AbaConfiguracoes";
 import { AbaDiagnostico } from "./AbaDiagnostico";
 import { AbaErros } from "./AbaErros";
+import { AbaLgpd } from "./AbaLgpd";
+import { obterConfiguracaoAdmin } from "@/lib/admin-painel.functions";
+import { pendenciasDadosLegais } from "@/lib/dados-legais";
 import type { Tables } from "@/integrations/supabase/types";
 
-type AbaAdmin = "resultados" | "cadastros" | "lojas" | "produtos" | "configuracoes" | "erros" | "diagnostico";
+type AbaAdmin = "resultados" | "cadastros" | "lojas" | "produtos" | "configuracoes" | "lgpd" | "erros" | "diagnostico";
 
 const ABAS: readonly { id: AbaAdmin; rotulo: string }[] = [
   { id: "resultados", rotulo: "Resultados" },
@@ -25,6 +28,7 @@ const ABAS: readonly { id: AbaAdmin; rotulo: string }[] = [
   { id: "lojas", rotulo: "Lojas" },
   { id: "produtos", rotulo: "Produtos" },
   { id: "configuracoes", rotulo: "Configurações" },
+  { id: "lgpd", rotulo: "LGPD" },
   { id: "erros", rotulo: "Erros" },
   { id: "diagnostico", rotulo: "Diagnóstico" },
 ];
@@ -53,6 +57,9 @@ export default function PainelAdmin() {
 
 function ConteudoAdmin({ onSair }: { onSair: () => Promise<void> }) {
   const [aba, setAba] = useState<AbaAdmin>("resultados");
+  const obterConfig = useServerFn(obterConfiguracaoAdmin);
+  const config = useQuery({ queryKey: ["admin-configuracoes"], queryFn: () => obterConfig(), staleTime: 30_000 });
+  const faltasLegais = config.data ? pendenciasDadosLegais(config.data.dados.dados_legais) : [];
 
   return (
     <main className="admin-page min-h-dvh">
@@ -67,6 +74,16 @@ function ConteudoAdmin({ onSair }: { onSair: () => Promise<void> }) {
           </Button>
         </div>
       </header>
+
+      {faltasLegais.length > 0 && (
+        <div role="alert" className="mx-auto max-w-6xl px-5 pt-4">
+          <button type="button" onClick={() => setAba("configuracoes")}
+            className="w-full rounded-xl border border-destructive bg-destructive/10 px-4 py-3 text-left text-sm font-semibold text-destructive">
+            Preencha os dados legais para liberar o cadastro
+            <span className="block text-xs font-normal">Faltando: {faltasLegais.join(", ")}. Abra Configurações › Dados legais (LGPD).</span>
+          </button>
+        </div>
+      )}
 
       <nav aria-label="Seções do painel" className="admin-tabs-bar">
         <div className="admin-tabs-inner" role="tablist">
@@ -91,6 +108,7 @@ function ConteudoAdmin({ onSair }: { onSair: () => Promise<void> }) {
         {aba === "lojas" && <AbaLojas />}
         {aba === "produtos" && <AbaProdutos />}
         {aba === "configuracoes" && <AbaConfiguracoes />}
+        {aba === "lgpd" && <AbaLgpd />}
         {aba === "erros" && <AbaErros />}
         {aba === "diagnostico" && <AbaDiagnostico />}
       </div>

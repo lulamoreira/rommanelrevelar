@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Camera } from "lucide-react";
 import { FRASES } from "@/config/filtro";
 import {
@@ -54,6 +55,7 @@ export function TelaAbertura({
       <footer className="relative z-10 flex flex-col items-center gap-2 pb-2">
         <LogoRommanelRodape />
         <p className="text-xs font-normal text-papel/90">{avisoPrivacidade}</p>
+        <Link to="/privacidade" className="link-privacidade inline-flex min-h-11 items-center text-xs font-semibold text-papel/95">Privacidade</Link>
       </footer>
     </main>
   );

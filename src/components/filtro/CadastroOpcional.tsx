@@ -5,7 +5,10 @@ import { Check, Copy, Gift, LoaderCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Drawer, DrawerContent, DrawerTitle, DrawerDescription } from "@/components/ui/drawer";
-import { URL_POLITICA_PRIVACIDADE, type EstadoEfeitos } from "@/config/filtro";
+import type { EstadoEfeitos } from "@/config/filtro";
+import { FolhaPolitica } from "@/components/privacidade/FolhaPolitica";
+import { DADOS_LEGAIS_PADRAO, type DadosLegais } from "@/lib/dados-legais";
+import { cn } from "@/lib/utils";
 import { mascararTelefone, prepararCadastro, schemaCadastro, type CamposCadastro } from "@/lib/cadastro-schema";
 import { BRINDE_PADRAO, brindeAtivoParaLoja, type BrindeConfig } from "@/lib/config-dinamica";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +32,8 @@ export interface CadastroOpcionalProps {
   loja?: string | null;
   abertoControlado?: boolean;
   onAbertoChange?: ((aberto: boolean) => void) | undefined;
+  dadosLegais?: DadosLegais;
+  validadeHoras?: number;
 }
 
 function formatarValidade(iso: string | undefined): string | null {
@@ -43,7 +48,10 @@ export default function CadastroOpcional({
   loja: lojaProp = null,
   abertoControlado,
   onAbertoChange,
+  dadosLegais = DADOS_LEGAIS_PADRAO,
+  validadeHoras = 24,
 }: CadastroOpcionalProps) {
+  const [vendoPolitica, setVendoPolitica] = useState(false);
   const [abertoLocal, setAbertoLocal] = useState(false);
   const aberto = abertoControlado ?? abertoLocal;
   const setAberto = (valor: boolean) => {
@@ -57,7 +65,7 @@ export default function CadastroOpcional({
   const [copiado, setCopiado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const form = useForm<CamposCadastro, unknown, ReturnType<typeof schemaCadastro.parse>>({
-    resolver: zodResolver(schemaCadastro), defaultValues: { nome: "", telefone: "", email: "", aceite_termos: false, empresa: "" },
+    resolver: zodResolver(schemaCadastro), defaultValues: { nome: "", telefone: "", email: "", aceite_termos: false, aceite_comunicacoes: false, declara_maioridade: false, empresa: "" },
   });
 
   let lojaAtual = lojaProp;
@@ -79,6 +87,8 @@ export default function CadastroOpcional({
           p_telefone: payload.telefone,
           p_email: payload.email,
           p_aceite_termos: payload.aceite_termos,
+          p_aceite_comunicacoes: payload.aceite_comunicacoes,
+          p_maioridade: payload.declara_maioridade,
           p_versao_termo: payload.versao_termo,
           ...(payload.loja ? { p_loja: payload.loja } : {}),
           p_moldura: payload.moldura,
@@ -169,8 +179,9 @@ export default function CadastroOpcional({
         <Button variant="link" className="text-papel text-xs" onClick={dispensar}>Agora não</Button>
       </div>
     </aside>}
-    <Drawer open={aberto} onOpenChange={setAberto} shouldScaleBackground={false}>
-      <DrawerContent className="cadastro-sheet">
+    <Drawer open={aberto} onOpenChange={(v) => { if (!v) setVendoPolitica(false); setAberto(v); }} shouldScaleBackground={false}>
+      <DrawerContent className={cn("cadastro-sheet", vendoPolitica && "is-politica")}>
+        {vendoPolitica && <FolhaPolitica inline dadosLegais={dadosLegais} validadeHoras={validadeHoras} rotuloVoltar="Voltar ao cadastro" onVoltar={() => setVendoPolitica(false)} />}
         <div className="cadastro-sheet-inner">
           <Button variant="camera" className="cadastro-close" aria-label="Fechar cadastro" onClick={() => setAberto(false)}><X strokeWidth={1.5} /></Button>
           <DrawerTitle className="text-xl leading-tight">Novidades da Coleção REVELAR</DrawerTitle>
@@ -194,10 +205,20 @@ export default function CadastroOpcional({
             </label>
             <div className="cadastro-honeypot" aria-hidden="true"><label>Empresa<Input tabIndex={-1} autoComplete="off" {...form.register("empresa")} /></label></div>
             <label className="cadastro-consent">
-              <input type="checkbox" {...form.register("aceite_termos")} />
-              <span>Li e concordo com a <a href={URL_POLITICA_PRIVACIDADE} target="_blank" rel="noopener noreferrer">Política de Privacidade</a> e autorizo a Rommanel a usar meus dados para me enviar novidades e ofertas.</span>
+              <input type="checkbox" {...form.register("aceite_termos")} aria-invalid={Boolean(form.formState.errors.aceite_termos)} />
+              <span>Li e concordo com a <button type="button" className="link-privacidade font-semibold" onClick={() => setVendoPolitica(true)}>Política de Privacidade</button> do Filtro REVELAR</span>
             </label>
             {form.formState.errors.aceite_termos && <p role="alert" className="cadastro-field-error">{form.formState.errors.aceite_termos.message}</p>}
+            <label className="cadastro-consent">
+              <input type="checkbox" {...form.register("aceite_comunicacoes")} aria-invalid={Boolean(form.formState.errors.aceite_comunicacoes)} />
+              <span>Autorizo a Rommanel a me enviar novidades e ofertas por WhatsApp, SMS e e-mail</span>
+            </label>
+            {form.formState.errors.aceite_comunicacoes && <p role="alert" className="cadastro-field-error">{form.formState.errors.aceite_comunicacoes.message}</p>}
+            <label className="cadastro-consent">
+              <input type="checkbox" {...form.register("declara_maioridade")} aria-invalid={Boolean(form.formState.errors.declara_maioridade)} />
+              <span>Declaro ter 18 anos ou mais</span>
+            </label>
+            {form.formState.errors.declara_maioridade && <p role="alert" className="cadastro-field-error">{form.formState.errors.declara_maioridade.message}</p>}
             <p className="text-xs text-ameixa-escura/70">Você pode pedir a exclusão dos seus dados a qualquer momento.</p>
             {erro && <p role="alert" className="cadastro-field-error">{erro}</p>}
             <Button type="submit" disabled={form.formState.isSubmitting} className="btn-primario-campanha w-full">

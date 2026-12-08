@@ -10,6 +10,7 @@ import { CamposRecursos } from "./CamposRecursos";
 import { EditorPalavras } from "./EditorPalavras";
 import { GestaoCupons } from "./GestaoCupons";
 import { CamposEfeitosIniciais } from "./CamposEfeitosIniciais";
+import { CamposDadosLegais, dadosLegaisComErro } from "./CamposDadosLegais";
 
 function formatarDataHora(iso: string | null): string {
   if (!iso) return "—";
@@ -44,6 +45,7 @@ export function AbaConfiguracoes() {
     query.data !== undefined && JSON.stringify(rascunho) !== JSON.stringify(query.data.dados);
 
   const handleSalvar = async () => {
+    if (dadosLegaisComErro(rascunho.dados_legais)) { toast.error("Corrija os dados legais destacados antes de salvar."); return; }
     setSalvando(true);
     try {
       const atualizado = await salvar({ data: rascunho });
@@ -65,7 +67,8 @@ export function AbaConfiguracoes() {
 
   const handleRestaurarPadrao = () => {
     if (!window.confirm("Restaurar todos os recursos, efeitos e palavras para o padrão inicial?")) return;
-    setRascunho(CONFIG_PADRAO);
+    // Company legal data is not an effect preset; keep it when restoring defaults.
+    setRascunho({ ...CONFIG_PADRAO, dados_legais: rascunho.dados_legais });
     toast.info("Padrão restaurado no rascunho. Clique em Salvar para publicar.");
   };
 
@@ -110,6 +113,9 @@ export function AbaConfiguracoes() {
           </Button>
         </div>
       </div>
+
+      <CamposDadosLegais valor={rascunho.dados_legais} desabilitado={salvando}
+        onChange={(dados_legais) => setRascunho({ ...rascunho, dados_legais })} />
 
       <CamposRecursos
         geral={rascunho.recursos}

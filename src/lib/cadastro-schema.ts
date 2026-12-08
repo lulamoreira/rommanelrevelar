@@ -5,7 +5,9 @@ export const schemaCadastro = z.object({
   nome: z.string().trim().min(2, "Informe seu nome (mínimo 2 caracteres).").max(80, "Use até 80 caracteres."),
   telefone: z.string().transform((v) => v.replace(/\D/g, "")).pipe(z.string().regex(/^\d{10,11}$/, "Informe um celular com DDD (10 ou 11 dígitos).")),
   email: z.string().trim().toLowerCase().max(254).email("Informe um e-mail válido."),
-  aceite_termos: z.boolean().refine((v) => v === true, "É necessário autorizar o envio de novidades."),
+  aceite_termos: z.boolean().refine((v) => v === true, "Para enviar, confirme que leu e concorda com a Política de Privacidade."),
+  aceite_comunicacoes: z.boolean().refine((v) => v === true, "Para enviar, autorize o envio de novidades."),
+  declara_maioridade: z.boolean().refine((v) => v === true, "O cadastro é só para maiores de 18 anos."),
   empresa: z.string().max(200).default(""),
 });
 export type CamposCadastro = z.input<typeof schemaCadastro>;
@@ -18,7 +20,7 @@ export function mascararTelefone(v: string): string {
 }
 export function prepararCadastro(input: unknown, efeitos: EstadoEfeitos, loja: string | null) {
   const dados = schemaCadastro.parse(input);
-  return { nome: dados.nome, telefone: dados.telefone, email: dados.email, aceite_termos: true,
+  return { nome: dados.nome, telefone: dados.telefone, email: dados.email, aceite_termos: true, aceite_comunicacoes: true, declara_maioridade: true,
     versao_termo: VERSAO_TERMO, loja: loja && /^[A-Za-z0-9_-]{1,32}$/.test(loja) ? loja : null,
     moldura: efeitos.moldura, aplique: efeitos.aplique ?? "nenhum",
     palavra: efeitos.palavraAtiva ? efeitos.palavraEscolhida : null };
@@ -33,6 +35,6 @@ export function escaparCelulaCsv(v: unknown): string {
   return `"${s.replace(/"/g, '""')}"`;
 }
 export function gerarCsvCadastros(rows: readonly Record<string, unknown>[]): string {
-  const colunas = ["created_at", "nome", "telefone", "email", "loja", "moldura", "aplique", "palavra", "aceite_termos", "versao_termo"];
+  const colunas = ["created_at", "nome", "telefone", "email", "loja", "moldura", "aplique", "palavra", "aceite_termos", "aceite_comunicacoes", "declara_maioridade", "versao_termo"];
   return "\uFEFF" + [colunas.join(";"), ...rows.map((r) => colunas.map((c) => escaparCelulaCsv(r[c])).join(";"))].join("\r\n");
 }
