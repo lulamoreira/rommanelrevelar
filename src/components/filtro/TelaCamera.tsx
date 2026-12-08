@@ -642,7 +642,7 @@ export function TelaCamera({
           ref={canvasRef}
           width={PARAMETROS_MIDIA.previewLargura}
           height={PARAMETROS_MIDIA.previewAltura}
-          aria-label="Pré-visualização ao vivo do Filtro REVELAR"
+          aria-label="Pré-visualização ao vivo do APP REVELAR"
           className="h-full w-full"
         />
         <OverlaysCamera contagem={contagem} capturandoBoomerang={capturandoBoomerang}

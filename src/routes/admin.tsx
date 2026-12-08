@@ -3,9 +3,9 @@ import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 const PainelAdmin = lazy(() => import("@/components/admin/PainelAdmin"));
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [
-    { title: "Cadastros — Administração Filtro REVELAR" },
+    { title: "Cadastros — Administração APP REVELAR" },
     { name: "description", content: "Acesso restrito à administração dos cadastros da Coleção REVELAR Rommanel." },
-    { property: "og:title", content: "Administração — Filtro REVELAR" },
+    { property: "og:title", content: "Administração — APP REVELAR" },
     { property: "og:description", content: "Painel restrito para gestão dos cadastros e pedidos de exclusão da Coleção REVELAR." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex,nofollow" },

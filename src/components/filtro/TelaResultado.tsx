@@ -114,7 +114,7 @@ export function TelaResultado({
           {midiaAtiva.tipo === "foto" ? (
             <img
               src={midiaAtiva.url}
-              alt="Sua foto no Filtro REVELAR"
+              alt="Sua foto no APP REVELAR"
               className="resultado-midia block max-h-[calc(var(--app-altura)*0.48)] w-auto object-contain"
             />
           ) : (

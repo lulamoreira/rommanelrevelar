@@ -101,4 +101,4 @@ export function diferencasVersao(de: VersaoFiltro, para: VersaoFiltro): { liga: 
 }
 
 export const AVISO_PRIVACIDADE_SIMPLES =
-  "Sua foto é criada e fica só no seu aparelho. Não pedimos nome, telefone ou e-mail e não guardamos suas imagens. Contamos apenas números anônimos de uso (ex.: quantas fotos foram feitas), sem identificar ninguém. Câmera: usada só enquanto o filtro está aberto.";
+  "Sua foto é criada e fica só no seu aparelho. Não pedimos nome, telefone ou e-mail e não guardamos suas imagens. Contamos apenas números anônimos de uso (ex.: quantas fotos foram feitas), sem identificar ninguém. Câmera: usada só enquanto o app está aberto.";

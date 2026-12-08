@@ -11,11 +11,13 @@ import { VERSAO_POLITICA } from "@/lib/dados-legais";
 export const Route = createFileRoute("/privacidade")({
   head: () => ({
     meta: [
-      { title: "Política de Privacidade — Filtro REVELAR · Rommanel" },
-      { name: "description", content: "Como o Filtro REVELAR da Rommanel trata seus dados pessoais, conforme a LGPD, e como exercer seus direitos." },
-      { property: "og:title", content: "Política de Privacidade — Filtro REVELAR · Rommanel" },
-      { property: "og:description", content: "Como o Filtro REVELAR trata seus dados pessoais e como exercer seus direitos." },
+      { property: "og:url", content: "https://rommanelrevelar.app/privacidade" },
+      { title: "Política de Privacidade — APP REVELAR · Rommanel" },
+      { name: "description", content: "Como o APP REVELAR da Rommanel trata seus dados pessoais, conforme a LGPD, e como exercer seus direitos." },
+      { property: "og:title", content: "Política de Privacidade — APP REVELAR · Rommanel" },
+      { property: "og:description", content: "Como o APP REVELAR trata seus dados pessoais e como exercer seus direitos." },
     ],
+    links: [{ rel: "canonical", href: "https://rommanelrevelar.app/privacidade" }],
   }),
   component: PaginaPrivacidade,
 });
@@ -61,7 +63,7 @@ function PaginaPrivacidade() {
         </section>
         </>}
       </div>
-      <p className="politica-acoes mt-5 text-center text-xs text-papel/90"><Link to="/" className="underline">Ir para o Filtro REVELAR</Link></p>
+      <p className="politica-acoes mt-5 text-center text-xs text-papel/90"><Link to="/" className="underline">Ir para o APP REVELAR</Link></p>
     </main>
   );
 }

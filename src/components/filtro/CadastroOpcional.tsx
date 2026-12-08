@@ -209,7 +209,7 @@ export default function CadastroOpcional({
             <SeletorLojaCadastro inicial={lojaAtual} valor={lojaEscolhida} onChange={setLojaEscolhida} />
             <label className="cadastro-consent">
               <input type="checkbox" {...form.register("aceite_termos")} aria-invalid={Boolean(form.formState.errors.aceite_termos)} />
-              <span>Li e concordo com a <button type="button" className="link-privacidade font-semibold" onClick={() => setVendoPolitica(true)}>Política de Privacidade</button> do Filtro REVELAR</span>
+              <span>Li e concordo com a <button type="button" className="link-privacidade font-semibold" onClick={() => setVendoPolitica(true)}>Política de Privacidade</button> do APP REVELAR</span>
             </label>
             {form.formState.errors.aceite_termos && <p role="alert" className="cadastro-field-error">{form.formState.errors.aceite_termos.message}</p>}
             <label className="cadastro-consent">

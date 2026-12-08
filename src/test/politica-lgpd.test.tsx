@@ -31,7 +31,7 @@ describe("política: variáveis", () => {
   });
   it("mantém o texto original fora das variáveis", () => {
     const md = renderizarPolitica(politicaMd, COMPLETOS, 24);
-    expect(md.replace(/\s+/g, " ")).toContain("O Filtro REVELAR **não realiza reconhecimento facial**");
+    expect(md.replace(/\s+/g, " ")).toContain("O APP REVELAR **não realiza reconhecimento facial**");
     expect(md).toContain("| Finalidade | Dados | Base legal (LGPD) |");
   });
   it("valores vazios aparecem como (a definir)", () => {

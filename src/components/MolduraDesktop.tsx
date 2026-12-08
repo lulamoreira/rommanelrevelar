@@ -1,6 +1,7 @@
 import { ASSETS_MARCA } from "@/config/filtro";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
+import { urlOficial } from "@/lib/config-dinamica";
 import QRCode from "qrcode";
 import { CONSULTA_DESKTOP, ehDesktopMoldura, rotaUsaMoldura } from "@/lib/moldura-desktop";
 import { cn } from "@/lib/utils";
@@ -17,12 +18,12 @@ function CartaoQr() {
   const [qr, setQr] = useState("");
   useEffect(() => {
     // Keep ?loja= so the phone opens the same store experience.
-    const url = new URL(href, window.location.origin).toString();
+    const url = urlOficial(href);
     QRCode.toDataURL(url, { width: 360, margin: 1, color: { dark: "#4E304D", light: "#FFFFFF" } }).then(setQr).catch(() => setQr(""));
   }, [href]);
   return (
     <aside className="desk-lateral desk-qr" aria-label="Abrir no celular">
-      {qr && <img src={qr} alt="QR code para abrir o Filtro REVELAR no celular" width={180} height={180} />}
+      {qr && <img src={qr} alt="QR code para abrir o APP REVELAR no celular" width={180} height={180} />}
       <p>Melhor no celular: aponte a câmera e abra no seu telefone</p>
     </aside>
   );

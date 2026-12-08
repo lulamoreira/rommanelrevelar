@@ -5,7 +5,7 @@ import { DADOS_LEGAIS_PADRAO, lerDadosLegais, schemaDadosLegais } from "./dados-
 import { DICAS_POSE_PADRAO, MAX_DICA_POSE, mesclarDicasPose } from "@/filtro/puros/dicasPose";
 import { VERSOES_FILTRO, normalizarVersao } from "@/filtro/puros/versoes";
 
-export const LINK_BASE_LOJA = "https://rommanelrevelar.lovable.app";
+export const LINK_BASE_LOJA = "https://rommanelrevelar.app";
 /** Único QR code da campanha (sem ?loja=). */
 export const LINK_CAMPANHA = "https://rommanelrevelar.app";
 export const MIN_PALAVRAS = 4;
@@ -198,6 +198,12 @@ export const DESCRICOES_RECURSOS = {
   cadastro: "Exibe o cartão opcional para receber novidades da Coleção REVELAR.",
   metricas: "Registra números anônimos de uso sem identificar nenhuma cliente.",
 } as const;
+
+/** Rewrites any app URL onto the official domain, keeping path, query and hash. */
+export function urlOficial(caminhoOuUrl: string): string {
+  const u = new URL(caminhoOuUrl, LINK_BASE_LOJA);
+  return `${LINK_BASE_LOJA}${u.pathname}${u.search}${u.hash}`;
+}
 
 export function urlLoja(codigo: string): string {
   return `${LINK_BASE_LOJA}/?loja=${encodeURIComponent(codigo.trim().toLowerCase())}`;

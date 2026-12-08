@@ -33,7 +33,7 @@ describe("Produtos — Sua versão combina com", () => {
     const url = montarUrlProdutoComUtm("https://rommanel.com.br/joia?cor=ouro", "SP-Morumbi");
     const parsed = new URL(url);
     expect(parsed.searchParams.get("cor")).toBe("ouro");
-    expect(parsed.searchParams.get("utm_source")).toBe("filtro_revelar");
+    expect(parsed.searchParams.get("utm_source")).toBe("app_revelar");
     expect(parsed.searchParams.get("utm_medium")).toBe("qrcode");
     expect(parsed.searchParams.get("utm_campaign")).toBe("colecao_revelar");
     expect(parsed.searchParams.get("utm_content")).toBe("sp-morumbi");

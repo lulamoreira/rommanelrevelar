@@ -71,7 +71,7 @@ describe("Configuração dinâmica e prioridade (loja > geral > padrão)", () =>
   it("valida slug da loja e gera link oficial do QR Code", () => {
     expect(schemaLojaInput.safeParse({ codigo: "morumbi-sp1", nome: "Rommanel Morumbi", cidade: "São Paulo", uf: "sp" }).success).toBe(true);
     expect(schemaLojaInput.safeParse({ codigo: "loja_invalida!", nome: "Rommanel", cidade: "SP", uf: "SP" }).success).toBe(false);
-    expect(urlLoja("shopping-morumbi")).toBe("https://rommanelrevelar.lovable.app/?loja=shopping-morumbi");
+    expect(urlLoja("shopping-morumbi")).toBe("https://rommanelrevelar.app/?loja=shopping-morumbi");
   });
 
   it("detecta plataforma corretamente para métricas", () => {

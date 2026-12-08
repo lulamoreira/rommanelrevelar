@@ -6,21 +6,23 @@ const AppFiltroRevelar = lazy(() => import("@/components/filtro/AppFiltroRevelar
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Filtro REVELAR — Coleção REVELAR Rommanel" },
+      { property: "og:url", content: "https://rommanelrevelar.app" },
+      { title: "APP REVELAR — Coleção REVELAR Rommanel" },
       {
         name: "description",
         content:
-          "Revele o que faz você ser única. Experimente o filtro da Coleção REVELAR da Rommanel direto no navegador do celular.",
+          "Revele o que faz você ser única. Experimente o APP REVELAR da Coleção REVELAR da Rommanel direto no navegador do celular.",
       },
-      { property: "og:title", content: "Filtro REVELAR — Coleção REVELAR Rommanel" },
+      { property: "og:title", content: "APP REVELAR — Coleção REVELAR Rommanel" },
       {
         property: "og:description",
         content:
-          "Revele o que faz você ser única. Experimente o filtro da Coleção REVELAR da Rommanel direto no navegador do celular.",
+          "Revele o que faz você ser única. Experimente o APP REVELAR da Coleção REVELAR da Rommanel direto no navegador do celular.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://rommanelrevelar.app" }],
   }),
   component: Index,
 });

@@ -23,7 +23,7 @@ describe("detecção do desktop", () => {
 describe("manifesto", () => {
   const m = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8")) as Record<string, unknown> & { icons: { src: string; sizes: string; purpose: string }[] };
   it("campos do app", () => {
-    expect(m).toMatchObject({ name: "Filtro REVELAR", short_name: "REVELAR", start_url: "/", scope: "/", display: "standalone", orientation: "portrait", theme_color: "#AC90B5", background_color: "#140D14" });
+    expect(m).toMatchObject({ name: "APP REVELAR", short_name: "REVELAR", start_url: "/", scope: "/", display: "standalone", orientation: "portrait", theme_color: "#AC90B5", background_color: "#140D14" });
   });
   it("ícones 192, 512 e maskable existem", () => {
     expect(m.icons.map((i) => `${i.sizes}:${i.purpose}`)).toEqual(["192x192:any", "512x512:any", "512x512:maskable"]);

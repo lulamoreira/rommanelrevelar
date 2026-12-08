@@ -75,7 +75,7 @@ export function selecionarProdutosCombinaCom(
 export function montarUrlProdutoComUtm(link: string, loja: string | null): string {
   try {
     const url = new URL(link);
-    url.searchParams.set("utm_source", "filtro_revelar");
+    url.searchParams.set("utm_source", "app_revelar");
     url.searchParams.set("utm_medium", "qrcode");
     url.searchParams.set("utm_campaign", "colecao_revelar");
     url.searchParams.set("utm_content", loja?.trim().toLowerCase() || "geral");

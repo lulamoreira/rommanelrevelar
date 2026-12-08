@@ -9,7 +9,7 @@ import marcaRommanelAmeixa from "@/assets/filtro/marca/rommanel_logo_ameixa.png"
 import marcaReveleSeLilas from "@/assets/filtro/marca/revele-se_lilas.png";
 import marcaReveleSeBranco from "@/assets/filtro/marca/revele-se_branco.png";
 /**
- * Configuração centralizada do Filtro REVELAR (Coleção REVELAR — Rommanel).
+ * Configuração centralizada do APP REVELAR (Coleção REVELAR — Rommanel).
  * Edite este arquivo para ajustar cores, frases, palavras da roleta,
  * molduras (incluindo PNGs finais 1080x1920), luzes, preset inicial,
  * tempos de gravação e URLs do MediaPipe.
@@ -98,7 +98,7 @@ export const CORES = {
 export const FRASES = {
   colecao: "Coleção",
   aberturaTitulo: "Revele o que faz você ser única.",
-  aberturaSubtitulo: "Experimente o nosso filtro e celebre cada forma de ser você.",
+  aberturaSubtitulo: "Experimente o nosso app e celebre cada forma de ser você.",
   aberturaBotao: "Aponte a câmera e descubra",
   privacidade: "Sua imagem é processada só no seu celular",
   rodapeResultado: "A vida tem mais brilho quando a gente se permite viver.",

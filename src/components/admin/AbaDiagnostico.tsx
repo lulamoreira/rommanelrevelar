@@ -187,14 +187,14 @@ export function AbaDiagnostico() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       resultados.push({
         id: "assets-cliente",
-        nome: "Ativos públicos do filtro da cliente",
+        nome: "Ativos públicos do app da cliente",
         status: "ok",
         detalhe: "PNGs da campanha acessíveis normalmente.",
       });
     } catch (e) {
       resultados.push({
         id: "assets-cliente",
-        nome: "Ativos públicos do filtro da cliente",
+        nome: "Ativos públicos do app da cliente",
         status: "erro",
         detalhe: e instanceof Error ? e.message : "Falha ao carregar ativo da marca.",
       });

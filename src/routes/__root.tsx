@@ -59,22 +59,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Filtro REVELAR — Coleção REVELAR Rommanel" },
+      { title: "APP REVELAR — Coleção REVELAR Rommanel" },
       {
         name: "description",
         content:
-          "Experimente o filtro da Coleção REVELAR da Rommanel no seu celular e celebre cada forma de ser você.",
+          "Experimente o APP REVELAR da Coleção REVELAR da Rommanel no seu celular e celebre cada forma de ser você.",
       },
       { name: "theme-color", content: "#AC90B5" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "REVELAR" },
-      { property: "og:title", content: "Filtro REVELAR — Coleção REVELAR Rommanel" },
+      { property: "og:title", content: "APP REVELAR — Coleção REVELAR Rommanel" },
       {
         property: "og:description",
         content:
-          "Experimente o filtro da Coleção REVELAR da Rommanel no seu celular e celebre cada forma de ser você.",
+          "Experimente o APP REVELAR da Coleção REVELAR da Rommanel no seu celular e celebre cada forma de ser você.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

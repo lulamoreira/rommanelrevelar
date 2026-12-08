@@ -22,12 +22,12 @@ import {
 export const Route = createFileRoute("/f/$expira/$arquivo")({
   head: () => ({
     meta: [
-      { title: "Sua peça — Filtro REVELAR · Rommanel" },
+      { title: "Sua peça — APP REVELAR · Rommanel" },
       {
         name: "description",
         content: "Salve e compartilhe sua foto ou vídeo da Coleção REVELAR da Rommanel.",
       },
-      { property: "og:title", content: "Sua peça — Filtro REVELAR · Rommanel" },
+      { property: "og:title", content: "Sua peça — APP REVELAR · Rommanel" },
       {
         property: "og:description",
         content: "Salve e compartilhe sua foto ou vídeo da Coleção REVELAR da Rommanel.",
@@ -136,7 +136,7 @@ function PaginaArquivoQuiosque() {
               {midia.tipo === "foto" ? (
                 <img
                   src={midia.url}
-                  alt="Sua foto no Filtro REVELAR"
+                  alt="Sua foto no APP REVELAR"
                   className="block max-h-[calc(var(--app-altura)*0.54)] w-auto object-contain"
                 />
               ) : (

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
+import { urlOficial } from "@/lib/config-dinamica";
 import { CheckCircle2, LoaderCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FolhaPolitica } from "@/components/privacidade/FolhaPolitica";
@@ -76,7 +77,7 @@ export default function ModalQuiosqueQr({
           .upload(caminho, midia.blob, { contentType, upsert: false });
         if (error) throw new Error("Não foi possível gerar o QR Code agora. Tente novamente.");
 
-        const linkPublico = `${window.location.origin}/f/${expiraEpoch}/${arquivo}`;
+        const linkPublico = urlOficial(`/f/${expiraEpoch}/${arquivo}`);
         const dataUrl = await QRCode.toDataURL(linkPublico, {
           width: 320,
           margin: 2,
