@@ -1,3 +1,4 @@
+import { ASSETS_MARCA } from "@/config/filtro";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import QRCode from "qrcode";
@@ -38,7 +39,7 @@ export function MolduraDesktop({ children }: { children: ReactNode }) {
       {ativa && (
         <aside className="desk-lateral desk-marca" aria-label="Coleção REVELAR">
           <p className="desk-colecao">Coleção</p>
-          <img src="/filtro/marca/revelar_wordmark_branco.png" alt="REVELAR" width={280} height={70} />
+          <img src={ASSETS_MARCA.wordmarkBranco} alt="REVELAR" width={280} height={70} />
           <p className="desk-frase">Revele o que faz você ser única.</p>
         </aside>
       )}

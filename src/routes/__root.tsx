@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import wordmarkAbertura from "@/assets/filtro/marca/revelar_wordmark_branco.png";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
@@ -84,6 +85,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "preload", href: wordmarkAbertura, as: "image", type: "image/png" },
+      { rel: "preconnect", href: "https://cdn.jsdelivr.net", crossOrigin: "anonymous" },
+      { rel: "preconnect", href: "https://storage.googleapis.com", crossOrigin: "anonymous" },
+      { rel: "preconnect", href: String(import.meta.env["VITE_SUPABASE_URL"] ?? ""), crossOrigin: "anonymous" },
+      { rel: "dns-prefetch", href: "https://cdn.jsdelivr.net" },
+      { rel: "dns-prefetch", href: "https://storage.googleapis.com" },
+      { rel: "dns-prefetch", href: String(import.meta.env["VITE_SUPABASE_URL"] ?? "") },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/icones/apple-touch-icon-180.png", sizes: "180x180" },
     ],

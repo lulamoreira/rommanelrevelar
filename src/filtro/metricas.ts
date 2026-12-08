@@ -41,6 +41,7 @@ export interface DadosEventoEntrada {
 }
 
 const INTERVALO_LOTE_MS = 10_000;
+export const LIMITE_FILA = 50;
 
 export function detectarPlataforma(userAgent: string, maxTouchPoints = 0): PlataformaEvento {
   if (ehIOS(userAgent, maxTouchPoints)) return "ios";
@@ -147,4 +148,6 @@ export function registrarEvento(dados: DadosEventoEntrada): void {
     modo: dados.modo ?? null,
     plataforma: detectarPlataforma(ua, touch),
   });
+  // Large queue: send early instead of waiting for the 10 s batch.
+  if (fila.length > LIMITE_FILA) descarregarEventos(false);
 }

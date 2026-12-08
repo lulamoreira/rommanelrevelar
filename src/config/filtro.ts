@@ -1,3 +1,13 @@
+// Fixed filter images are bundled so they get hashed names and 1-year caching.
+import apliquePolaroid from "@/assets/filtro/apliques/camera_polaroid.png";
+import apliqueInstax from "@/assets/filtro/apliques/camera_instax.png";
+import apliqueBicamera from "@/assets/filtro/apliques/camera_bicamera.png";
+import marcaWordmarkBranco from "@/assets/filtro/marca/revelar_wordmark_branco.png";
+import marcaWordmarkAmeixa from "@/assets/filtro/marca/revelar_wordmark_ameixa.png";
+import marcaRommanelBranco from "@/assets/filtro/marca/rommanel_logo_branco.png";
+import marcaRommanelAmeixa from "@/assets/filtro/marca/rommanel_logo_ameixa.png";
+import marcaReveleSeLilas from "@/assets/filtro/marca/revele-se_lilas.png";
+import marcaReveleSeBranco from "@/assets/filtro/marca/revele-se_branco.png";
 /**
  * Configuração centralizada do Filtro REVELAR (Coleção REVELAR — Rommanel).
  * Edite este arquivo para ajustar cores, frases, palavras da roleta,
@@ -10,9 +20,9 @@ export type IdLuz = "dourada" | "rosa" | "brilho" | "nenhuma";
 export type IdAplique = "nenhum" | "polaroid" | "instax" | "bicamera";
 export interface TransformacaoAplique { x: number; y: number; largura: number; rotacao: number }
 export const APLIQUES = [
-  { id: "polaroid", nome: "Polaroid", png: "/filtro/apliques/camera_polaroid.png", proporcao: 1920 / 1586 },
-  { id: "instax", nome: "Instax", png: "/filtro/apliques/camera_instax.png", proporcao: 1835 / 1920 },
-  { id: "bicamera", nome: "Bicâmera", png: "/filtro/apliques/camera_bicamera.png", proporcao: 1242 / 1920 },
+  { id: "polaroid", nome: "Polaroid", png: apliquePolaroid, proporcao: 1920 / 1586 },
+  { id: "instax", nome: "Instax", png: apliqueInstax, proporcao: 1835 / 1920 },
+  { id: "bicamera", nome: "Bicâmera", png: apliqueBicamera, proporcao: 1242 / 1920 },
 ] as const;
 export const PADROES_APLIQUE: Record<IdMoldura, TransformacaoAplique> = {
   polaroid: { x: 0.23, y: 0.82, largura: 0.28, rotacao: -8 },
@@ -165,14 +175,14 @@ export const PRESET_INICIAL: EstadoEfeitos = {
   palavraEscolhida: "ÚNICA",
 };
 
-/** Caminhos dos PNGs transparentes de marca em public/filtro/marca/. */
+/** Caminhos dos PNGs transparentes de marca importados pelo bundler (nome com hash, cache longo). */
 export const ASSETS_MARCA = {
-  wordmarkBranco: "/filtro/marca/revelar_wordmark_branco.png",
-  wordmarkAmeixa: "/filtro/marca/revelar_wordmark_ameixa.png",
-  rommanelBranco: "/filtro/marca/rommanel_logo_branco.png",
-  rommanelAmeixa: "/filtro/marca/rommanel_logo_ameixa.png",
-  reveleSeLilas: "/filtro/marca/revele-se_lilas.png",
-  reveleSeBranco: "/filtro/marca/revele-se_branco.png",
+  wordmarkBranco: marcaWordmarkBranco,
+  wordmarkAmeixa: marcaWordmarkAmeixa,
+  rommanelBranco: marcaRommanelBranco,
+  rommanelAmeixa: marcaRommanelAmeixa,
+  reveleSeLilas: marcaReveleSeLilas,
+  reveleSeBranco: marcaReveleSeBranco,
 } as const;
 
 /** Parâmetros de captura, vídeo, loop e roleta. */

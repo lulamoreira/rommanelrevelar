@@ -57,3 +57,5 @@ use the editor.
 - In-app policy views use FolhaPolitica overlays instead of navigating to /privacidade so the result and the filled registration form are never lost.
 - Desktop (wide + fine hover pointer + zero touch points) renders client routes inside MolduraDesktop, a transformed size container that contains every fixed element and drawer portal; screens size with --app-altura (100dvh outside, 100cqh inside), so phones/tablets and /admin are unchanged.
 - The web app is manifest-only (no service worker) to avoid stale cached versions after publishing.
+- Fixed filter images (apliques, marca) are bundler imports from src/assets/filtro for hashed 1-year caching; only optional moldura PNGs stay in public/filtro/molduras.
+- The face model singleton warms up on idle after the camera mounts (skipped on saveData/2g); a preload failure is cleared so real use retries. Config uses sessionStorage stale-while-revalidate under 10 minutes.

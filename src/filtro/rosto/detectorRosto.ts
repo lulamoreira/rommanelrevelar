@@ -28,6 +28,15 @@ export class DetectorRosto {
   private readonly filtroY = new FiltroOneEuro(1.6, 0.02);
   private readonly filtroLargura = new FiltroOneEuro(1.2, 0.01);
 
+  /**
+   * Background warm-up of this same singleton. Failure is logged by garantirCarregado
+   * and then cleared so the next real use retries normally.
+   */
+  async preCarregar(): Promise<void> {
+    await this.garantirCarregado();
+    if (!this.landmarker) this.falhou = false;
+  }
+
   estaFalho(): boolean {
     return this.falhou;
   }

@@ -12,6 +12,23 @@ const TIMEOUT_MS = 2000;
 interface CacheConfig {
   loja: string | null;
   config: ConfiguracaoSistema;
+  salvoEm?: number;
+}
+
+/** Cached config younger than this is used immediately and refreshed in the background. */
+export const VALIDADE_CACHE_MS = 10 * 60 * 1000;
+
+/** Returns the cached config only when it is fresh enough for stale-while-revalidate. */
+export function lerConfiguracaoCacheRecente(codigoLoja: string | null, agora = Date.now()): ConfiguracaoSistema | null {
+  try {
+    const bruto = sessionStorage.getItem(CHAVE_STORAGE);
+    if (!bruto) return null;
+    const parsed = JSON.parse(bruto) as CacheConfig;
+    if (typeof parsed.salvoEm !== "number" || agora - parsed.salvoEm < 0 || agora - parsed.salvoEm >= VALIDADE_CACHE_MS) return null;
+    return lerConfiguracaoCache(codigoLoja);
+  } catch {
+    return null;
+  }
 }
 
 export function lerConfiguracaoCache(codigoLoja: string | null): ConfiguracaoSistema | null {
@@ -28,7 +45,7 @@ export function lerConfiguracaoCache(codigoLoja: string | null): ConfiguracaoSis
 
 function salvarConfiguracaoCache(codigoLoja: string | null, config: ConfiguracaoSistema): void {
   try {
-    const payload: CacheConfig = { loja: codigoLoja?.toLowerCase() ?? null, config };
+    const payload: CacheConfig = { loja: codigoLoja?.toLowerCase() ?? null, config, salvoEm: Date.now() };
     sessionStorage.setItem(CHAVE_STORAGE, JSON.stringify(payload));
   } catch {
     // sessionStorage indisponível — segue normalmente em memória
@@ -43,6 +60,7 @@ export async function carregarConfiguracaoAtiva(
   codigoLoja: string | null,
 ): Promise<ConfiguracaoSistema> {
   const fallback = lerConfiguracaoCache(codigoLoja) ?? CONFIG_PADRAO;
+  const recente = lerConfiguracaoCacheRecente(codigoLoja);
   const slugLoja = codigoLoja?.trim().toLowerCase() || null;
 
   const busca = (async (): Promise<ConfiguracaoSistema> => {
@@ -72,6 +90,12 @@ export async function carregarConfiguracaoAtiva(
     salvarConfiguracaoCache(slugLoja, mesclada);
     return mesclada;
   })();
+
+  if (recente) {
+    // Stale-while-revalidate: the background fetch only refreshes sessionStorage for the next load.
+    void busca.catch((erro: unknown) => registrarErroApp("abertura", erro));
+    return recente;
+  }
 
   let timer: ReturnType<typeof setTimeout> | null = null;
   const timeout = new Promise<ConfiguracaoSistema>((resolve) => {

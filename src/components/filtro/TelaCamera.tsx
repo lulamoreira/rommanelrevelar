@@ -1,3 +1,4 @@
+import { agendarOcioso, podePreCarregarModelo, type ConexaoLike } from "@/filtro/puros/preCarregamento";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   MOLDURAS,
@@ -148,6 +149,13 @@ export function TelaCamera({
   // Pré-carrega fontes, PNGs de marca/molduras e tiles de grão
   useEffect(() => {
     void carregarRecursosFiltro();
+  }, []);
+
+  // Aquece o modelo de rosto em segundo plano quando a prévia já está rodando
+  useEffect(() => {
+    const conexao = (navigator as Navigator & { connection?: ConexaoLike }).connection;
+    if (!podePreCarregarModelo(conexao)) return;
+    return agendarOcioso(() => { void obterDetectorRostoCompartilhado().preCarregar(); });
   }, []);
 
   // Carrega MediaPipe sob demanda apenas quando Palavra está ligada

@@ -1,3 +1,4 @@
+import { ASSETS_MARCA } from "@/config/filtro";
 import { useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { useServerFn } from "@tanstack/react-start";
@@ -182,7 +183,7 @@ export function AbaDiagnostico() {
 
     // 6. Rota pública do app da cliente e ativo da marca
     try {
-      const res = await fetch("/filtro/marca/revelar_wordmark_branco.png", { method: "HEAD" });
+      const res = await fetch(ASSETS_MARCA.wordmarkBranco, { method: "HEAD" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       resultados.push({
         id: "assets-cliente",
