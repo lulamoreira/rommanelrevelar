@@ -6,13 +6,13 @@ import { definirMetricasAtivas, registrarEvento, descarregarEventos } from "@/fi
 afterEach(() => { definirMetricasAtivas(false); vi.unstubAllGlobals(); });
 const opcoes = opcoesReveleSeDisponiveis(["instax", "polaroid"], ["ÚNICA", "LIVRE"]);
 describe("Revele-se", () => {
-  it("começa ativo e com contagem de 3 segundos", () => {
-    expect(CONFIG_PADRAO.recursos.revele_se).toEqual({ ativo: true, contagem_segundos: 3 });
+  it("começa ativo, com contagem e aviso de 3 segundos", () => {
+    expect(CONFIG_PADRAO.recursos.revele_se).toEqual({ ativo: true, contagem_segundos: 3, aviso_segundos: 3 });
   });
   it("ajuste da loja tem prioridade sobre o geral", () => {
     const config = mesclarConfiguracoes(CONFIG_PADRAO, { recursos: { revele_se: { ativo: true, contagem_segundos: 5 } } },
       { recursos: { revele_se: { ativo: false, contagem_segundos: 2 } } });
-    expect(config.recursos.revele_se).toEqual({ ativo: false, contagem_segundos: 2 });
+    expect(config.recursos.revele_se).toEqual({ ativo: false, contagem_segundos: 2, aviso_segundos: 3 });
   });
   it("contagem inválida mantém a camada válida anterior", () => {
     const config = mesclarConfiguracoes(CONFIG_PADRAO, { recursos: { revele_se: { ativo: true, contagem_segundos: 5 } } },

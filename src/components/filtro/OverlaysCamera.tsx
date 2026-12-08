@@ -4,19 +4,33 @@ import { cn } from "@/lib/utils";
 export interface OverlaysCameraProps {
   contagem: ContagemPose | null;
   capturandoBoomerang: boolean;
+  sorteado: boolean;
+  onPularAviso: () => void;
 }
 
-export function OverlaysCamera({ contagem, capturandoBoomerang }: OverlaysCameraProps) {
+export function OverlaysCamera({ contagem, capturandoBoomerang, sorteado, onPularAviso }: OverlaysCameraProps) {
   const circ = Math.PI * 2 * 54;
+  const aviso = contagem?.fase === "aviso";
   return <>
     {capturandoBoomerang && <span role="status" className="camera-boomerang-pill camera-transient-top">
       <span className="camera-boomerang-dot" aria-hidden="true" />BOOMERANG
     </span>}
-    {contagem && <div className={cn("camera-countdown-overlay", contagem.fase === "aviso" && "is-pose-notice")}>
-      <div className={cn("camera-pose-card", contagem.fase !== "aviso" && "is-counting")} role="status" aria-live="polite">
-        <h2 className="camera-pose-title">{contagem.titulo}</h2>
-        <p className="camera-pose-tip">{contagem.dica}</p>
-      </div>
+    {sorteado && !contagem && <span role="status" className="camera-sorteado-selo camera-transient-top">Sorteado!</span>}
+    {contagem && <div className={cn("camera-countdown-overlay", aviso && "is-pose-notice")}>
+      <button
+        type="button"
+        className={cn("camera-pose-card", !aviso && "is-counting")}
+        onClick={() => { if (aviso) onPularAviso(); }}
+        disabled={!aviso}
+        aria-label={aviso ? "Pular aviso e começar a contagem" : contagem.titulo}
+      >
+        <span className="camera-pose-title" role="status" aria-live="polite">{contagem.titulo}</span>
+        <span className="camera-pose-tip">{contagem.dica}</span>
+        {aviso && <>
+          <progress className="camera-pose-progress" max={1} value={contagem.progresso} aria-label="Tempo até a contagem" />
+          <span className="camera-pose-wait">a contagem já vai começar</span>
+        </>}
+      </button>
       {contagem.fase !== "aviso" && <>
       <div className="camera-countdown-ring-wrap">
         {contagem.fase === "contagem" && <svg viewBox="0 0 120 120" className="camera-countdown-svg" aria-hidden="true">

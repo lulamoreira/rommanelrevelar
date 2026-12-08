@@ -88,3 +88,8 @@
 - [x] Reutilizar stream live, proteger aberturas concorrentes e recuperar interrupção do iOS uma única vez.
 - [x] Acrescentar orientações de permissão Safari/Chrome iPhone; validar 190 testes e fluxos de retenção, recuperação e quiosque em câmera simulada.
 - [ ] Confirmar ausência de novo aviso de permissão no Safari/Chrome do iPhone — requer aparelho físico, indisponível neste ambiente.
+
+# Contagem de pose mais calma
+- [x] Ampliar o aviso para 3 s configuráveis, com progresso, opção de pular e configurações gerais/por loja.
+- [x] Suavizar contagem, sorteio sem giro de luz, selo Sorteado, flashes e intervalo entre poses da Cabine.
+- [x] Atualizar testes e validar Revele-se e Cabine em 393/360 px, toque para pular, movimento reduzido e campos do admin.

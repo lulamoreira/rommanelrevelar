@@ -116,12 +116,21 @@ export function CamposRecursos({
             onAlternarGeral={(u) => alternarGeral("revele_se", u)}
             controle={<Switch aria-label="Revele-se" checked={reveleSe.ativo} disabled={desabilitado}
               onCheckedChange={(ativo) => atualizar("revele_se", { ...reveleSe, ativo })} />}
-            extras={reveleSe.ativo && <label className="admin-label">Contagem Revele-se (segundos)
-              <Input aria-label="Contagem Revele-se (segundos)" type="number" min={1} max={10}
-                value={reveleSe.contagem_segundos} disabled={desabilitado}
-                onChange={(e) => atualizar("revele_se", { ...reveleSe,
-                  contagem_segundos: Math.max(1, Math.min(10, Number(e.target.value) || 3)) })} />
-            </label>}
+            extras={reveleSe.ativo && <>
+              <label className="admin-label">Contagem Revele-se (segundos)
+                <Input aria-label="Contagem Revele-se (segundos)" type="number" min={1} max={10}
+                  value={reveleSe.contagem_segundos} disabled={desabilitado}
+                  onChange={(e) => atualizar("revele_se", { ...reveleSe,
+                    contagem_segundos: Math.max(1, Math.min(10, Number(e.target.value) || 3)) })} />
+              </label>
+              <label className="admin-label">Aviso de pose (segundos)
+                <Input aria-label="Aviso Revele-se (segundos)" type="number" min={2} max={6} step={1}
+                  value={reveleSe.aviso_segundos} disabled={desabilitado}
+                  onChange={(e) => atualizar("revele_se", { ...reveleSe,
+                    aviso_segundos: Math.max(2, Math.min(6, Math.round(Number(e.target.value) || 3))) })} />
+                <span className="admin-secondary">Tempo para ler o aviso de pose antes da contagem</span>
+              </label>
+            </>}
           />
           <LinhaAjuste
             titulo="Revelação animada"
@@ -154,22 +163,43 @@ export function CamposRecursos({
             }
             extras={
               cabine.ativo && (
-                <label className="admin-label">
-                  Contagem (segundos)
-                  <Input
-                    type="number"
-                    min={1}
-                    max={10}
-                    value={cabine.contagem_segundos}
-                    disabled={desabilitado}
-                    onChange={(e) =>
-                      atualizar("cabine", {
-                        ...cabine,
-                        contagem_segundos: Math.max(1, Math.min(10, Number(e.target.value) || 3)),
-                      })
-                    }
-                  />
-                </label>
+                <>
+                  <label className="admin-label">
+                    Contagem (segundos)
+                    <Input
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={cabine.contagem_segundos}
+                      disabled={desabilitado}
+                      onChange={(e) =>
+                        atualizar("cabine", {
+                          ...cabine,
+                          contagem_segundos: Math.max(1, Math.min(10, Number(e.target.value) || 3)),
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="admin-label">
+                    Aviso de pose (segundos)
+                    <Input
+                      aria-label="Aviso Cabine (segundos)"
+                      type="number"
+                      min={2}
+                      max={6}
+                      step={1}
+                      value={cabine.aviso_segundos}
+                      disabled={desabilitado}
+                      onChange={(e) =>
+                        atualizar("cabine", {
+                          ...cabine,
+                          aviso_segundos: Math.max(2, Math.min(6, Math.round(Number(e.target.value) || 3))),
+                        })
+                      }
+                    />
+                    <span className="admin-secondary">Tempo para ler o aviso de pose antes da contagem</span>
+                  </label>
+                </>
               )
             }
           />
@@ -189,23 +219,44 @@ export function CamposRecursos({
             }
             extras={
               timer.ativo && (
-                <label className="admin-label">
-                  Padrão inicial
-                  <select
-                    value={timer.padrao_segundos}
-                    disabled={desabilitado}
-                    onChange={(e) =>
-                      atualizar("timer", {
-                        ...timer,
-                        padrao_segundos: (Number(e.target.value) as 0 | 3 | 10) || 0,
-                      })
-                    }
-                  >
-                    <option value={0}>Desligado (0s)</option>
-                    <option value={3}>3 segundos</option>
-                    <option value={10}>10 segundos</option>
-                  </select>
-                </label>
+                <>
+                  <label className="admin-label">
+                    Padrão inicial
+                    <select
+                      value={timer.padrao_segundos}
+                      disabled={desabilitado}
+                      onChange={(e) =>
+                        atualizar("timer", {
+                          ...timer,
+                          padrao_segundos: (Number(e.target.value) as 0 | 3 | 10) || 0,
+                        })
+                      }
+                    >
+                      <option value={0}>Desligado (0s)</option>
+                      <option value={3}>3 segundos</option>
+                      <option value={10}>10 segundos</option>
+                    </select>
+                  </label>
+                  <label className="admin-label">
+                    Aviso de pose (segundos)
+                    <Input
+                      aria-label="Aviso Timer (segundos)"
+                      type="number"
+                      min={2}
+                      max={6}
+                      step={1}
+                      value={timer.aviso_segundos}
+                      disabled={desabilitado}
+                      onChange={(e) =>
+                        atualizar("timer", {
+                          ...timer,
+                          aviso_segundos: Math.max(2, Math.min(6, Math.round(Number(e.target.value) || 3))),
+                        })
+                      }
+                    />
+                    <span className="admin-secondary">Tempo para ler o aviso de pose antes da contagem</span>
+                  </label>
+                </>
               )
             }
           />

@@ -8,6 +8,9 @@ import { registrarEvento } from "@/filtro/metricas";
 import { registrarErroApp } from "@/filtro/errosApp";
 import { obterOpcoes, type CategoriaEfeito } from "./opcoesCamera";
 
+export const PASSO_SORTEIO_REVELE_SE_MS = 180;
+export const SELO_SORTEADO_MS = 800;
+
 export interface TokenReveleSe { cancelado: boolean }
 export interface ConfigReveleSe {
   efeitosRef: RefObject<EstadoEfeitos>;
@@ -22,9 +25,14 @@ export interface ConfigReveleSe {
   onCapturar: (token: TokenReveleSe) => Promise<void>;
 }
 
+function aguardar(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
 export function useReveleSe(props: ConfigReveleSe) {
   const [ativo, setAtivo] = useState(false);
   const [categoria, setCategoria] = useState<CategoriaEfeito | null>(null);
+  const [seloSorteado, setSeloSorteado] = useState(false);
   const tokenRef = useRef<TokenReveleSe | null>(null);
   const atualRef = useRef(props);
   atualRef.current = props;
@@ -33,6 +41,7 @@ export function useReveleSe(props: ConfigReveleSe) {
     tokenRef.current = null;
     setAtivo(false);
     setCategoria(null);
+    setSeloSorteado(false);
   };
   useEffect(() => {
     const ocultar = () => { if (document.hidden) cancelar(); };
@@ -52,7 +61,7 @@ export function useReveleSe(props: ConfigReveleSe) {
     try {
       const opcoes = opcoesReveleSeDisponiveis(Object.keys(obterRecursosSincrono().apliques), p.palavras);
       const sorteado = sortearReveleSe(p.efeitosRef.current, opcoes, p.anteriorRef.current);
-      const etapas: CategoriaEfeito[] = ["moldura", "aplique", "luz", "palavra"];
+      const etapas: CategoriaEfeito[] = ["moldura", "aplique", "palavra"];
       for (const etapa of etapas) {
         if (token.cancelado) return;
         const lista = obterOpcoes(etapa, p.palavras).filter((o) => etapa !== "aplique" || opcoes.apliques.includes(o.parcial.aplique ?? "nenhum"));
@@ -64,10 +73,9 @@ export function useReveleSe(props: ConfigReveleSe) {
           const parcial: Partial<EstadoEfeitos> = passo < 2 ? previa?.parcial ?? {} :
             etapa === "moldura" ? { moldura: sorteado.moldura } :
             etapa === "aplique" ? { aplique: sorteado.aplique ?? "nenhum" } :
-            etapa === "luz" ? { luz: sorteado.luz } :
             { palavraAtiva: sorteado.palavraAtiva, palavraEscolhida: sorteado.palavraEscolhida };
           p.onAtualizar({ ...parcial, ...(parcial.moldura ? { transformacaoAplique: obterApliquePadrao(parcial.moldura) } : {}) });
-          await new Promise<void>((resolve) => window.setTimeout(resolve, 83));
+          await aguardar(PASSO_SORTEIO_REVELE_SE_MS);
         }
       }
       if (token.cancelado) return;
@@ -76,14 +84,19 @@ export function useReveleSe(props: ConfigReveleSe) {
       p.anteriorRef.current = sorteado;
       registrarEvento({ tipo: "revele_se", modo: p.modo, moldura: sorteado.moldura,
         aplique: sorteado.aplique ?? "nenhum", palavra: sorteado.palavraAtiva ? sorteado.palavraEscolhida : null });
+      setCategoria(null);
+      setSeloSorteado(true);
+      await aguardar(SELO_SORTEADO_MS);
+      if (token.cancelado) return;
+      setSeloSorteado(false);
       const ok = await p.onContagem(p.config.contagem_segundos, token, "Revele-se!");
       if (!ok || token.cancelado) return;
       await atualRef.current.onCapturar(token);
     } catch (erro) {
       registrarErroApp("captura", erro);
     } finally {
-      if (tokenRef.current === token) { tokenRef.current = null; setAtivo(false); setCategoria(null); }
+      if (tokenRef.current === token) { tokenRef.current = null; setAtivo(false); setCategoria(null); setSeloSorteado(false); }
     }
   };
-  return { ativo, categoria, iniciar, cancelar };
+  return { ativo, categoria, seloSorteado, iniciar, cancelar };
 }

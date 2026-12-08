@@ -32,14 +32,17 @@ export const schemaRecursos = z.object({
   revele_se: z.object({
     ativo: z.boolean(),
     contagem_segundos: z.number().int().min(1).max(10),
-  }).default({ ativo: true, contagem_segundos: 3 }),
+    aviso_segundos: z.number().int().min(2).max(6).default(3),
+  }).default({ ativo: true, contagem_segundos: 3, aviso_segundos: 3 }),
   cabine: z.object({
     ativo: z.boolean(),
     contagem_segundos: z.number().int().min(1).max(10),
+    aviso_segundos: z.number().int().min(2).max(6).default(3),
   }),
   timer: z.object({
     ativo: z.boolean(),
     padrao_segundos: z.union([z.literal(0), z.literal(3), z.literal(10)]),
+    aviso_segundos: z.number().int().min(2).max(6).default(3),
   }),
   boomerang: z.object({
     ativo: z.boolean(),
@@ -158,9 +161,9 @@ export function brindeAtivoParaLoja(brinde: BrindeConfig, loja: string | null): 
 export const CONFIG_PADRAO: ConfiguracaoSistema = {
   recursos: {
     revelacao_animada: true,
-    revele_se: { ativo: true, contagem_segundos: 3 },
-    cabine: { ativo: true, contagem_segundos: 3 },
-    timer: { ativo: true, padrao_segundos: 0 },
+    revele_se: { ativo: true, contagem_segundos: 3, aviso_segundos: 3 },
+    cabine: { ativo: true, contagem_segundos: 3, aviso_segundos: 3 },
+    timer: { ativo: true, padrao_segundos: 0, aviso_segundos: 3 },
     boomerang: { ativo: true },
     combina_com: { ativo: false, max_produtos: 3 },
     quiosque: { ativo: false, descanso_segundos: 60, validade_horas: 24 },

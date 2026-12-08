@@ -30,6 +30,30 @@ describe("Configuração dinâmica e prioridade (loja > geral > padrão)", () =>
     expect(resultado.palavras).toEqual(["SOLAR", "LIVRE", "ÚNICA", "FORTE"]);
   });
 
+  it("configurações antigas sem aviso_segundos usam 3s e aceitam ajustes de 2 a 6", () => {
+    const antiga = mesclarConfiguracoes(CONFIG_PADRAO, { recursos: {
+      revele_se: { ativo: true, contagem_segundos: 3 },
+      cabine: { ativo: true, contagem_segundos: 3 },
+      timer: { ativo: true, padrao_segundos: 0 },
+    } });
+    expect(antiga.recursos.revele_se.aviso_segundos).toBe(3);
+    expect(antiga.recursos.cabine.aviso_segundos).toBe(3);
+    expect(antiga.recursos.timer.aviso_segundos).toBe(3);
+    const ajustada = mesclarConfiguracoes(CONFIG_PADRAO, null, { recursos: {
+      revele_se: { ativo: true, contagem_segundos: 3, aviso_segundos: 6 },
+      timer: { ativo: true, padrao_segundos: 0, aviso_segundos: 2 },
+    } });
+    expect(ajustada.recursos.revele_se.aviso_segundos).toBe(6);
+    expect(ajustada.recursos.timer.aviso_segundos).toBe(2);
+  });
+
+  it("aviso fora de 2 a 6 segundos mantém a camada válida anterior", () => {
+    const resultado = mesclarConfiguracoes(CONFIG_PADRAO, null, { recursos: {
+      cabine: { ativo: true, contagem_segundos: 3, aviso_segundos: 1 },
+    } });
+    expect(resultado.recursos.cabine).toEqual(CONFIG_PADRAO.recursos.cabine);
+  });
+
   it("ignora dados malformados e mantém o padrão sem quebrar", () => {
     const resultado = mesclarConfiguracoes(CONFIG_PADRAO, { recursos: { timer: "invalido" }, palavras: ["SÓ1"] }, null);
     expect(resultado.recursos.timer).toEqual(CONFIG_PADRAO.recursos.timer);

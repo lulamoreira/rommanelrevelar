@@ -34,22 +34,39 @@ describe("dicas de pose", () => {
 });
 
 describe("aviso e contagem compartilhados", () => {
-  it("aviso dura 1,2s e números mudam a cada segundo", () => {
-    expect(calcularFasePose(1199, 3, false).fase).toBe("aviso");
-    expect(calcularFasePose(1200, 3, false)).toEqual({ fase: "contagem", numero: 3, progresso: 0 });
-    expect(calcularFasePose(2200, 3, false)).toMatchObject({ fase: "contagem", numero: 2 });
-    expect(calcularFasePose(3200, 3, false)).toMatchObject({ fase: "contagem", numero: 1 });
-    expect(calcularFasePose(4200, 3, false).fase).toBe("fim");
+  it("aviso dura 3s, mostra progresso e números mudam a cada segundo", () => {
+    expect(calcularFasePose(2999, 3, false).fase).toBe("aviso");
+    expect(calcularFasePose(1500, 3, false)).toEqual({ fase: "aviso", progresso: 0.5 });
+    expect(calcularFasePose(3000, 3, false)).toEqual({ fase: "contagem", numero: 3, progresso: 0 });
+    expect(calcularFasePose(4000, 3, false)).toMatchObject({ fase: "contagem", numero: 2 });
+    expect(calcularFasePose(5000, 3, false)).toMatchObject({ fase: "contagem", numero: 1 });
+    expect(calcularFasePose(6000, 3, false).fase).toBe("fim");
   });
   it("Revele-se ocupa os 300ms finais sem prolongar aviso + contagem", () => {
-    expect(calcularFasePose(3899, 3, true)).toMatchObject({ fase: "contagem", numero: 1 });
-    expect(calcularFasePose(3900, 3, true).fase).toBe("revelar");
-    expect(calcularFasePose(4199, 3, true).fase).toBe("revelar");
-    expect(calcularFasePose(4200, 3, true).fase).toBe("fim");
+    expect(calcularFasePose(5699, 3, true)).toMatchObject({ fase: "contagem", numero: 1 });
+    expect(calcularFasePose(5700, 3, true).fase).toBe("revelar");
+    expect(calcularFasePose(5999, 3, true).fase).toBe("revelar");
+    expect(calcularFasePose(6000, 3, true).fase).toBe("fim");
   });
   it("timer de 10 segundos mantém seus 10 segundos depois do aviso", () => {
-    expect(calcularFasePose(1200, 10, false)).toMatchObject({ numero: 10 });
-    expect(calcularFasePose(11200, 10, false).fase).toBe("fim");
+    expect(calcularFasePose(3000, 10, false)).toMatchObject({ numero: 10 });
+    expect(calcularFasePose(13000, 10, false).fase).toBe("fim");
+  });
+  it("entre poses aceita aviso de 2,5 segundos", () => {
+    expect(calcularFasePose(2499, 3, false, 2.5).fase).toBe("aviso");
+    expect(calcularFasePose(2500, 3, false, 2.5)).toMatchObject({ fase: "contagem", numero: 3 });
+  });
+  it("toque no cartão pula o aviso direto para a contagem", async () => {
+    vi.useFakeTimers();
+    const h = renderHook(() => useContagemPose());
+    const token = { cancelado: false };
+    let fim: Promise<boolean> = Promise.resolve(true);
+    act(() => { fim = h.result.current.executar(3, token, { titulo: "Faça sua pose!", dica: DICA_POSE_GENERICA }); });
+    expect(h.result.current.contagem?.fase).toBe("aviso");
+    act(() => h.result.current.pularAviso());
+    expect(h.result.current.contagem).toMatchObject({ fase: "contagem", numero: 3 });
+    act(() => h.result.current.cancelar());
+    await expect(fim).resolves.toBe(false);
   });
   it("cancelamento remove o aviso imediatamente e resolve sem fotografar", async () => {
     vi.useFakeTimers();
@@ -63,21 +80,27 @@ describe("aviso e contagem compartilhados", () => {
     expect(token.cancelado).toBe(true);
     await expect(fim).resolves.toBe(false);
   });
-  it("Android vibra 15ms apenas uma vez por número", async () => {
+  it("Android vibra 15ms somente no início da contagem", async () => {
     vi.useFakeTimers();
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla Android 14");
     const vibrar = vi.fn();
     Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrar });
     const h = renderHook(() => useContagemPose());
     act(() => { void h.result.current.executar(3, { cancelado: false }, { titulo: "Faça sua pose!", dica: DICA_POSE_GENERICA }); });
-    await act(async () => { await vi.advanceTimersByTimeAsync(4220); });
-    expect(vibrar.mock.calls).toEqual([[15], [15], [15]]);
+    await act(async () => { await vi.advanceTimersByTimeAsync(2990); });
+    expect(vibrar).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(30); });
+    expect(vibrar.mock.calls).toEqual([[15]]);
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    expect(vibrar.mock.calls).toEqual([[15]]);
   });
   it("Próxima pose conserva a dica da nova palavra durante a contagem", async () => {
     vi.useFakeTimers();
     const h = renderHook(() => useContagemPose());
-    act(() => { void h.result.current.executar(3, { cancelado: false }, { titulo: "Próxima pose!", dica: obterDicaPose("DELICADA", DICAS_POSE_PADRAO) }); });
-    await act(async () => { await vi.advanceTimersByTimeAsync(1220); });
+    act(() => { void h.result.current.executar(3, { cancelado: false }, {
+      titulo: "Próxima pose!", dica: obterDicaPose("DELICADA", DICAS_POSE_PADRAO), avisoSegundos: 2.5,
+    }); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(2520); });
     expect(h.result.current.contagem).toMatchObject({ fase: "contagem", titulo: "Próxima pose!", dica: "Toque leve no colar ou no brinco", numero: 3 });
   });
 });

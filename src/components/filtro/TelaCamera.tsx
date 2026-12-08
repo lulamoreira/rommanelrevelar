@@ -110,6 +110,8 @@ export function TelaCamera({
   }
   const flashRef = useRef<FlashPaparazzi | null>(null);
   const proximoFlashMsRef = useRef<number>(0);
+  const pausarFlashesRef = useRef(false);
+  const flashObturadorTimerRef = useRef<number | null>(null);
   const gravacaoRef = useRef<GravacaoEmAndamento | null>(null);
   const quadroMiniaturasRef = useRef<QuadroMiniaturas | null>(null);
   const finalizandoRef = useRef(false);
@@ -125,7 +127,7 @@ export function TelaCamera({
   const modo = recursos.cabine.ativo ? modoEscolhido : "foto";
   const timerValor = recursos.timer.ativo ? timerEscolhido : 0;
   const [rotuloTimer, setRotuloTimer] = useState<string | null>(null);
-  const { contagem, executar: executarContagem, cancelar: cancelarContagem } = useContagemPose();
+  const { contagem, executar: executarContagem, cancelar: cancelarContagem, pularAviso } = useContagemPose();
   const [miniaturasCabine, setMiniaturasCabine] = useState<string[]>([]);
   const [capturandoBoomerang, setCapturandoBoomerang] = useState(false);
   const [sequenciaAtiva, setSequenciaAtiva] = useState(false);
@@ -139,6 +141,7 @@ export function TelaCamera({
       saiuRef.current = true;
       cancelamentoSeqRef.current.cancelado = true;
       if (rotuloTimerRef.current !== null) window.clearTimeout(rotuloTimerRef.current);
+      if (flashObturadorTimerRef.current !== null) window.clearTimeout(flashObturadorTimerRef.current);
     };
   }, []);
 
@@ -257,8 +260,8 @@ export function TelaCamera({
           ? rostoNormRef.current
           : null;
 
-      // Agenda flashes paparazzi aleatórios a cada 1,5–3 s quando ligado
-      if (atual.flash) {
+      // Aviso, contagem e captura ficam livres de flashes paparazzi.
+      if (atual.flash && !pausarFlashesRef.current) {
         if (proximoFlashMsRef.current === 0) {
           proximoFlashMsRef.current = agora + 900;
         }
@@ -368,8 +371,12 @@ export function TelaCamera({
   }, [onInicio, cancelarContagem]);
 
   const dispararFlashTela = useCallback(() => {
+    if (flashObturadorTimerRef.current !== null) window.clearTimeout(flashObturadorTimerRef.current);
     setFlashObturador(true);
-    window.setTimeout(() => setFlashObturador(false), 220);
+    flashObturadorTimerRef.current = window.setTimeout(() => {
+      flashObturadorTimerRef.current = null;
+      setFlashObturador(false);
+    }, 350);
   }, []);
 
   const executarCabine = useCallback(async (surpresa?: TokenReveleSe) => {
@@ -399,6 +406,9 @@ export function TelaCamera({
           const okPose = await executarContagem(segundos, token, {
             titulo: i === 0 ? "Faça sua pose!" : "Próxima pose!",
             dica: obterDicaPose(palavraPose, dicasPose), subtitulo: `Pose ${i + 1} de 4`,
+            avisoSegundos: i === 0
+              ? recursos.cabine.aviso_segundos
+              : recursos.cabine.aviso_segundos === 3 ? 2.5 : recursos.cabine.aviso_segundos,
           });
           if (!okPose || !videoRef.current) return;
         }
@@ -445,6 +455,7 @@ export function TelaCamera({
     onAtualizarEfeitos,
     onCapturar,
     recursos.cabine.contagem_segundos,
+    recursos.cabine.aviso_segundos,
     recursos.timer.ativo,
     roletaRef,
     timerValor,
@@ -473,7 +484,10 @@ export function TelaCamera({
         roletaRef.current = fixarPalavraRoleta(palavrasRef.current, palavraAtual, performance.now());
         onAtualizarEfeitos({ palavraEscolhida: palavraAtual });
       }
-      const ok = await executarContagem(timerValor, token, { titulo: "Faça sua pose!", dica: obterDicaPose(palavraAtual, dicasPose) });
+      const ok = await executarContagem(timerValor, token, {
+        titulo: "Faça sua pose!", dica: obterDicaPose(palavraAtual, dicasPose),
+        avisoSegundos: recursos.timer.aviso_segundos,
+      });
       setSequenciaAtiva(false);
       if (!ok || !videoRef.current) {
         setCapturandoFoto(false);
@@ -497,7 +511,7 @@ export function TelaCamera({
         efeitos: efeitosRef.current,
         palavraAtual: quadroRoleta.palavraAtual,
         progressoBrilhoPalavra: quadroRoleta.progressoBrilho,
-        flashAtivo: flashRef.current,
+        flashAtivo: pausarFlashesRef.current ? null : flashRef.current,
         destinoPalavra: destinoPalavraRef.current,
         recursos: obterRecursosSincrono(),
       };
@@ -559,6 +573,7 @@ export function TelaCamera({
     recursos.boomerang.ativo,
     recursos.cabine.ativo,
     recursos.timer.ativo,
+    recursos.timer.aviso_segundos,
     roletaRef,
     suporteVideo.mime,
     suporteVideo.suportado,
@@ -571,8 +586,10 @@ export function TelaCamera({
     modo, onAtualizar: onAtualizarEfeitos, onPalavra: handleEscolherPalavra,
     onContagem: (segundos, token) => executarContagem(segundos, token, {
       titulo: "Faça sua pose!", dica: obterDicaPose(efeitosRef.current.palavraAtiva ? efeitosRef.current.palavraEscolhida : null, dicasPose), revelar: true,
+      avisoSegundos: recursos.revele_se.aviso_segundos,
     }), onCapturar: handleTirarFoto });
   cancelarSurpresaRef.current = surpresa.cancelar;
+  pausarFlashesRef.current = sequenciaAtiva || surpresa.ativo || contagem !== null || capturandoFoto;
 
   const handleIniciarVideo = useCallback((): boolean => {
     if (!suporteVideo.suportado || !suporteVideo.mime || gravacaoRef.current ||
@@ -617,7 +634,8 @@ export function TelaCamera({
           aria-label="Pré-visualização ao vivo do Filtro REVELAR"
           className="h-full w-full"
         />
-        <OverlaysCamera contagem={contagem} capturandoBoomerang={capturandoBoomerang} />
+        <OverlaysCamera contagem={contagem} capturandoBoomerang={capturandoBoomerang}
+          sorteado={surpresa.seloSorteado} onPularAviso={pularAviso} />
         {gravando && <span role="status" aria-label="Tempo de gravação" className="camera-recording-time">
           {`0:${String(Math.floor(progressoVideo * PARAMETROS_MIDIA.videoDuracaoMaxMs / 1000)).padStart(2, "0")}`}
         </span>}
@@ -625,11 +643,11 @@ export function TelaCamera({
         {erroCaptura && <p role="alert" className="camera-error">{erroCaptura}</p>}
       </div>
 
-      {/* Flash branco + clique visual de obturador ao fotografar */}
+      {/* Flash suave de obturador; movimento reduzido usa só um leve escurecimento. */}
       {flashObturador && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-30 bg-papel/85 transition-opacity duration-200"
+          className="camera-shutter-flash pointer-events-none fixed inset-0 z-30"
         />
       )}
 
