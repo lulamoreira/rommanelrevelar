@@ -81,6 +81,17 @@ export function extrairCodigoLoja(search: string): string | null {
 /**
  * Lê ?loja= da URL atual e salva em sessionStorage quando válido.
  */
+/** Guarda a loja da URL só quando a versão usa lojas; senão apaga a lembrada. */
+export function aplicarCodigoLojaDaVersao(usaLojas: boolean): string | null {
+  if (!usaLojas) {
+    if (typeof window !== "undefined") {
+      try { window.sessionStorage.removeItem(CHAVE_LOJA_SESSION); } catch { /* opcional */ }
+    }
+    return null;
+  }
+  return salvarCodigoLojaDaUrl();
+}
+
 export function salvarCodigoLojaDaUrl(): string | null {
   if (typeof window === "undefined") return null;
   const codigo = extrairCodigoLoja(window.location.search);

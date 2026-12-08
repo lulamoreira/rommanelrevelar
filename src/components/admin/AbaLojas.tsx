@@ -1,31 +1,31 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import QRCode from "qrcode";
 import {
   ChevronLeft,
   ChevronRight,
-  Copy,
-  Download,
+  FileUp,
   LoaderCircle,
   Pencil,
   Plus,
   Power,
-  QrCode,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   alternarAtivaLojaAdmin,
+  importarLojasAdmin,
+  listarCodigosLojasAdmin,
   listarLojasAdmin,
   obterConfiguracaoAdmin,
   salvarLojaAdmin,
 } from "@/lib/admin-painel.functions";
-import { CONFIG_PADRAO, urlLoja } from "@/lib/config-dinamica";
+import { CONFIG_PADRAO, LINK_CAMPANHA } from "@/lib/config-dinamica";
 import type { Tables } from "@/integrations/supabase/types";
 import { ModalLoja } from "./ModalLoja";
+import { QrLink } from "./QrLink";
+import { ImportarLojas } from "./ImportarLojas";
 
 export function AbaLojas() {
   const [buscaInput, setBuscaInput] = useState("");
@@ -35,8 +35,7 @@ export function AbaLojas() {
     aberta: false,
     loja: null,
   });
-  const [qrLoja, setQrLoja] = useState<Tables<"lojas"> | null>(null);
-  const [qrPreview, setQrPreview] = useState<string>("");
+  const [importando, setImportando] = useState(false);
   const [salvando, setSalvando] = useState(false);
 
   const qc = useQueryClient();
@@ -44,6 +43,9 @@ export function AbaLojas() {
   const salvar = useServerFn(salvarLojaAdmin);
   const alternarAtiva = useServerFn(alternarAtivaLojaAdmin);
   const obterConfig = useServerFn(obterConfiguracaoAdmin);
+  const importar = useServerFn(importarLojasAdmin);
+  const listarCodigos = useServerFn(listarCodigosLojasAdmin);
+  const todas = useQuery({ queryKey: ["admin-codigos-lojas"], queryFn: () => listarCodigos(), staleTime: 15_000 });
 
   const lista = useQuery({
     queryKey: ["admin-lojas", busca, pagina],
@@ -56,47 +58,6 @@ export function AbaLojas() {
     queryFn: () => obterConfig(),
     staleTime: 30_000,
   });
-
-  useEffect(() => {
-    if (!qrLoja) {
-      setQrPreview("");
-      return;
-    }
-    let ativo = true;
-    void QRCode.toDataURL(urlLoja(qrLoja.codigo), { width: 320, margin: 2 }).then((dataUrl) => {
-      if (ativo) setQrPreview(dataUrl);
-    });
-    return () => {
-      ativo = false;
-    };
-  }, [qrLoja]);
-
-  const baixarPng = async (codigo: string) => {
-    const dataUrl = await QRCode.toDataURL(urlLoja(codigo), { width: 1024, margin: 2 });
-    const a = document.createElement("a");
-    a.href = dataUrl;
-    a.download = `qr-revelar-${codigo}.png`;
-    a.click();
-  };
-
-  const baixarSvg = async (codigo: string) => {
-    const svg = await QRCode.toString(urlLoja(codigo), { type: "svg", margin: 2 });
-    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `qr-revelar-${codigo}.svg`;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-
-  const copiarLink = async (codigo: string) => {
-    try {
-      await navigator.clipboard.writeText(urlLoja(codigo));
-      toast.success("Link copiado!");
-    } catch {
-      toast.error("Não foi possível copiar o link.");
-    }
-  };
 
   const handleAlternarAtiva = async (loja: Tables<"lojas">) => {
     try {
@@ -111,6 +72,14 @@ export function AbaLojas() {
 
   return (
     <div className="space-y-6 py-6">
+      <section className="admin-settings-group" aria-labelledby="titulo-qr-campanha">
+        <h3 id="titulo-qr-campanha" className="admin-settings-title">QR code da campanha</h3>
+        <div className="admin-settings-card p-4">
+          <p className="admin-secondary mb-4">Um único QR para todos os displays. A cliente informa a loja no cadastro, se quiser.</p>
+          <QrLink url={LINK_CAMPANHA} nomeArquivo="qr-revelar-campanha" titulo="QR code da campanha" />
+        </div>
+      </section>
+
       <div className="flex flex-wrap items-end justify-between gap-3">
         <form
           className="flex flex-wrap items-end gap-2 flex-1"
@@ -133,6 +102,10 @@ export function AbaLojas() {
           </Button>
         </form>
 
+        <Button type="button" variant="outline" onClick={() => setImportando(true)}>
+          <FileUp className="h-4 w-4" />
+          Importar lista
+        </Button>
         <Button type="button" onClick={() => setEditando({ aberta: true, loja: null })}>
           <Plus className="h-4 w-4" />
           Nova loja
@@ -185,10 +158,6 @@ export function AbaLojas() {
                     </td>
                     <td>
                       <div className="flex flex-wrap gap-1.5">
-                        <Button type="button" variant="outline" size="sm" onClick={() => setQrLoja(loja)}>
-                          <QrCode className="h-4 w-4" />
-                          QR Code
-                        </Button>
                         <Button
                           type="button"
                           variant="outline"
@@ -247,6 +216,7 @@ export function AbaLojas() {
         <ModalLoja
           lojaInicial={editando.loja}
           configGeral={configQuery.data?.dados ?? CONFIG_PADRAO}
+          codigosExistentes={(todas.data ?? []).map((l) => l.codigo)}
           salvando={salvando}
           onFechar={() => setEditando({ aberta: false, loja: null })}
           onSalvar={async (payload) => {
@@ -264,41 +234,18 @@ export function AbaLojas() {
         />
       )}
 
-      {qrLoja && (
-        <div className="admin-modal-backdrop" role="dialog" aria-modal="true" aria-label={`QR Code de ${qrLoja.nome}`}>
-          <div className="admin-modal-panel max-w-md">
-            <div className="admin-modal-header">
-              <h3 className="text-lg font-semibold">QR Code — {qrLoja.nome}</h3>
-              <Button type="button" variant="ghost" size="icon" aria-label="Fechar" onClick={() => setQrLoja(null)}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="admin-modal-body flex flex-col items-center gap-4 text-center">
-              {qrPreview && (
-                <img
-                  src={qrPreview}
-                  alt={`QR Code da loja ${qrLoja.nome}`}
-                  className="h-56 w-56 rounded-lg border p-2 bg-white"
-                />
-              )}
-              <p className="text-xs break-all admin-secondary">{urlLoja(qrLoja.codigo)}</p>
-              <div className="flex flex-col w-full gap-2">
-                <Button type="button" onClick={() => void baixarPng(qrLoja.codigo)}>
-                  <Download className="h-4 w-4" />
-                  Baixar PNG (1024px)
-                </Button>
-                <Button type="button" variant="outline" onClick={() => void baixarSvg(qrLoja.codigo)}>
-                  <Download className="h-4 w-4" />
-                  Baixar SVG (para gráfica)
-                </Button>
-                <Button type="button" variant="outline" onClick={() => void copiarLink(qrLoja.codigo)}>
-                  <Copy className="h-4 w-4" />
-                  Copiar link
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
+      {importando && (
+        <ImportarLojas
+          existentes={todas.data ?? []}
+          onFechar={() => setImportando(false)}
+          onConfirmar={async (lojas) => {
+            const r = await importar({ data: { lojas } });
+            await qc.invalidateQueries({ queryKey: ["admin-lojas"] });
+            await qc.invalidateQueries({ queryKey: ["admin-codigos-lojas"] });
+            toast.success(`${r.criadas} ${r.criadas === 1 ? "loja criada" : "lojas criadas"}.`);
+            setImportando(false);
+          }}
+        />
       )}
     </div>
   );

@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { DESCRICOES_RECURSOS, type AjustesLoja, type RecursosConfig } from "@/lib/config-dinamica";
+import { NOMES_VERSAO, recursosDaVersao, type VersaoFiltro } from "@/filtro/puros/versoes";
+import { CONFIG_PADRAO, DESCRICOES_RECURSOS, type AjustesLoja, type RecursosConfig } from "@/lib/config-dinamica";
 
 export interface CamposRecursosProps {
   /** Configuração geral (base para exibição e herança). */
@@ -11,6 +12,8 @@ export interface CamposRecursosProps {
   onChangeGeral?: (proximo: RecursosConfig) => void;
   onChangeAjustes?: (proximo: NonNullable<AjustesLoja["recursos"]>) => void;
   desabilitado?: boolean;
+  /** Versão no ar: recursos que ela desliga aparecem esmaecidos (valores salvos ficam intactos). */
+  versao?: VersaoFiltro;
 }
 
 type ChaveRecurso = keyof RecursosConfig;
@@ -23,6 +26,7 @@ interface LinhaAjusteProps {
   onAlternarGeral: (usarGeral: boolean) => void;
   controle: ReactNode;
   extras?: ReactNode;
+  indisponivel?: string | null;
 }
 
 function LinhaAjuste({
@@ -33,12 +37,14 @@ function LinhaAjuste({
   onAlternarGeral,
   controle,
   extras,
+  indisponivel,
 }: LinhaAjusteProps) {
   return (
-    <div className="admin-setting-row">
+    <div className={indisponivel ? "admin-setting-row opacity-50" : "admin-setting-row"} aria-disabled={indisponivel ? true : undefined}>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium text-sm">{titulo}</span>
+          {indisponivel && <span className="rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">{indisponivel}</span>}
           {modoLoja && (
             <label className="admin-inherit-toggle">
               <input
@@ -64,7 +70,22 @@ export function CamposRecursos({
   onChangeGeral,
   onChangeAjustes,
   desabilitado,
+  versao = "completa",
 }: CamposRecursosProps) {
+  // Compara com tudo ligado: o que a versão força a desligar fica marcado.
+  const tudoLigado = recursosDaVersao(versao, {
+    ...CONFIG_PADRAO.recursos,
+    revelacao_animada: true, revele_se: { ...CONFIG_PADRAO.recursos.revele_se, ativo: true },
+    cabine: { ...CONFIG_PADRAO.recursos.cabine, ativo: true }, timer: { ...CONFIG_PADRAO.recursos.timer, ativo: true },
+    boomerang: { ativo: true }, combina_com: { ...CONFIG_PADRAO.recursos.combina_com, ativo: true },
+    quiosque: { ...CONFIG_PADRAO.recursos.quiosque, ativo: true }, brinde: { ...CONFIG_PADRAO.recursos.brinde, ativo: true },
+    cadastro: { ativo: true },
+  });
+  const indisponivel = (chave: Exclude<ChaveRecurso, "metricas">): string | null => {
+    const v = tudoLigado[chave];
+    const ligado = typeof v === "boolean" ? v : v.ativo;
+    return ligado ? null : `Não disponível na versão ${NOMES_VERSAO[versao]}`;
+  };
   const modoLoja = Boolean(onChangeAjustes);
   const recAjustes = ajustes ?? {};
 
@@ -110,6 +131,7 @@ export function CamposRecursos({
         <div className="admin-settings-card">
           <LinhaAjuste
             titulo="Revele-se"
+            indisponivel={indisponivel("revele_se")}
             descricao={DESCRICOES_RECURSOS.revele_se}
             modoLoja={modoLoja}
             usaGeral={usaGeral("revele_se")}
@@ -134,6 +156,7 @@ export function CamposRecursos({
           />
           <LinhaAjuste
             titulo="Revelação animada"
+            indisponivel={indisponivel("revelacao_animada")}
             descricao={DESCRICOES_RECURSOS.revelacao_animada}
             modoLoja={modoLoja}
             usaGeral={usaGeral("revelacao_animada")}
@@ -149,6 +172,7 @@ export function CamposRecursos({
           />
           <LinhaAjuste
             titulo="Cabine de fotos"
+            indisponivel={indisponivel("cabine")}
             descricao={DESCRICOES_RECURSOS.cabine}
             modoLoja={modoLoja}
             usaGeral={usaGeral("cabine")}
@@ -205,6 +229,7 @@ export function CamposRecursos({
           />
           <LinhaAjuste
             titulo="Temporizador (Timer)"
+            indisponivel={indisponivel("timer")}
             descricao={DESCRICOES_RECURSOS.timer}
             modoLoja={modoLoja}
             usaGeral={usaGeral("timer")}
@@ -262,6 +287,7 @@ export function CamposRecursos({
           />
           <LinhaAjuste
             titulo="Boomerang"
+            indisponivel={indisponivel("boomerang")}
             descricao={DESCRICOES_RECURSOS.boomerang}
             modoLoja={modoLoja}
             usaGeral={usaGeral("boomerang")}
@@ -283,6 +309,7 @@ export function CamposRecursos({
         <div className="admin-settings-card">
           <LinhaAjuste
             titulo="Combina com"
+            indisponivel={indisponivel("combina_com")}
             descricao={DESCRICOES_RECURSOS.combina_com}
             modoLoja={modoLoja}
             usaGeral={usaGeral("combina_com")}
@@ -318,6 +345,7 @@ export function CamposRecursos({
           />
           <LinhaAjuste
             titulo="Modo Quiosque"
+            indisponivel={indisponivel("quiosque")}
             descricao={DESCRICOES_RECURSOS.quiosque}
             modoLoja={modoLoja}
             usaGeral={usaGeral("quiosque")}
@@ -371,6 +399,7 @@ export function CamposRecursos({
           />
           <LinhaAjuste
             titulo="Brinde"
+            indisponivel={indisponivel("brinde")}
             descricao={DESCRICOES_RECURSOS.brinde}
             modoLoja={modoLoja}
             usaGeral={usaGeral("brinde")}
@@ -484,6 +513,7 @@ export function CamposRecursos({
         <div className="admin-settings-card">
           <LinhaAjuste
             titulo="Cadastro opcional"
+            indisponivel={indisponivel("cadastro")}
             descricao={DESCRICOES_RECURSOS.cadastro}
             modoLoja={modoLoja}
             usaGeral={usaGeral("cadastro")}

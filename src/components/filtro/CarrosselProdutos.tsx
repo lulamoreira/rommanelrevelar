@@ -12,6 +12,8 @@ import {
 export interface CarrosselProdutosProps {
   palavra: string | null;
   loja: string | null;
+  /** SC: sem lojas, todos os produtos ativos com foto e link entram. */
+  ignorarLojas?: boolean;
   maxProdutos: number;
   moldura: IdMoldura;
   aplique: IdAplique;
@@ -20,6 +22,7 @@ export interface CarrosselProdutosProps {
 export default function CarrosselProdutos({
   palavra,
   loja,
+  ignorarLojas = false,
   maxProdutos,
   moldura,
   aplique,
@@ -36,12 +39,12 @@ export default function CarrosselProdutos({
         .order("ordem", { ascending: true })
         .limit(100);
       if (!ativo || error || !data) return;
-      setItens(selecionarProdutosCombinaCom(data as ProdutoVitrine[], palavra, loja, maxProdutos));
+      setItens(selecionarProdutosCombinaCom(data as ProdutoVitrine[], palavra, loja, maxProdutos, ignorarLojas));
     })();
     return () => {
       ativo = false;
     };
-  }, [palavra, loja, maxProdutos]);
+  }, [palavra, loja, maxProdutos, ignorarLojas]);
 
   if (itens.length === 0) return null;
 

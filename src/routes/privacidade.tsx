@@ -4,6 +4,7 @@ import { ChevronLeft, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConteudoPolitica } from "@/components/privacidade/ConteudoPolitica";
 import { FormularioDireitos } from "@/components/privacidade/FormularioDireitos";
+import { AvisoPrivacidadeSimples } from "@/components/privacidade/AvisoPrivacidadeSimples";
 import { CONFIG_PADRAO } from "@/lib/config-dinamica";
 import { VERSAO_POLITICA } from "@/lib/dados-legais";
 
@@ -49,14 +50,16 @@ function PaginaPrivacidade() {
         </Button>
       </div>
       <div className="politica-papel mx-auto mt-4 max-w-3xl">
+        {config.isPending ? <p className="politica-meta" role="status">Carregando…</p>
+          : dados.versao !== "completa" ? <AvisoPrivacidadeSimples /> : <>
         <p className="politica-meta">Versão {VERSAO_POLITICA} · vigente desde {formatarData(dados.dados_legais.data_vigencia)}</p>
-        {config.isPending && <p className="politica-meta" role="status">Carregando dados da empresa…</p>}
         <ConteudoPolitica dadosLegais={dados.dados_legais} validadeHoras={dados.recursos.quiosque.validade_horas} comSumario />
         <section id="exercer-meus-direitos" aria-labelledby="titulo-direitos" className="politica-direitos">
           <h2 id="titulo-direitos">Exercer meus direitos</h2>
           <p className="mb-4 text-sm">Escolha o pedido e informe o e-mail e o celular usados no cadastro. Responderemos em até 15 dias.</p>
           <FormularioDireitos />
         </section>
+        </>}
       </div>
       <p className="politica-acoes mt-5 text-center text-xs text-papel/90"><Link to="/" className="underline">Ir para o Filtro REVELAR</Link></p>
     </main>

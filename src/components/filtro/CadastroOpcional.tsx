@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { registrarEvento } from "@/filtro/metricas";
 import { registrarErroApp } from "@/filtro/errosApp";
 import { toast } from "sonner";
+import { SeletorLojaCadastro } from "./SeletorLojaCadastro";
 
 interface RespostaBrinde {
   titulo?: string;
@@ -72,7 +73,8 @@ export default function CadastroOpcional({
   if (!lojaAtual) {
     try { lojaAtual = sessionStorage.getItem("revelar_codigo_loja"); } catch { /* opcional */ }
   }
-  const temBrindeAtivo = brindeAtivoParaLoja(brinde, lojaAtual);
+  const [lojaEscolhida, setLojaEscolhida] = useState<string | null>(null);
+  const temBrindeAtivo = brindeAtivoParaLoja(brinde, lojaEscolhida ?? lojaAtual);
 
   useEffect(() => { try { setOculto(sessionStorage.getItem("revelar-cadastro-dispensado") === "1"); } catch { /* Sem armazenamento, segue opcional. */ } }, []);
   const dispensar = () => { setOculto(true); try { sessionStorage.setItem("revelar-cadastro-dispensado", "1"); } catch { /* Não bloqueia a foto. */ } };
@@ -81,7 +83,7 @@ export default function CadastroOpcional({
     try {
       // Honeypot: nunca transmite nem grava entradas automatizadas identificadas.
       if (!campos.empresa) {
-        const payload = prepararCadastro(campos, efeitos, lojaAtual);
+        const payload = prepararCadastro(campos, efeitos, lojaEscolhida);
         const { data, error } = await supabase.rpc("registrar_cadastro", {
           p_nome: payload.nome,
           p_telefone: payload.telefone,
@@ -101,7 +103,7 @@ export default function CadastroOpcional({
         if (resp?.brinde) setBrindeRecebido(resp.brinde);
         registrarEvento({
           tipo: "cadastro",
-          loja: lojaAtual,
+          loja: lojaEscolhida,
           moldura: efeitos.moldura,
           aplique: efeitos.aplique ?? "nenhum",
           palavra: efeitos.palavraAtiva ? efeitos.palavraEscolhida : null,
@@ -204,6 +206,7 @@ export default function CadastroOpcional({
               {form.formState.errors.email && <span role="alert">{form.formState.errors.email.message}</span>}
             </label>
             <div className="cadastro-honeypot" aria-hidden="true"><label>Empresa<Input tabIndex={-1} autoComplete="off" {...form.register("empresa")} /></label></div>
+            <SeletorLojaCadastro inicial={lojaAtual} valor={lojaEscolhida} onChange={setLojaEscolhida} />
             <label className="cadastro-consent">
               <input type="checkbox" {...form.register("aceite_termos")} aria-invalid={Boolean(form.formState.errors.aceite_termos)} />
               <span>Li e concordo com a <button type="button" className="link-privacidade font-semibold" onClick={() => setVendoPolitica(true)}>Política de Privacidade</button> do Filtro REVELAR</span>

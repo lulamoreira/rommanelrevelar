@@ -92,6 +92,13 @@
       "when": 1796753509703,
       "tag": "0012_politica_privacidade_aceites_direitos_titular",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796756808038,
+      "tag": "0013_versoes_filtro_bloqueio_cadastro_quiosque",
+      "breakpoints": true
     }
   ]
 }

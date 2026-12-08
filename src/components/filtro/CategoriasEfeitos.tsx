@@ -3,8 +3,9 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CATEGORIAS, type CategoriaEfeito } from "./opcoesCamera";
 
-export interface CategoriasEfeitosProps { categoria: CategoriaEfeito; bloqueado: boolean; onMudar: (categoria: CategoriaEfeito) => void }
-export function CategoriasEfeitos({ categoria, bloqueado, onMudar }: CategoriasEfeitosProps) {
+export interface CategoriasEfeitosProps { categoria: CategoriaEfeito; bloqueado: boolean; onMudar: (categoria: CategoriaEfeito) => void; visiveis?: readonly CategoriaEfeito[] | undefined }
+export function CategoriasEfeitos({ categoria, bloqueado, onMudar, visiveis }: CategoriasEfeitosProps) {
+  const LISTA = visiveis ? CATEGORIAS.filter((c) => visiveis.includes(c.id)) : CATEGORIAS;
   const trilhoRef = useRef<HTMLDivElement | null>(null);
   const programatico = useRef(false);
   const timerRef = useRef<number | null>(null);
@@ -33,7 +34,7 @@ export function CategoriasEfeitos({ categoria, bloqueado, onMudar }: CategoriasE
       const centro = trilho.scrollLeft + trilho.clientWidth / 2;
       let melhor = categoria;
       let distancia = Infinity;
-      for (const item of CATEGORIAS) {
+      for (const item of LISTA) {
         const elemento = trilho.querySelector<HTMLElement>(`[data-category="${item.id}"]`);
         if (!elemento) continue;
         const d = Math.abs(elemento.offsetLeft + elemento.clientWidth / 2 - centro);
@@ -46,11 +47,11 @@ export function CategoriasEfeitos({ categoria, bloqueado, onMudar }: CategoriasE
     className="camera-categories" onKeyDown={(e) => {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       e.preventDefault();
-      const i = CATEGORIAS.findIndex((c) => c.id === categoria);
-      const nova = CATEGORIAS[Math.max(0, Math.min(CATEGORIAS.length - 1, i + (e.key === "ArrowRight" ? 1 : -1)))];
+      const i = LISTA.findIndex((c) => c.id === categoria);
+      const nova = LISTA[Math.max(0, Math.min(LISTA.length - 1, i + (e.key === "ArrowRight" ? 1 : -1)))];
       if (nova) { mudar(nova.id); trilhoRef.current?.querySelector<HTMLElement>(`[data-category="${nova.id}"]`)?.focus(); }
     }}>
-    {CATEGORIAS.map((c) => <Button key={c.id} variant="camera" role="tab" data-category={c.id}
+    {LISTA.map((c) => <Button key={c.id} variant="camera" role="tab" data-category={c.id}
       disabled={bloqueado} aria-selected={categoria === c.id} tabIndex={categoria === c.id ? 0 : -1}
       onClick={() => mudar(c.id)} className={cn("camera-category", categoria === c.id && "is-selected")}>{c.nome}</Button>)}
   </div>;

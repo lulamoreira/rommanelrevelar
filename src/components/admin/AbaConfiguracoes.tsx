@@ -11,6 +11,8 @@ import { EditorPalavras } from "./EditorPalavras";
 import { GestaoCupons } from "./GestaoCupons";
 import { CamposEfeitosIniciais } from "./CamposEfeitosIniciais";
 import { CamposDadosLegais, dadosLegaisComErro } from "./CamposDadosLegais";
+import { SeletorVersao } from "./SeletorVersao";
+import type { VersaoFiltro } from "@/filtro/puros/versoes";
 
 function formatarDataHora(iso: string | null): string {
   if (!iso) return "—";
@@ -58,6 +60,22 @@ export function AbaConfiguracoes() {
     }
   };
 
+  // Troca de versão grava só a versão sobre o que já está salvo (o rascunho não é publicado junto).
+  const handleVersao = async (versao: VersaoFiltro) => {
+    if (!query.data) return;
+    setSalvando(true);
+    try {
+      const atualizado = await salvar({ data: { ...query.data.dados, versao } });
+      qc.setQueryData(["admin-configuracoes"], atualizado);
+      setRascunho((r) => ({ ...r, versao }));
+      toast.success("Versão no ar atualizada.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível trocar a versão.");
+    } finally {
+      setSalvando(false);
+    }
+  };
+
   const handleDesfazer = () => {
     if (query.data?.dados) {
       setRascunho(query.data.dados);
@@ -68,7 +86,7 @@ export function AbaConfiguracoes() {
   const handleRestaurarPadrao = () => {
     if (!window.confirm("Restaurar todos os recursos, efeitos e palavras para o padrão inicial?")) return;
     // Company legal data is not an effect preset; keep it when restoring defaults.
-    setRascunho({ ...CONFIG_PADRAO, dados_legais: rascunho.dados_legais });
+    setRascunho({ ...CONFIG_PADRAO, dados_legais: rascunho.dados_legais, versao: rascunho.versao });
     toast.info("Padrão restaurado no rascunho. Clique em Salvar para publicar.");
   };
 
@@ -114,18 +132,21 @@ export function AbaConfiguracoes() {
         </div>
       </div>
 
+      <SeletorVersao atual={query.data?.dados.versao ?? "completa"} salvando={salvando} onConfirmar={handleVersao} />
+
       <CamposDadosLegais valor={rascunho.dados_legais} desabilitado={salvando}
         onChange={(dados_legais) => setRascunho({ ...rascunho, dados_legais })} />
 
       <CamposRecursos
         geral={rascunho.recursos}
         onChangeGeral={(recursos) => setRascunho({ ...rascunho, recursos })}
+        versao={query.data?.dados.versao ?? "completa"}
         desabilitado={salvando}
       />
       <CamposEfeitosIniciais valor={rascunho.efeitos_iniciais} desabilitado={salvando}
         onChange={(efeitos_iniciais) => setRascunho({ ...rascunho, efeitos_iniciais })} />
 
-      {rascunho.recursos.brinde.ativo && rascunho.recursos.brinde.tipo === "codigos_individuais" && (
+      {(query.data?.dados.versao ?? "completa") === "completa" && rascunho.recursos.brinde.ativo && rascunho.recursos.brinde.tipo === "codigos_individuais" && (
         <GestaoCupons />
       )}
 

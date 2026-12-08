@@ -11,7 +11,8 @@ import {
   type ErroCameraTipo,
 } from "@/filtro/camera/gerenciadorCamera";
 import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
-import { ehNavegadorDeApp, salvarCodigoLojaDaUrl } from "@/filtro/puros/ambiente";
+import { aplicarCodigoLojaDaVersao, ehNavegadorDeApp, extrairCodigoLoja } from "@/filtro/puros/ambiente";
+import { capacidadesDaVersao } from "@/filtro/puros/versoes";
 import { iniciarRoleta, type EstadoRoleta } from "@/filtro/puros/roleta";
 import { TelaAbertura } from "./TelaAbertura";
 import { TelaCamera, type ResultadoCapturaCamera } from "./TelaCamera";
@@ -60,7 +61,8 @@ export default function AppFiltroRevelar() {
   const [boomerangStatus, setBoomerangStatus] = useState<"inativo" | "montando" | "pronto">("inativo");
   const boomerangIdRef = useRef(0);
   const telaNavegadorRegistradaRef = useRef(false);
-  const modoQuiosque = quiosquePorUrl || config.recursos.quiosque.ativo;
+  const capacidades = capacidadesDaVersao(config.versao);
+  const modoQuiosque = capacidades.quiosque && (quiosquePorUrl || config.recursos.quiosque.ativo);
 
   const gerenciadorRef = useRef<GerenciadorCamera | null>(null);
   const aberturaEmAndamentoRef = useRef(false);
@@ -83,17 +85,23 @@ export default function AppFiltroRevelar() {
 
   // Lê ?loja=CODIGO da URL e guarda em sessionStorage
   useEffect(() => {
-    const loja = salvarCodigoLojaDaUrl();
-    setCodigoLoja(loja);
+    // A loja só é lida/guardada depois de saber a versão (Light e SC ignoram ?loja=).
+    let lojaLembrada: string | null = null;
+    try { lojaLembrada = sessionStorage.getItem("revelar_codigo_loja"); } catch { /* opcional */ }
+    const lojaCandidata = extrairCodigoLoja(window.location.search) ?? lojaLembrada;
     const pararMetricas = iniciarColetorMetricas();
-    registrarEvento({ tipo: "abriu", loja });
     let ativo = true;
-    void carregarConfiguracaoAtiva(loja).then((carregada) => {
+    void carregarConfiguracaoAtiva(lojaCandidata).then((carregada) => {
       if (!ativo) return;
+      const loja = aplicarCodigoLojaDaVersao(capacidadesDaVersao(carregada.versao).lojas);
+      setCodigoLoja(loja);
+      registrarEvento({ tipo: "abriu", loja });
       setConfig(carregada);
       if (aplicarConfiguracao(carregada.efeitos_iniciais)) roletaRef.current = null;
       definirMetricasAtivas(carregada.recursos.metricas.ativo);
-      if (carregada.recursos.quiosque.ativo && telaRef.current === "abertura") {
+      if (!capacidadesDaVersao(carregada.versao).quiosque && telaRef.current === "descanso") {
+        navegar("abertura", true);
+      } else if (carregada.recursos.quiosque.ativo && telaRef.current === "abertura") {
         navegar("descanso", true);
       }
     });
@@ -333,6 +341,7 @@ export default function AppFiltroRevelar() {
           roletaRef={roletaRef}
           ultimaSurpresaRef={ultimaSurpresaRef}
           onInicio={inicio}
+          apenasMolduras={!capacidades.efeitosExtras}
         />
       )}
 
@@ -354,7 +363,9 @@ export default function AppFiltroRevelar() {
           recursos={config.recursos}
           loja={codigoLoja}
           modoQuiosque={modoQuiosque}
-          mostrarCadastro={config.recursos.cadastro.ativo && dadosLegaisCompletos(config.dados_legais)}
+          mostrarCadastro={capacidades.cadastro && config.recursos.cadastro.ativo && dadosLegaisCompletos(config.dados_legais)}
+          privacidadeSimples={!capacidades.lgpdCompleta}
+          produtosSemLoja={!capacidades.lojas}
           dadosLegais={config.dados_legais}
           onTirarOutra={handleTirarOutra}
           onInicio={inicio}

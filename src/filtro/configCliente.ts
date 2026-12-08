@@ -5,6 +5,7 @@ import {
   mesclarConfiguracoes,
   type ConfiguracaoSistema,
 } from "@/lib/config-dinamica";
+import { configuracaoDaVersao } from "@/filtro/puros/versoes";
 
 const CHAVE_STORAGE = "revelar_config_ativa_v2";
 const TIMEOUT_MS = 2000;
@@ -36,8 +37,10 @@ export function lerConfiguracaoCache(codigoLoja: string | null): ConfiguracaoSis
     const bruto = sessionStorage.getItem(CHAVE_STORAGE);
     if (!bruto) return null;
     const parsed = JSON.parse(bruto) as CacheConfig;
-    if ((parsed.loja ?? null) !== (codigoLoja?.toLowerCase() ?? null)) return null;
-    return mesclarConfiguracoes(CONFIG_PADRAO, parsed.config);
+    const mesclada = mesclarConfiguracoes(CONFIG_PADRAO, parsed.config);
+    // Fora da Completa a loja é ignorada, então o cache sem loja vale para qualquer link.
+    if (mesclada.versao === "completa" && (parsed.loja ?? null) !== (codigoLoja?.toLowerCase() ?? null)) return null;
+    return configuracaoDaVersao(mesclada);
   } catch {
     return null;
   }
@@ -59,36 +62,27 @@ function salvarConfiguracaoCache(codigoLoja: string | null, config: Configuracao
 export async function carregarConfiguracaoAtiva(
   codigoLoja: string | null,
 ): Promise<ConfiguracaoSistema> {
-  const fallback = lerConfiguracaoCache(codigoLoja) ?? CONFIG_PADRAO;
+  const fallback = lerConfiguracaoCache(codigoLoja) ?? configuracaoDaVersao(CONFIG_PADRAO);
   const recente = lerConfiguracaoCacheRecente(codigoLoja);
   const slugLoja = codigoLoja?.trim().toLowerCase() || null;
 
   const busca = (async (): Promise<ConfiguracaoSistema> => {
-    const [resConfig, resLoja] = await Promise.all([
-      supabase.from("configuracoes").select("dados").eq("id", 1).maybeSingle(),
-      slugLoja
-        ? supabase
-            .from("lojas")
-            .select("ajustes")
-            .eq("codigo", slugLoja)
-            .eq("ativa", true)
-            .maybeSingle()
-        : Promise.resolve({ data: null, error: null }),
-    ]);
-
-    if (resConfig.error) registrarErroApp("abertura", resConfig.error);
-    if (resLoja.error) registrarErroApp("abertura", resLoja.error);
-    if (resConfig.error && (!slugLoja || resLoja.error)) {
+    const resConfig = await supabase.from("configuracoes").select("dados").eq("id", 1).maybeSingle();
+    if (resConfig.error) {
+      registrarErroApp("abertura", resConfig.error);
       return fallback;
     }
+    const geral = mesclarConfiguracoes(CONFIG_PADRAO, resConfig.data?.dados);
+    // Light e SC não leem lojas: a versão vem antes de qualquer ajuste por loja.
+    const usaLoja = geral.versao === "completa" && slugLoja !== null;
+    const resLoja = usaLoja
+      ? await supabase.from("lojas").select("ajustes").eq("codigo", slugLoja).eq("ativa", true).maybeSingle()
+      : { data: null, error: null };
+    if (resLoja.error) registrarErroApp("abertura", resLoja.error);
 
-    const mesclada = mesclarConfiguracoes(
-      CONFIG_PADRAO,
-      resConfig.data?.dados,
-      resLoja.data?.ajustes,
-    );
-    salvarConfiguracaoCache(slugLoja, mesclada);
-    return mesclada;
+    const mesclada = mesclarConfiguracoes(CONFIG_PADRAO, resConfig.data?.dados, resLoja.data?.ajustes);
+    salvarConfiguracaoCache(usaLoja ? slugLoja : null, mesclada);
+    return configuracaoDaVersao(mesclada);
   })();
 
   if (recente) {

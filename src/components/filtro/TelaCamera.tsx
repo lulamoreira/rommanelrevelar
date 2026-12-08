@@ -73,6 +73,8 @@ export interface TelaCameraProps {
   onMudarModo: (modo: ModoCamera) => void;
   timerValor: ValorTimer;
   onMudarTimer: (timer: ValorTimer) => void;
+  /** Versão Light: só molduras e foto (sem outras categorias nem vídeo). */
+  apenasMolduras?: boolean;
 }
 
 export function TelaCamera({
@@ -90,6 +92,7 @@ export function TelaCamera({
   onMudarModo,
   timerValor: timerEscolhido,
   onMudarTimer,
+  apenasMolduras = false,
 }: TelaCameraProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const efeitosRef = useRef(efeitos);
@@ -673,7 +676,8 @@ export function TelaCamera({
           categoriaSorteio={surpresa.categoria}
           reveleSeAtivo={recursos.revele_se.ativo}
           onReveleSe={() => { if (surpresa.ativo) cancelarContagem(); void surpresa.iniciar(); }}
-          suportaVideo={modo === "foto" && suporteVideo.suportado}
+          suportaVideo={!apenasMolduras && modo === "foto" && suporteVideo.suportado}
+          categorias={apenasMolduras ? ["moldura"] : undefined}
           onTirarFoto={() => void handleTirarFoto()}
           onIniciarVideo={handleIniciarVideo}
           onPararVideo={() => void finalizarGravacao()}

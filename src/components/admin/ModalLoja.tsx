@@ -13,10 +13,15 @@ import type { Tables } from "@/integrations/supabase/types";
 import { CamposRecursos } from "./CamposRecursos";
 import { EditorPalavras } from "./EditorPalavras";
 import { CamposEfeitosIniciais } from "./CamposEfeitosIniciais";
+import { QrLink } from "./QrLink";
+import { gerarCodigoLoja } from "@/filtro/puros/importacaoLojas";
+import { urlLoja } from "@/lib/config-dinamica";
 
 export interface ModalLojaProps {
   lojaInicial: Tables<"lojas"> | null;
   configGeral: ConfiguracaoSistema;
+  /** Códigos já usados, para gerar um código novo único. */
+  codigosExistentes?: readonly string[];
   salvando: boolean;
   onFechar: () => void;
   onSalvar: (payload: {
@@ -35,11 +40,11 @@ export interface ModalLojaProps {
 export function ModalLoja({
   lojaInicial,
   configGeral,
+  codigosExistentes = [],
   salvando,
   onFechar,
   onSalvar,
 }: ModalLojaProps) {
-  const [codigo, setCodigo] = useState(lojaInicial?.codigo ?? "");
   const [nome, setNome] = useState(lojaInicial?.nome ?? "");
   const [cidade, setCidade] = useState(lojaInicial?.cidade ?? "");
   const [uf, setUf] = useState(lojaInicial?.uf ?? "SP");
@@ -48,6 +53,8 @@ export function ModalLoja({
     (lojaInicial?.ajustes as AjustesLoja | undefined) ?? {},
   );
   const [erro, setErro] = useState("");
+  // Código gerado de nome+cidade em lojas novas; lojas existentes mantêm o código (links antigos).
+  const codigo = lojaInicial?.codigo ?? gerarCodigoLoja(nome, cidade, new Set(codigosExistentes));
 
   const usaPalavrasGerais = ajustes.palavras === undefined;
 
@@ -84,16 +91,6 @@ export function ModalLoja({
         <form onSubmit={(e) => void handleSubmit(e)} className="admin-modal-body space-y-6">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <label className="admin-label">
-              Código (slug da URL)
-              <Input
-                value={codigo}
-                placeholder="ex.: shopping-morumbi"
-                maxLength={32}
-                disabled={salvando}
-                onChange={(e) => setCodigo(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
-              />
-            </label>
-            <label className="admin-label">
               Nome da loja
               <Input
                 value={nome}
@@ -127,10 +124,18 @@ export function ModalLoja({
 
           <label className="inline-flex items-center gap-2 text-sm font-medium">
             <input type="checkbox" checked={ativa} onChange={(e) => setAtiva(e.target.checked)} />
-            Loja ativa (carrega os ajustes pelo ?loja=)
+            Loja ativa (aparece para a cliente escolher no cadastro)
           </label>
 
-          <div className="border-t pt-4">
+          <details className="border-t pt-4">
+            <summary className="cursor-pointer text-base font-semibold">Avançado (opcional)</summary>
+            <div className="mt-4 space-y-6">
+            <div>
+              <h4 className="text-base font-semibold mb-1">Link e QR code desta loja</h4>
+              <p className="admin-secondary mb-3">Opcional. Código: <code>{codigo || "—"}</code></p>
+              {codigo && <QrLink url={urlLoja(codigo)} nomeArquivo={`qr-revelar-${codigo}`} titulo={`QR code da loja ${nome}`} />}
+            </div>
+          <div>
             <h4 className="text-base font-semibold mb-1">Ajustes específicos desta loja</h4>
             <p className="admin-secondary mb-4">
               Deixe “Usar geral” marcado para herdar automaticamente as configurações globais.
@@ -140,6 +145,7 @@ export function ModalLoja({
               ajustes={ajustes.recursos}
               desabilitado={salvando}
               onChangeAjustes={(recursos) => setAjustes({ ...ajustes, recursos })}
+              versao={configGeral.versao}
             />
           </div>
 
@@ -176,6 +182,8 @@ export function ModalLoja({
               </div>
             )}
           </section>
+            </div>
+          </details>
 
           {erro && (
             <p role="alert" className="admin-error">

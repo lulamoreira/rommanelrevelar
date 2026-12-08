@@ -3,6 +3,7 @@ import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { DadosLegais } from "@/lib/dados-legais";
 import { ConteudoPolitica } from "./ConteudoPolitica";
+import { AvisoPrivacidadeSimples } from "./AvisoPrivacidadeSimples";
 
 export interface FolhaPoliticaProps {
   dadosLegais: DadosLegais;
@@ -11,10 +12,12 @@ export interface FolhaPoliticaProps {
   onVoltar: () => void;
   /** Dentro de uma folha já modal (cadastro): ocupa a folha em vez da tela. */
   inline?: boolean;
+  /** Versões sem coleta de dados (Light/SC) mostram só o aviso simples. */
+  simples?: boolean;
 }
 
 /** Política em tela cheia dentro do app: o que estava aberto por baixo continua intacto. */
-export function FolhaPolitica({ dadosLegais, validadeHoras, rotuloVoltar = "Voltar", onVoltar, inline = false }: FolhaPoliticaProps) {
+export function FolhaPolitica({ dadosLegais, validadeHoras, rotuloVoltar = "Voltar", onVoltar, inline = false, simples = false }: FolhaPoliticaProps) {
   const botao = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     botao.current?.focus();
@@ -30,7 +33,7 @@ export function FolhaPolitica({ dadosLegais, validadeHoras, rotuloVoltar = "Volt
         </Button>
       </header>
       <div className="politica-folha-corpo">
-        <ConteudoPolitica dadosLegais={dadosLegais} validadeHoras={validadeHoras} />
+        {simples ? <AvisoPrivacidadeSimples /> : <ConteudoPolitica dadosLegais={dadosLegais} validadeHoras={validadeHoras} />}
         <Button type="button" onClick={onVoltar} className="btn-primario-campanha mt-6 w-full">{rotuloVoltar}</Button>
       </div>
     </div>

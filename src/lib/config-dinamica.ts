@@ -3,8 +3,11 @@ import { PALAVRAS_ESTILO } from "@/config/filtro";
 import { EFEITOS_INICIAIS_PADRAO, mesclarEfeitosIniciais, schemaEfeitosIniciais } from "./efeitos-iniciais";
 import { DADOS_LEGAIS_PADRAO, lerDadosLegais, schemaDadosLegais } from "./dados-legais";
 import { DICAS_POSE_PADRAO, MAX_DICA_POSE, mesclarDicasPose } from "@/filtro/puros/dicasPose";
+import { VERSOES_FILTRO, normalizarVersao } from "@/filtro/puros/versoes";
 
 export const LINK_BASE_LOJA = "https://rommanelrevelar.lovable.app";
+/** Único QR code da campanha (sem ?loja=). */
+export const LINK_CAMPANHA = "https://rommanelrevelar.app";
 export const MIN_PALAVRAS = 4;
 export const MAX_PALAVRAS = 16;
 export const MAX_TAMANHO_PALAVRA = 12;
@@ -76,6 +79,8 @@ export const schemaRecursos = z.object({
 });
 
 export const schemaConfiguracao = z.object({
+  /** Versão no ar; vence configuração geral e ajustes de loja. */
+  versao: z.enum(VERSOES_FILTRO).default("completa"),
   recursos: schemaRecursos,
   palavras: schemaListaPalavras,
   dicas_pose: z.record(schemaPalavra, z.string().trim().max(MAX_DICA_POSE)).default({ ...DICAS_POSE_PADRAO }),
@@ -162,6 +167,7 @@ export function brindeAtivoParaLoja(brinde: BrindeConfig, loja: string | null): 
 }
 
 export const CONFIG_PADRAO: ConfiguracaoSistema = {
+  versao: "completa",
   recursos: {
     revelacao_animada: true,
     revele_se: { ativo: true, contagem_segundos: 3, aviso_segundos: 3 },
@@ -244,6 +250,7 @@ function aplicarParcial(base: ConfiguracaoSistema, camada: unknown): Configuraca
 
   const palavrasParsed = schemaListaPalavras.safeParse(obj["palavras"]);
   return {
+    versao: obj["versao"] === undefined ? base.versao : normalizarVersao(obj["versao"]),
     recursos,
     palavras: palavrasParsed.success ? palavrasParsed.data : base.palavras,
     dicas_pose: mesclarDicasPose(base.dicas_pose, obj["dicas_pose"]),
@@ -263,5 +270,5 @@ export function mesclarConfiguracoes(
 ): ConfiguracaoSistema {
   const comGeral = aplicarParcial(padrao, geral);
   // Legal data belongs to the company, so store adjustments never override it.
-  return { ...aplicarParcial(comGeral, ajustesLoja), dados_legais: comGeral.dados_legais };
+  return { ...aplicarParcial(comGeral, ajustesLoja), dados_legais: comGeral.dados_legais, versao: comGeral.versao };
 }

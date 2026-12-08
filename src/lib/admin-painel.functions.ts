@@ -101,9 +101,9 @@ export const listarCodigosLojasAdmin = createServerFn({ method: "GET" })
     await exigirAdmin(context.supabase, context.userId);
     const { data, error } = await context.supabase
       .from("lojas")
-      .select("codigo, nome, ativa")
+      .select("codigo, nome, cidade, uf, ativa")
       .order("nome", { ascending: true })
-      .limit(500);
+      .limit(5000);
     if (error) throw new Error("Não foi possível listar as lojas.");
     return data ?? [];
   });
@@ -149,6 +149,30 @@ export const salvarLojaAdmin = createServerFn({ method: "POST" })
       throw new Error("Não foi possível criar a loja.");
     }
     return criada;
+  });
+
+const importarLojasSchema = z.object({
+  lojas: z.array(z.object({
+    codigo: schemaLojaInput.shape.codigo,
+    nome: schemaLojaInput.shape.nome,
+    cidade: schemaLojaInput.shape.cidade,
+    uf: schemaLojaInput.shape.uf,
+  })).min(1).max(1000),
+});
+
+/** Cria em lote as lojas confirmadas na prévia; códigos já existentes são ignorados. */
+export const importarLojasAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => importarLojasSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await exigirAdmin(context.supabase, context.userId);
+    const linhas = data.lojas.map((l) => ({ ...l, ativa: true, ajustes: {} as NonNullable<Json> }));
+    const { data: criadas, error } = await context.supabase
+      .from("lojas")
+      .upsert(linhas, { onConflict: "codigo", ignoreDuplicates: true })
+      .select("id");
+    if (error) throw new Error("Não foi possível importar as lojas.");
+    return { criadas: criadas?.length ?? 0 };
   });
 
 export const alternarAtivaLojaAdmin = createServerFn({ method: "POST" })

@@ -33,6 +33,10 @@ export interface TelaResultadoProps {
   cadastroAberto?: boolean;
   onCadastroChange?: (aberto: boolean) => void;
   dadosLegais?: DadosLegais;
+  /** Light/SC: aviso simples em vez da política completa. */
+  privacidadeSimples?: boolean;
+  /** SC: produtos ignoram o filtro de lojas. */
+  produtosSemLoja?: boolean;
 }
 
 export function TelaResultado({
@@ -53,6 +57,8 @@ export function TelaResultado({
   cadastroAberto = false,
   onCadastroChange,
   dadosLegais = DADOS_LEGAIS_PADRAO,
+  privacidadeSimples = false,
+  produtosSemLoja = false,
 }: TelaResultadoProps) {
   const [politicaAberta, setPoliticaAberta] = useState(false);
   const [selecao, setSelecao] = useState<"foto" | "boomerang">("foto");
@@ -77,7 +83,7 @@ export function TelaResultado({
           aplique: efeitos.aplique ?? "nenhum",
           palavra: efeitos.palavraAtiva ? efeitos.palavraEscolhida : null,
         });
-      } else if (resultado === "baixado" || resultado === "salvo_menu") {
+      } else if (resultado === "baixado" || resultado === "salvo_menu" || resultado === "salvo_pasta" || resultado === "baixado_desktop") {
         registrarEvento({
           tipo: "baixou",
           modo: modoAtivo,
@@ -205,6 +211,7 @@ export function TelaResultado({
             <CarrosselProdutos
               palavra={palavraRecomendacao}
               loja={loja}
+              ignorarLojas={produtosSemLoja}
               maxProdutos={recursos.combina_com.max_produtos}
               moldura={efeitos.moldura}
               aplique={efeitos.aplique ?? "nenhum"}
@@ -254,7 +261,7 @@ export function TelaResultado({
         </Suspense>
       )}
       {politicaAberta && (
-        <FolhaPolitica dadosLegais={dadosLegais} validadeHoras={recursos.quiosque.validade_horas} onVoltar={() => setPoliticaAberta(false)} />
+        <FolhaPolitica simples={privacidadeSimples} dadosLegais={dadosLegais} validadeHoras={recursos.quiosque.validade_horas} onVoltar={() => setPoliticaAberta(false)} />
       )}
     </main>
   );

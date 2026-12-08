@@ -34,10 +34,12 @@ export function selecionarProdutosCombinaCom(
   palavra: string | null,
   loja: string | null,
   maxProdutos: number,
+  ignorarLojas = false,
 ): ProdutoVitrine[] {
   if (maxProdutos <= 0) return [];
   const ativos = produtos
-    .filter((p) => p.ativo && produtoPertenceALoja(p.lojas, loja))
+    .filter((p) => p.ativo && p.imagem_url?.trim() && p.link?.trim()
+      && (ignorarLojas || produtoPertenceALoja(p.lojas, loja)))
     .slice()
     .sort((a, b) => a.ordem - b.ordem);
 

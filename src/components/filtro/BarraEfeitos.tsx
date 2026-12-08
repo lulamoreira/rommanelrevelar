@@ -26,11 +26,13 @@ export interface BarraEfeitosProps extends Omit<QuickTakeProps, "bloqueado"> {
   onAtualizar: (parcial: Partial<EstadoEfeitos>) => void;
   onSortearPalavra: () => void;
   onEscolherPalavra: (palavra: string) => void;
+  /** Categorias visíveis (padrão: todas). */
+  categorias?: readonly CategoriaEfeito[] | undefined;
 }
 export function BarraEfeitos({ efeitos, palavras, quadroRef, gravando, onAtualizar,
   onSortearPalavra, onEscolherPalavra, progressoVideo, capturandoFoto, ocultarLaterais,
   sorteando, categoriaSorteio, reveleSeAtivo, onReveleSe, suportaVideo,
-  onTirarFoto, onIniciarVideo, onPararVideo }: BarraEfeitosProps) {
+  onTirarFoto, onIniciarVideo, onPararVideo, categorias }: BarraEfeitosProps) {
   const [categoria, setCategoria] = useState<CategoriaEfeito>("moldura");
   const [sorteioPalavra, setSorteioPalavra] = useState(false);
   const [dica, setDica] = useState(false);
@@ -76,7 +78,7 @@ export function BarraEfeitos({ efeitos, palavras, quadroRef, gravando, onAtualiz
     onSelecionar: (id) => { const o = opcoes.find((item) => item.id === id); if (o) selecionar(o); } });
   return (
     <div className={cn("camera-effects", ocultarLaterais && "is-capturing", sorteando && "is-surprise")}>
-      <CategoriasEfeitos categoria={categoria} bloqueado={bloqueado} onMudar={mudar} />
+      <CategoriasEfeitos categoria={categoria} bloqueado={bloqueado} onMudar={mudar} visiveis={categorias} />
       <div className="camera-selected-name" aria-live={sorteando ? "off" : "polite"}><span key={nome}>{nome}</span></div>
       <div className="camera-carousel-row">
         <div key={categoria} ref={trilhoOpcoesRef} role="listbox" aria-label={`Opções de ${categoria}`}

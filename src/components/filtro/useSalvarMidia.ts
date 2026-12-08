@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MidiaCapturada } from "@/filtro/captura/capturaMidia";
-import { criarArquivoMidia, dicaSalvar, executarAcaoMidia, type AcaoMidia, type ResultadoCompartilhamento } from "@/filtro/compartilhar";
+import { CONSULTA_DESKTOP, ehDesktopMoldura } from "@/lib/moldura-desktop";
+import { DICA_DOWNLOADS_DESKTOP, criarArquivoMidia, dicaSalvar, executarAcaoMidia, type AcaoMidia, type ResultadoCompartilhamento } from "@/filtro/compartilhar";
 import { toast } from "sonner";
 import { registrarErroApp } from "@/filtro/errosApp";
 
@@ -38,12 +39,15 @@ export function useSalvarMidia(midia: MidiaCapturada | null, onResultado?: (resu
     if (!midia || !arquivo || ocupado) return;
     // No await, fetching or file conversion before the native share call.
     const promessa = executarAcaoMidia(midia, arquivo, acao, () => mostrarDica(dicaSalvar(midia)),
-      () => toast.error("O menu não abriu. Vamos tentar salvar de outra forma."));
+      () => toast.error("O menu não abriu. Vamos tentar salvar de outra forma."),
+      ehDesktopMoldura(window.matchMedia?.(CONSULTA_DESKTOP).matches ?? false, navigator.maxTouchPoints ?? 0));
     setOcupado(true);
     void promessa.then((resultado) => {
       if (!ativo.current) return;
       setOcupado(false);
       if (resultado === "baixado") mostrarDica(midia.tipo === "video" ? "Vídeo salvo em Downloads" : "Foto salva em Downloads");
+      if (resultado === "baixado_desktop") mostrarDica(DICA_DOWNLOADS_DESKTOP);
+      if (resultado === "salvo_pasta") mostrarDica(midia.tipo === "video" ? "Vídeo salvo" : "Foto salva");
       if (resultado === "sobreposicao") { setDica(null); abrirSobreposicao(); }
       if (resultado === "cancelado") setDica(null);
       onResultado?.(resultado);

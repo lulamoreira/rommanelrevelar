@@ -59,3 +59,4 @@ use the editor.
 - The web app is manifest-only (no service worker) to avoid stale cached versions after publishing.
 - Fixed filter images (apliques, marca) are bundler imports from src/assets/filtro for hashed 1-year caching; only optional moldura PNGs stay in public/filtro/molduras.
 - The face model singleton warms up on idle after the camera mounts (skipped on saveData/2g); a preload failure is cleared so real use retries. Config uses sessionStorage stale-while-revalidate under 10 minutes.
+- Versions (light/sc/completa) live in configuracoes.dados.versao and only switch features off via configuracaoDaVersao on the client and checks in registrar_cadastro/quiosque storage policy; admin never saves forced values, so returning to Completa restores everything.

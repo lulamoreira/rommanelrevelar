@@ -93,3 +93,9 @@
 - [x] Ampliar o aviso para 3 s configuráveis, com progresso, opção de pular e configurações gerais/por loja.
 - [x] Suavizar contagem, sorteio sem giro de luz, selo Sorteado, flashes e intervalo entre poses da Cabine.
 - [x] Atualizar testes e validar Revele-se e Cabine em 393/360 px, toque para pular, movimento reduzido e campos do admin.
+
+# Versões do filtro, lojas simplificadas e salvar no desktop
+- [x] Versão no ar (Light/SC/Completa) com prioridade sobre config/loja, bloqueio no banco e aviso de privacidade simples.
+- [x] QR único da campanha, loja escolhida no cadastro, código automático e importação com prévia.
+- [x] Salvar no desktop com "Salvar como" ou download com dica; testes Vitest (238 aprovados).
+- [ ] Conferir no navegador real cada versão e o "Salvar como" no Chrome/Safari do Mac.

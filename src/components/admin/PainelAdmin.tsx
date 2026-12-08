@@ -18,6 +18,7 @@ import { AbaErros } from "./AbaErros";
 import { AbaLgpd } from "./AbaLgpd";
 import { obterConfiguracaoAdmin } from "@/lib/admin-painel.functions";
 import { pendenciasDadosLegais } from "@/lib/dados-legais";
+import { NOMES_VERSAO, capacidadesDaVersao } from "@/filtro/puros/versoes";
 import type { Tables } from "@/integrations/supabase/types";
 
 type AbaAdmin = "resultados" | "cadastros" | "lojas" | "produtos" | "configuracoes" | "lgpd" | "erros" | "diagnostico";
@@ -59,14 +60,22 @@ function ConteudoAdmin({ onSair }: { onSair: () => Promise<void> }) {
   const [aba, setAba] = useState<AbaAdmin>("resultados");
   const obterConfig = useServerFn(obterConfiguracaoAdmin);
   const config = useQuery({ queryKey: ["admin-configuracoes"], queryFn: () => obterConfig(), staleTime: 30_000 });
-  const faltasLegais = config.data ? pendenciasDadosLegais(config.data.dados.dados_legais) : [];
+  const versao = config.data?.dados.versao ?? "completa";
+  const capacidades = capacidadesDaVersao(versao);
+  // A exigência de dados legais só vale na Completa (única versão que coleta dados).
+  const faltasLegais = config.data && capacidades.lgpdCompleta ? pendenciasDadosLegais(config.data.dados.dados_legais) : [];
+  const abas = ABAS.filter((a) => (a.id !== "lojas" || capacidades.lojas) && (a.id !== "lgpd" || capacidades.lgpdCompleta)
+    && (a.id !== "produtos" || capacidades.produtos));
+  const abaAtiva = abas.some((a) => a.id === aba) ? aba : "configuracoes";
 
   return (
     <main className="admin-page min-h-dvh">
       <header className="admin-header">
         <div>
           <p className="admin-eyebrow">ROMMANEL · COLEÇÃO REVELAR</p>
-          <h1 className="mt-2 text-3xl font-semibold">Painel de Controle</h1>
+          <h1 className="mt-2 flex flex-wrap items-center gap-3 text-3xl font-semibold">Painel de Controle
+            {config.data && <span className="rounded-full border border-primary bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">Versão no ar: {NOMES_VERSAO[versao]}</span>}
+          </h1>
         </div>
         <div className="flex gap-2">
           <Button variant="ghost" size="icon" aria-label="Sair do painel" title="Sair" onClick={() => void onSair()}>
@@ -87,13 +96,13 @@ function ConteudoAdmin({ onSair }: { onSair: () => Promise<void> }) {
 
       <nav aria-label="Seções do painel" className="admin-tabs-bar">
         <div className="admin-tabs-inner" role="tablist">
-          {ABAS.map((item) => (
+          {abas.map((item) => (
             <button
               key={item.id}
               type="button"
               role="tab"
-              aria-selected={aba === item.id}
-              className={`admin-tab-btn ${aba === item.id ? "is-active" : ""}`}
+              aria-selected={abaAtiva === item.id}
+              className={`admin-tab-btn ${abaAtiva === item.id ? "is-active" : ""}`}
               onClick={() => setAba(item.id)}
             >
               {item.rotulo}
@@ -103,14 +112,14 @@ function ConteudoAdmin({ onSair }: { onSair: () => Promise<void> }) {
       </nav>
 
       <div className="admin-inner">
-        {aba === "resultados" && <AbaResultados />}
-        {aba === "cadastros" && <AbaCadastros />}
-        {aba === "lojas" && <AbaLojas />}
-        {aba === "produtos" && <AbaProdutos />}
-        {aba === "configuracoes" && <AbaConfiguracoes />}
-        {aba === "lgpd" && <AbaLgpd />}
-        {aba === "erros" && <AbaErros />}
-        {aba === "diagnostico" && <AbaDiagnostico />}
+        {abaAtiva === "resultados" && <AbaResultados />}
+        {abaAtiva === "cadastros" && <AbaCadastros />}
+        {abaAtiva === "lojas" && <AbaLojas />}
+        {abaAtiva === "produtos" && <AbaProdutos />}
+        {abaAtiva === "configuracoes" && <AbaConfiguracoes />}
+        {abaAtiva === "lgpd" && <AbaLgpd />}
+        {abaAtiva === "erros" && <AbaErros />}
+        {abaAtiva === "diagnostico" && <AbaDiagnostico />}
       </div>
     </main>
   );
