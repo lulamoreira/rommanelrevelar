@@ -291,6 +291,48 @@ export function AbaDiagnostico() {
     } catch (e) {
       resultados.push({ id: "erro-app", nome: "Inserir erro de teste (anônimo)", status: "erro", detalhe: e instanceof Error ? e.message : "Não foi possível inserir erro de teste." });
     }
+    // Storage: listagem de produtos não deve expor arquivos a visitantes
+    try {
+      const { data, error } = await anon.storage.from("produtos").list("", { limit: 5 });
+      const ok = !!error || !data || data.length === 0;
+      resultados.push({ id: "produtos-listagem", nome: "Listar produtos (deve ser recusado ou vazio)", status: ok ? "ok" : "erro",
+        detalhe: ok ? "Listagem anônima bloqueada." : `Visitante listou ${data.length} arquivo(s).` });
+    } catch {
+      resultados.push({ id: "produtos-listagem", nome: "Listar produtos (deve ser recusado ou vazio)", status: "ok", detalhe: "Listagem anônima recusada." });
+    }
+
+    const caminhoQuiosque = (ext: string) => `${Math.floor(Date.now() / 1000) + 3600}/${crypto.randomUUID()}.${ext}`;
+    try {
+      const { error } = await anon.storage.from("quiosque")
+        .upload(caminhoQuiosque("txt"), new Blob(["diagnostico"], { type: "text/plain" }), { contentType: "text/plain" });
+      resultados.push({ id: "quiosque-texto", nome: "Enviar arquivo de texto ao quiosque (deve ser recusado)", status: error ? "ok" : "erro",
+        detalhe: error ? "Envio recusado, como esperado." : "Arquivo de texto foi aceito — verifique as regras." });
+    } catch {
+      resultados.push({ id: "quiosque-texto", nome: "Enviar arquivo de texto ao quiosque (deve ser recusado)", status: "ok", detalhe: "Envio recusado." });
+    }
+
+    try {
+      const [{ data: cfg }, { data: lojasQ }] = await Promise.all([
+        anon.from("configuracoes").select("dados").eq("id", 1).maybeSingle(),
+        anon.from("lojas").select("ajustes").eq("ativa", true).limit(1000),
+      ]);
+      const ligado = (d: unknown): boolean => {
+        const r = (d as { recursos?: { quiosque?: { ativo?: unknown } } } | null)?.recursos?.quiosque?.ativo;
+        return r === true;
+      };
+      const algumAtivo = ligado(cfg?.dados) || (lojasQ ?? []).some((l) => ligado(l.ajustes));
+      if (algumAtivo) {
+        resultados.push({ id: "quiosque-desligado", nome: "Quiosque desligado: envio JPEG recusado", status: "ok", detalhe: "Ignorado: há quiosque ativo." });
+      } else {
+        const { error } = await anon.storage.from("quiosque")
+          .upload(caminhoQuiosque("jpg"), new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: "image/jpeg" }), { contentType: "image/jpeg" });
+        resultados.push({ id: "quiosque-desligado", nome: "Quiosque desligado: envio JPEG recusado", status: error ? "ok" : "erro",
+          detalhe: error ? "Envio recusado, como esperado." : "JPEG aceito com quiosque desligado — verifique as regras." });
+      }
+    } catch (e) {
+      resultados.push({ id: "quiosque-desligado", nome: "Quiosque desligado: envio JPEG recusado", status: "erro", detalhe: e instanceof Error ? e.message : "Falha no teste." });
+    }
+
     setItens(resultados);
     setRodando(false);
   };

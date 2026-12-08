@@ -303,13 +303,13 @@ export function CamposRecursos({
                     <Input
                       type="number"
                       min={1}
-                      max={168}
+                      max={48}
                       value={quiosque.validade_horas}
                       disabled={desabilitado}
                       onChange={(e) =>
                         atualizar("quiosque", {
                           ...quiosque,
-                          validade_horas: Math.max(1, Math.min(168, Number(e.target.value) || 24)),
+                          validade_horas: Math.max(1, Math.min(48, Number(e.target.value) || 24)),
                         })
                       }
                     />

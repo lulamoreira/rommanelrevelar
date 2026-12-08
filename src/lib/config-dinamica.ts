@@ -51,7 +51,7 @@ export const schemaRecursos = z.object({
   quiosque: z.object({
     ativo: z.boolean(),
     descanso_segundos: z.number().int().min(10).max(600),
-    validade_horas: z.number().int().min(1).max(168),
+    validade_horas: z.number().int().min(1).max(48),
   }),
   brinde: z.object({
     ativo: z.boolean().default(false),
