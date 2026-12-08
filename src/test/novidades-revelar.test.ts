@@ -4,7 +4,7 @@ import { apliqueSeguro, bloqueiosAplique, normalizarAplique, resolverColisaoApli
 import { calcularDestinoPalavra, intersecta, obterRetanguloPalavra } from "@/filtro/puros/posicaoPalavra";
 import { diaSaoPaulo, gerarCsvCadastros, mascararTelefone, prepararCadastro, schemaCadastro } from "@/lib/cadastro-schema";
 
-const entrada = { nome: "Lula Moreira", telefone: "(11) 99999-1234", email: "LULA@EXAMPLE.COM", aceite_termos: true, empresa: "" };
+const entrada = { nome: "Lula Moreira", telefone: "(11) 99999-1234", email: "LULA@EXAMPLE.COM", aceite_termos: true, aceite_comunicacoes: true, declara_maioridade: true, empresa: "" };
 describe("cadastro opcional", () => {
   it("exige nome de 2 a 80 caracteres", () => {
     expect(schemaCadastro.safeParse({ ...entrada, nome: "A" }).success).toBe(false);
@@ -29,7 +29,7 @@ describe("cadastro opcional", () => {
   });
   it("grava somente cadastro e escolhas, sem imagem ou vídeo", () => {
     const payload = prepararCadastro(entrada, { ...PRESET_INICIAL, aplique: "instax" }, "SP-01");
-    expect(payload).toEqual({ nome: "Lula Moreira", telefone: "11999991234", email: "lula@example.com", aceite_termos: true,
+    expect(payload).toEqual({ nome: "Lula Moreira", telefone: "11999991234", email: "lula@example.com", aceite_termos: true, aceite_comunicacoes: true, declara_maioridade: true,
       versao_termo: VERSAO_TERMO, loja: "SP-01", moldura: "filme", aplique: "instax", palavra: null });
   });
   it("usa o dia de São Paulo mesmo perto da meia-noite UTC", () => {

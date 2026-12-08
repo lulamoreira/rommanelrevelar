@@ -53,3 +53,5 @@ use the editor.
 
 - Grain is a fixed neutral soft-light layer in the shared renderer, independent of effect state; legacy grain configuration is stripped so all capture paths stay consistent.
 - Camera retention owns one automatic recovery per foreground/camera return; the manager deduplicates permission requests, retires unusable muted tracks before replacement, and invalidates pending streams on page exit to prevent recovery loops and orphaned cameras.
+- Privacy policy text lives verbatim in src/content/politica-privacidade.md and is rendered with {{VAR}} substitution from configuracoes.dados.dados_legais (general config only, never store overrides); the registration card stays hidden until legal data is complete, because no data may be collected without a complete policy.
+- In-app policy views use FolhaPolitica overlays instead of navigating to /privacidade so the result and the filled registration form are never lost.
