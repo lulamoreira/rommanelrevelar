@@ -27,7 +27,7 @@ export const Route = createFileRoute("/")({
 
 function CarregandoCampanha() {
   return (
-    <main className="bg-campanha flex min-h-dvh w-full items-center justify-center text-papel">
+    <main className="bg-campanha flex min-h-app w-full items-center justify-center text-papel">
       <span className="text-sm font-semibold tracking-widest uppercase opacity-85">
         Coleção REVELAR
       </span>

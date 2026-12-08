@@ -39,7 +39,7 @@ function PaginaPrivacidade() {
   const voltar = () => { if (window.history.length > 1) router.history.back(); else void router.navigate({ to: "/" }); };
 
   return (
-    <main className="bg-campanha politica-pagina min-h-dvh px-4 py-5 safe-pt safe-pb">
+    <main className="bg-campanha politica-pagina min-h-app px-4 py-5 safe-pt safe-pb">
       <div className="politica-acoes mx-auto flex max-w-3xl items-center justify-between gap-2">
         <Button type="button" variant="outline" className="politica-voltar" onClick={voltar}>
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />Voltar

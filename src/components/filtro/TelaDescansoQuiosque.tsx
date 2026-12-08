@@ -41,7 +41,7 @@ export function TelaDescansoQuiosque({ onComecar }: TelaDescansoQuiosqueProps) {
           onComecar();
         }
       }}
-      className="quiosque-descanso safe-pt safe-pb relative flex min-h-dvh w-full cursor-pointer flex-col items-center justify-between overflow-hidden px-10 text-center text-papel select-none"
+      className="quiosque-descanso safe-pt safe-pb relative flex min-h-app w-full cursor-pointer flex-col items-center justify-between overflow-hidden px-10 text-center text-papel select-none"
     >
       <TiraFilmeDecorativa />
 

@@ -17,7 +17,7 @@ export interface TelaNavegadorAppProps {
 
 export function TelaNavegadorApp({ onContinuarMesmoAssim, onInicio, carregando = false }: TelaNavegadorAppProps) {
   return (
-    <main className="bg-campanha safe-pt safe-pb relative flex min-h-dvh w-full flex-col items-center justify-between overflow-hidden px-10 text-center text-papel">
+    <main className="bg-campanha safe-pt safe-pb relative flex min-h-app w-full flex-col items-center justify-between overflow-hidden px-10 text-center text-papel">
       <TiraFilmeDecorativa />
       <header className="screen-return-bar"><BotaoRetorno onClick={onInicio} /></header>
 

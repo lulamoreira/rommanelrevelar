@@ -610,7 +610,7 @@ export function TelaCamera({
   }, [capturandoFoto, surpresa.ativo, suporteVideo.mime, suporteVideo.suportado, finalizarGravacao]);
 
   return (
-    <main className="camera-screen relative flex h-dvh w-full flex-col items-center overflow-hidden">
+    <main className="camera-screen relative flex h-app w-full flex-col items-center overflow-hidden">
       <ControlesTopoCamera
         modo={modo}
         cabineAtiva={recursos.cabine.ativo}

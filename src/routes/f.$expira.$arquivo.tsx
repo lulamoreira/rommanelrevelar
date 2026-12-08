@@ -95,7 +95,7 @@ function PaginaArquivoQuiosque() {
   }, [expirado, urlPublica, ehVideo, arquivo]);
 
   return (
-    <main className="bg-campanha safe-pt safe-pb flex min-h-dvh w-full flex-col items-center justify-between px-5 text-center text-papel">
+    <main className="bg-campanha safe-pt safe-pb flex min-h-app w-full flex-col items-center justify-between px-5 text-center text-papel">
       <header className="screen-return-bar justify-between">
         <BotaoRetorno destino="Câmera" className="resultado-retorno" asChild>
           <Link to="/" onClick={() => { try { sessionStorage.setItem("revelar-abrir-camera", "1"); } catch { /* Opening remains accessible. */ } }}>
@@ -137,7 +137,7 @@ function PaginaArquivoQuiosque() {
                 <img
                   src={midia.url}
                   alt="Sua foto no Filtro REVELAR"
-                  className="block max-h-[54dvh] w-auto object-contain"
+                  className="block max-h-[calc(var(--app-altura)*0.54)] w-auto object-contain"
                 />
               ) : (
                 <video
@@ -147,7 +147,7 @@ function PaginaArquivoQuiosque() {
                   muted
                   playsInline
                   controls
-                  className="block max-h-[54dvh] w-auto object-contain"
+                  className="block max-h-[calc(var(--app-altura)*0.54)] w-auto object-contain"
                 />
               )}
             </div>

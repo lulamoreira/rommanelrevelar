@@ -25,7 +25,7 @@ export function TelaAbertura({
     : FRASES.privacidade;
 
   return (
-    <main className="bg-campanha safe-pt safe-pb relative flex min-h-dvh w-full flex-col items-center justify-between overflow-hidden px-10 text-center text-papel">
+    <main className="bg-campanha safe-pt safe-pb relative flex min-h-app w-full flex-col items-center justify-between overflow-hidden px-10 text-center text-papel">
       <TiraFilmeDecorativa />
 
       <div className="relative z-10 mt-6 flex flex-col items-center">

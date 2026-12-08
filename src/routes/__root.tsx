@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
+import { MolduraDesktop } from "@/components/MolduraDesktop";
 import { LimiteErroApp, TelaFalhaApp } from "@/components/filtro/LimiteErroApp";
 import { iniciarRegistroGlobalErros, registrarErroApp } from "@/filtro/errosApp";
 
@@ -64,6 +65,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Experimente o filtro da Coleção REVELAR da Rommanel no seu celular e celebre cada forma de ser você.",
       },
       { name: "theme-color", content: "#AC90B5" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "apple-mobile-web-app-title", content: "REVELAR" },
       { property: "og:title", content: "Filtro REVELAR — Coleção REVELAR Rommanel" },
       {
         property: "og:description",
@@ -79,6 +84,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/icones/apple-touch-icon-180.png", sizes: "180x180" },
     ],
   }),
   shellComponent: RootShell,
@@ -108,8 +115,10 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <LimiteErroApp><Outlet /></LimiteErroApp>
-      <Toaster richColors position="top-center" />
+      <MolduraDesktop>
+        <LimiteErroApp><Outlet /></LimiteErroApp>
+        <Toaster richColors position="top-center" />
+      </MolduraDesktop>
     </QueryClientProvider>
   );
 }

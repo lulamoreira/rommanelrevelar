@@ -55,3 +55,5 @@ use the editor.
 - Camera retention owns one automatic recovery per foreground/camera return; the manager deduplicates permission requests, retires unusable muted tracks before replacement, and invalidates pending streams on page exit to prevent recovery loops and orphaned cameras.
 - Privacy policy text lives verbatim in src/content/politica-privacidade.md and is rendered with {{VAR}} substitution from configuracoes.dados.dados_legais (general config only, never store overrides); the registration card stays hidden until legal data is complete, because no data may be collected without a complete policy.
 - In-app policy views use FolhaPolitica overlays instead of navigating to /privacidade so the result and the filled registration form are never lost.
+- Desktop (wide + fine hover pointer + zero touch points) renders client routes inside MolduraDesktop, a transformed size container that contains every fixed element and drawer portal; screens size with --app-altura (100dvh outside, 100cqh inside), so phones/tablets and /admin are unchanged.
+- The web app is manifest-only (no service worker) to avoid stale cached versions after publishing.

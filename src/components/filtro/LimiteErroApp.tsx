@@ -7,7 +7,7 @@ import type { EtapaErro } from "@/lib/erros-app-schema";
 
 export interface LimiteErroAppProps { children: ReactNode; onRecomecar?: () => void; etapa?: EtapaErro }
 export function TelaFalhaApp({ onRecomecar }: { onRecomecar: () => void }) {
-  return <main className="bg-campanha safe-pt safe-pb flex min-h-dvh flex-col items-center justify-center gap-8 px-6 text-center text-papel">
+  return <main className="bg-campanha safe-pt safe-pb flex min-h-app flex-col items-center justify-center gap-8 px-6 text-center text-papel">
     <img src={ASSETS_MARCA.wordmarkBranco} alt="Coleção REVELAR" className="w-56 max-w-full" />
     <h1 className="text-2xl font-semibold">Algo não saiu como esperado</h1>
     <Button variant="camera" className="btn-primario-campanha min-h-12" onClick={onRecomecar}><RotateCcw size={20} />Recomeçar</Button>

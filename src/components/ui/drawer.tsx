@@ -1,3 +1,4 @@
+import { containerTelaApp } from "@/lib/moldura-desktop";
 import * as React from "react";
 import { Drawer as DrawerPrimitive } from "vaul";
 
@@ -33,7 +34,7 @@ const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content>
 >(({ className, children, ...props }, ref) => (
-  <DrawerPortal>
+  <DrawerPortal container={containerTelaApp()}>
     <DrawerOverlay />
     <DrawerPrimitive.Content
       ref={ref}

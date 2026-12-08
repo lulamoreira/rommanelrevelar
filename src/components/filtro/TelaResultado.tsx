@@ -91,7 +91,7 @@ export function TelaResultado({
   const mostrarSeletorBoomerang = boomerangStatus === "montando" || (boomerangStatus === "pronto" && boomerangMidia !== null);
 
   return (
-    <main className="bg-campanha safe-pt safe-pb flex min-h-dvh w-full flex-col items-center justify-between overflow-hidden px-5 text-center text-papel">
+    <main className="bg-campanha safe-pt safe-pb flex min-h-app w-full flex-col items-center justify-between overflow-hidden px-5 text-center text-papel">
       <header className="screen-return-bar justify-between"><BotaoRetorno destino="Câmera" className="resultado-retorno" onClick={onTirarOutra} /><BotaoRetorno className="resultado-retorno" onClick={onInicio} /></header>
       <AvisosSalvar midia={midiaAtiva} dica={salvar.dica} sobreposicao={salvar.sobreposicao} fechar={salvar.fechar} />
       {/* Peça final inclinada (-2°) com sombra suave, como uma foto apoiada na mesa */}
@@ -109,7 +109,7 @@ export function TelaResultado({
             <img
               src={midiaAtiva.url}
               alt="Sua foto no Filtro REVELAR"
-              className="resultado-midia block max-h-[48dvh] w-auto object-contain"
+              className="resultado-midia block max-h-[calc(var(--app-altura)*0.48)] w-auto object-contain"
             />
           ) : (
             <video
@@ -120,7 +120,7 @@ export function TelaResultado({
               muted
               playsInline
               controls
-              className="resultado-midia block max-h-[48dvh] w-auto object-contain"
+              className="resultado-midia block max-h-[calc(var(--app-altura)*0.48)] w-auto object-contain"
             />
           )}
           {revelacaoAnimada && !pulouRevelacao && (
