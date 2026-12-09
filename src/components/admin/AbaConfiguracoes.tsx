@@ -62,7 +62,7 @@ export function AbaConfiguracoes() {
 
   // Troca de versão grava só a versão sobre o que já está salvo (o rascunho não é publicado junto).
   const handleVersao = async (versao: VersaoFiltro) => {
-    if (!query.data) return;
+    if (!query.data?.pode_trocar_versao) return;
     setSalvando(true);
     try {
       const atualizado = await salvar({ data: { ...query.data.dados, versao } });
@@ -132,7 +132,9 @@ export function AbaConfiguracoes() {
         </div>
       </div>
 
-      <SeletorVersao atual={query.data?.dados.versao ?? "completa"} salvando={salvando} onConfirmar={handleVersao} />
+      {query.data?.pode_trocar_versao === true && (
+        <SeletorVersao atual={query.data.dados.versao} salvando={salvando} onConfirmar={handleVersao} />
+      )}
 
       <CamposDadosLegais valor={rascunho.dados_legais} desabilitado={salvando}
         onChange={(dados_legais) => setRascunho({ ...rascunho, dados_legais })} />

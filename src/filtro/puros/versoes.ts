@@ -44,6 +44,11 @@ export function normalizarVersao(valor: unknown): VersaoFiltro {
     ? (valor as VersaoFiltro) : VERSAO_PADRAO;
 }
 
+/** Non-owners preserve the freshly read version, never a stale editor value. */
+export function versaoParaSalvar(atual: VersaoFiltro, pedida: VersaoFiltro, podeTrocar: boolean): VersaoFiltro {
+  return podeTrocar ? pedida : atual;
+}
+
 export function capacidadesDaVersao(versao: VersaoFiltro): CapacidadesVersao {
   return CAPACIDADES[versao];
 }

@@ -1,5 +1,10 @@
 # Ajustes do Filtro REVELAR
 
+# Proteção da versão comercial
+- [x] Aplicar trava de dono confirmado no banco sem mudar a versão SC ou permissões existentes.
+- [x] Preservar versão atual no salvamento dos demais admins e ocultar o seletor.
+- [x] Validar 245 testes, painel autenticado sem seletor, salvamento/releitura de recurso e recusa 42501 de troca direta.
+
 - [x] Redesenhar controles escuros com miniaturas ao vivo e categorias centralizadas.
 - [x] Implementar disparo único com toque, QuickTake, cancelamento e dica por visita.
 - [x] Corrigir âncora e impedir interseção da palavra com FACE_OVAL ampliado.

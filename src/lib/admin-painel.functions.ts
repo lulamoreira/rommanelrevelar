@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database, Json } from "@/integrations/supabase/types";
+import { normalizarVersao, versaoParaSalvar } from "@/filtro/puros/versoes";
 import {
   CONFIG_PADRAO,
   mesclarConfiguracoes,
@@ -18,6 +19,7 @@ async function exigirAdmin(supabase: SupabaseClient<Database>, userId: string) {
 
 export interface ConfiguracaoAdminDTO {
   dados: ConfiguracaoSistema;
+  pode_trocar_versao: boolean;
   atualizado_em: string | null;
   atualizado_por_email: string | null;
 }
@@ -26,14 +28,16 @@ export const obterConfiguracaoAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<ConfiguracaoAdminDTO> => {
     await exigirAdmin(context.supabase, context.userId);
-    const [{ data, error }, historico] = await Promise.all([
+    const [{ data, error }, historico, dono] = await Promise.all([
       context.supabase.from("configuracoes").select("dados, atualizado_em").eq("id", 1).maybeSingle(),
       context.supabase.from("configuracoes_historico").select("salvo_em, salvo_por_email")
         .order("salvo_em", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle(),
+      context.supabase.rpc("e_dono_do_app"),
     ]);
-    if (error || historico.error) throw new Error("Não foi possível carregar as configurações.");
+    if (error || historico.error || dono.error) throw new Error("Não foi possível carregar as configurações.");
     return {
       dados: mesclarConfiguracoes(CONFIG_PADRAO, data?.dados),
+      pode_trocar_versao: dono.data === true,
       atualizado_em: historico.data?.salvo_em ?? data?.atualizado_em ?? null,
       atualizado_por_email: historico.data?.salvo_por_email ?? null,
     };
@@ -44,10 +48,20 @@ export const salvarConfiguracaoAdmin = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => schemaConfiguracao.parse(input))
   .handler(async ({ data, context }): Promise<ConfiguracaoAdminDTO> => {
     await exigirAdmin(context.supabase, context.userId);
+    const dono = await context.supabase.rpc("e_dono_do_app");
+    if (dono.error) throw new Error("Não foi possível verificar a permissão para salvar.");
+    const podeTrocar = dono.data === true;
+    let versaoAtual = data.versao;
+    if (!podeTrocar) {
+      const atual = await context.supabase.from("configuracoes").select("dados").eq("id", 1).single();
+      if (atual.error) throw new Error("Não foi possível carregar a versão atual.");
+      versaoAtual = normalizarVersao(mesclarConfiguracoes(CONFIG_PADRAO, atual.data.dados).versao);
+    }
+    const dadosParaSalvar = { ...data, versao: versaoParaSalvar(versaoAtual, data.versao, podeTrocar) };
     const { data: userRes } = await context.supabase.auth.getUser();
     const email = userRes.user?.email ?? null;
     const agora = new Date().toISOString();
-    const jsonDados = data as unknown as NonNullable<Json>;
+    const jsonDados = dadosParaSalvar as unknown as NonNullable<Json>;
 
     const { error: errUp } = await context.supabase
       .from("configuracoes")
@@ -59,12 +73,16 @@ export const salvarConfiguracaoAdmin = createServerFn({ method: "POST" })
         },
         { onConflict: "id" },
       );
-    if (errUp) throw new Error("Não foi possível salvar as configurações.");
+    if (errUp) {
+      if (errUp.code === "42501") throw new Error("Somente o responsável pelo contrato pode trocar a versão do app.");
+      throw new Error("Não foi possível salvar as configurações.");
+    }
 
     // Database trigger writes the private history atomically with this configuration.
 
     return {
-      dados: data,
+      dados: dadosParaSalvar,
+      pode_trocar_versao: podeTrocar,
       atualizado_em: agora,
       atualizado_por_email: email,
     };

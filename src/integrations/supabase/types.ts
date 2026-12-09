@@ -380,6 +380,7 @@ export type Database = {
       }
     }
     Functions: {
+      e_dono_do_app: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

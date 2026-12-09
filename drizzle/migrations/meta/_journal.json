@@ -99,6 +99,13 @@
       "when": 1796756808038,
       "tag": "0013_versoes_filtro_bloqueio_cadastro_quiosque",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796845470609,
+      "tag": "0014_trava_versao_dono_app",
+      "breakpoints": true
     }
   ]
 }
