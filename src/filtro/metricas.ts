@@ -16,7 +16,9 @@ export type TipoEvento =
   | "quiosque_qr"
   | "diagnostico"
   | "navegador_app"
-  | "revele_se";
+  | "revele_se"
+  | "espera_abriu"
+  | "espera_loja";
 
 export type ModoEvento = "foto" | "cabine" | "video" | "boomerang";
 export type PlataformaEvento = "ios" | "android" | "outro";

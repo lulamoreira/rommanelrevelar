@@ -82,6 +82,8 @@ export function AbaResultados({ comLojaECadastro = true }: { comLojaECadastro?: 
     { rotulo: "Boomerangs", valor: t?.boomerang ?? "—" },
     { rotulo: "Compartilhamentos", valor: t?.compartilhou ?? "—" },
     { rotulo: "Downloads", valor: t?.baixou ?? "—" },
+    { rotulo: "Visitas à página de espera", valor: t?.espera_abriu ?? "—" },
+    { rotulo: "Cliques para a loja", valor: t?.espera_loja ?? "—" },
     { rotulo: "Cadastros", valor: t?.cadastro ?? "—" },
     {
       rotulo: "Taxa cadastro/foto",

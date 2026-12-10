@@ -5,6 +5,7 @@ import { urlOficial } from "@/lib/config-dinamica";
 import QRCode from "qrcode";
 import { CONSULTA_DESKTOP, ehDesktopMoldura, rotaUsaMoldura } from "@/lib/moldura-desktop";
 import { cn } from "@/lib/utils";
+import { usePreviaAdmin } from "@/lib/previa-admin";
 
 function assinar(cb: () => void) {
   const mq = window.matchMedia(CONSULTA_DESKTOP);
@@ -33,7 +34,14 @@ function CartaoQr() {
 export function MolduraDesktop({ children }: { children: ReactNode }) {
   const desktop = useSyncExternalStore(assinar, lerDesktop, () => false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const ativa = desktop && rotaUsaMoldura(pathname);
+  // The waiting page (app off, no admin preview) is a full-width site, never inside the phone frame.
+  const appNoAr = useRouterState({ select: (s) => {
+    const m = s.matches.find((x) => x.routeId === "/");
+    return (m?.loaderData as { app_no_ar?: boolean } | undefined)?.app_no_ar;
+  } });
+  const previa = usePreviaAdmin();
+  const emEspera = pathname === "/" && appNoAr !== true && !previa;
+  const ativa = desktop && rotaUsaMoldura(pathname) && !emEspera;
   // Same element tree in both modes, so toggling never remounts the camera.
   return (
     <div className={cn(ativa && "desk-palco")} data-moldura={ativa ? "on" : "off"}>

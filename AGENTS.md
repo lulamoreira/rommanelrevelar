@@ -59,5 +59,6 @@ use the editor.
 - The web app is manifest-only (no service worker) to avoid stale cached versions after publishing.
 - Fixed filter images (apliques, marca) are bundler imports from src/assets/filtro for hashed 1-year caching; only optional moldura PNGs stay in public/filtro/molduras.
 - The face model singleton warms up on idle after the camera mounts (skipped on saveData/2g); a preload failure is cleared so real use retries. Config uses sessionStorage stale-while-revalidate under 10 minutes.
-- Version gates preserve saved values; DB owner guard protects changes, non-owner saves retain the freshly read version to avoid stale overwrites.
-- Data reset RPC zerar_dados_teste is owner-only via e_dono_do_app().
+- Version gates preserve saved values; DB owner guard protects changes (versao, app_no_ar, zerar_dados_teste); non-owner saves retain freshly read values.
+- "/" picks app or waiting page server-side from `obterEstadoPublico` (only app_no_ar; failure = waiting; no-store); camera code loads only when live or in admin preview.
+- app_no_ar is owner-only like versao (trigger + server keeps stored value).

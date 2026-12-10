@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CONFIG_PADRAO } from "@/lib/config-dinamica";
@@ -43,6 +43,6 @@ describe("acesso ao seletor comercial", () => {
   it("oferece as três versões somente ao dono", () => {
     montar(true);
     expect(screen.getByRole("radiogroup", { name: "Versão no ar" })).toBeInTheDocument();
-    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(within(screen.getByRole("radiogroup", { name: "Versão no ar" })).getAllByRole("radio")).toHaveLength(3);
   });
 });

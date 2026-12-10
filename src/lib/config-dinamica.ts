@@ -81,6 +81,8 @@ export const schemaRecursos = z.object({
 export const schemaConfiguracao = z.object({
   /** Versão no ar; vence configuração geral e ajustes de loja. */
   versao: z.enum(VERSOES_FILTRO).default("completa"),
+  /** Chave do dono: false mostra a página de espera ao público. */
+  app_no_ar: z.boolean().default(true),
   recursos: schemaRecursos,
   palavras: schemaListaPalavras,
   dicas_pose: z.record(schemaPalavra, z.string().trim().max(MAX_DICA_POSE)).default({ ...DICAS_POSE_PADRAO }),
@@ -168,6 +170,7 @@ export function brindeAtivoParaLoja(brinde: BrindeConfig, loja: string | null): 
 
 export const CONFIG_PADRAO: ConfiguracaoSistema = {
   versao: "completa",
+  app_no_ar: true,
   recursos: {
     revelacao_animada: true,
     revele_se: { ativo: true, contagem_segundos: 3, aviso_segundos: 3 },
@@ -257,6 +260,7 @@ function aplicarParcial(base: ConfiguracaoSistema, camada: unknown): Configuraca
   const palavrasParsed = schemaListaPalavras.safeParse(obj["palavras"]);
   return {
     versao: obj["versao"] === undefined ? base.versao : normalizarVersao(obj["versao"]),
+    app_no_ar: typeof obj["app_no_ar"] === "boolean" ? obj["app_no_ar"] : base.app_no_ar,
     recursos,
     palavras: palavrasParsed.success ? palavrasParsed.data : base.palavras,
     dicas_pose: mesclarDicasPose(base.dicas_pose, obj["dicas_pose"]),
@@ -276,5 +280,5 @@ export function mesclarConfiguracoes(
 ): ConfiguracaoSistema {
   const comGeral = aplicarParcial(padrao, geral);
   // Legal data belongs to the company, so store adjustments never override it.
-  return { ...aplicarParcial(comGeral, ajustesLoja), dados_legais: comGeral.dados_legais, versao: comGeral.versao };
+  return { ...aplicarParcial(comGeral, ajustesLoja), dados_legais: comGeral.dados_legais, versao: comGeral.versao, app_no_ar: comGeral.app_no_ar };
 }

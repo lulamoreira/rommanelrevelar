@@ -12,6 +12,7 @@ import { GestaoCupons } from "./GestaoCupons";
 import { CamposEfeitosIniciais } from "./CamposEfeitosIniciais";
 import { CamposDadosLegais, dadosLegaisComErro } from "./CamposDadosLegais";
 import { SeletorVersao } from "./SeletorVersao";
+import { CartaoAppNoAr } from "./CartaoAppNoAr";
 import { ZerarDadosTeste } from "./ZerarDadosTeste";
 import type { VersaoFiltro } from "@/filtro/puros/versoes";
 
@@ -77,6 +78,22 @@ export function AbaConfiguracoes() {
     }
   };
 
+  // Like the version, the switch saves only app_no_ar over the stored configuration.
+  const handleAppNoAr = async (app_no_ar: boolean) => {
+    if (!query.data?.pode_trocar_versao) return;
+    setSalvando(true);
+    try {
+      const atualizado = await salvar({ data: { ...query.data.dados, app_no_ar } });
+      qc.setQueryData(["admin-configuracoes"], atualizado);
+      setRascunho((r) => ({ ...r, app_no_ar }));
+      toast.success(app_no_ar ? "App ligado para o público." : "App desligado: o público vê a página de espera.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível ligar ou desligar o app.");
+    } finally {
+      setSalvando(false);
+    }
+  };
+
   const handleDesfazer = () => {
     if (query.data?.dados) {
       setRascunho(query.data.dados);
@@ -87,7 +104,7 @@ export function AbaConfiguracoes() {
   const handleRestaurarPadrao = () => {
     if (!window.confirm("Restaurar todos os recursos, efeitos e palavras para o padrão inicial?")) return;
     // Company legal data is not an effect preset; keep it when restoring defaults.
-    setRascunho({ ...CONFIG_PADRAO, dados_legais: rascunho.dados_legais, versao: rascunho.versao });
+    setRascunho({ ...CONFIG_PADRAO, dados_legais: rascunho.dados_legais, versao: rascunho.versao, app_no_ar: rascunho.app_no_ar });
     toast.info("Padrão restaurado no rascunho. Clique em Salvar para publicar.");
   };
 
@@ -132,6 +149,11 @@ export function AbaConfiguracoes() {
           </Button>
         </div>
       </div>
+
+      {query.data && (
+        <CartaoAppNoAr appNoAr={query.data.dados.app_no_ar} podeTrocar={query.data.pode_trocar_versao}
+          salvando={salvando} onTrocar={(v) => void handleAppNoAr(v)} />
+      )}
 
       {query.data?.pode_trocar_versao === true && (
         <SeletorVersao atual={query.data.dados.versao} salvando={salvando} onConfirmar={handleVersao} />

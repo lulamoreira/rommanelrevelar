@@ -64,6 +64,7 @@ function ConteudoAdmin({ onSair }: { onSair: () => Promise<void> }) {
           <p className="admin-eyebrow">ROMMANEL · COLEÇÃO REVELAR</p>
           <h1 className="mt-2 flex flex-wrap items-center gap-3 text-3xl font-semibold">Painel de Controle
             {config.data && <span className="rounded-full border border-primary bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">Versão no ar: {NOMES_VERSAO[versao]}</span>}
+            {config.data && <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${config.data.dados.app_no_ar ? "border-primary bg-primary/10 text-primary" : "border-destructive bg-destructive/10 text-destructive"}`}>{config.data.dados.app_no_ar ? "App: no ar" : "App: página de espera"}</span>}
           </h1>
         </div>
         <div className="flex gap-2">

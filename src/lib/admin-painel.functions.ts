@@ -52,12 +52,20 @@ export const salvarConfiguracaoAdmin = createServerFn({ method: "POST" })
     if (dono.error) throw new Error("Não foi possível verificar a permissão para salvar.");
     const podeTrocar = dono.data === true;
     let versaoAtual = data.versao;
+    let appNoArAtual = data.app_no_ar;
     if (!podeTrocar) {
       const atual = await context.supabase.from("configuracoes").select("dados").eq("id", 1).single();
       if (atual.error) throw new Error("Não foi possível carregar a versão atual.");
-      versaoAtual = normalizarVersao(mesclarConfiguracoes(CONFIG_PADRAO, atual.data.dados).versao);
+      const salvo = mesclarConfiguracoes(CONFIG_PADRAO, atual.data.dados);
+      versaoAtual = normalizarVersao(salvo.versao);
+      appNoArAtual = salvo.app_no_ar;
     }
-    const dadosParaSalvar = { ...data, versao: versaoParaSalvar(versaoAtual, data.versao, podeTrocar) };
+    // Versão e chave "App no ar" são do dono: para os demais, prevalece o valor salvo.
+    const dadosParaSalvar = {
+      ...data,
+      versao: versaoParaSalvar(versaoAtual, data.versao, podeTrocar),
+      app_no_ar: podeTrocar ? data.app_no_ar : appNoArAtual,
+    };
     const { data: userRes } = await context.supabase.auth.getUser();
     const email = userRes.user?.email ?? null;
     const agora = new Date().toISOString();
@@ -74,7 +82,11 @@ export const salvarConfiguracaoAdmin = createServerFn({ method: "POST" })
         { onConflict: "id" },
       );
     if (errUp) {
-      if (errUp.code === "42501") throw new Error("Somente o responsável pelo contrato pode trocar a versão do app.");
+      if (errUp.code === "42501") {
+        throw new Error(errUp.message.includes("ligar ou desligar")
+          ? "Somente o responsável pelo contrato pode ligar ou desligar o app."
+          : "Somente o responsável pelo contrato pode trocar a versão do app.");
+      }
       throw new Error("Não foi possível salvar as configurações.");
     }
 
@@ -228,6 +240,8 @@ export interface ResultadoMetricas {
     baixou: number;
     cadastro: number;
     taxa_cadastro_foto: number;
+    espera_abriu?: number;
+    espera_loja?: number;
   };
   por_dia: { dia: string; abriu: number; foto: number; video: number; cadastro: number }[];
   por_loja: {
