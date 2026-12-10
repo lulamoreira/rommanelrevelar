@@ -201,14 +201,19 @@
     border-color: var(--color-border);
   }
 
+  /* On the root these apply to the window (also blocks pull-to-refresh on iPhone). */
+  html {
+    overflow-x: hidden;
+    overscroll-behavior: none;
+  }
+
+  /* Never overflow/overscroll on body: it would become its own scroll container and swallow wheel scrolling. */
   html,
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior: none;
   }
 }
 
