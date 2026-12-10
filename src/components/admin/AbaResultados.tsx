@@ -39,7 +39,8 @@ function RankingCard({ titulo, itens }: { titulo: string; itens: { item: string;
   );
 }
 
-export function AbaResultados() {
+/** comLojaECadastro=false (Light/SC ou versão ainda carregando) esconde loja e cadastro. */
+export function AbaResultados({ comLojaECadastro = true }: { comLojaECadastro?: boolean }) {
   const [editando, setEditando] = useState({ inicio: "", fim: "", loja: "" });
   const [filtros, setFiltros] = useState(editando);
   const [erroFiltro, setErroFiltro] = useState("");
@@ -50,6 +51,7 @@ export function AbaResultados() {
   const lojas = useQuery({
     queryKey: ["admin-codigos-lojas"],
     queryFn: () => listarLojas(),
+    enabled: comLojaECadastro,
     staleTime: 60_000,
   });
 
@@ -60,7 +62,7 @@ export function AbaResultados() {
   });
 
   const t = metricas.data?.totais;
-  const cartoes = [
+  const todosCartoes = [
     { rotulo: "Aberturas", valor: t?.abriu ?? "—" },
     { rotulo: "Câmeras liberadas", valor: t?.camera_ok ?? "—" },
     { rotulo: "Fotos", valor: t?.foto ?? "—" },
@@ -75,6 +77,7 @@ export function AbaResultados() {
       valor: t !== undefined ? `${t.taxa_cadastro_foto.toLocaleString("pt-BR")}%` : "—",
     },
   ];
+  const cartoes = comLojaECadastro ? todosCartoes : todosCartoes.filter((c) => c.rotulo !== "Cadastros" && c.rotulo !== "Taxa cadastro/foto");
 
   return (
     <div className="space-y-6 py-6">
@@ -90,7 +93,7 @@ export function AbaResultados() {
           setFiltros(editando);
         }}
       >
-        <label className="admin-label">
+        {comLojaECadastro && <label className="admin-label">
           Loja
           <select
             aria-label="Filtrar resultados por loja"
@@ -104,7 +107,7 @@ export function AbaResultados() {
               </option>
             ))}
           </select>
-        </label>
+        </label>}
         <label className="admin-label">
           De
           <Input
@@ -168,7 +171,7 @@ export function AbaResultados() {
             )}
           </section>
 
-          <section className="admin-settings-card p-4" aria-label="Desempenho por loja">
+          {comLojaECadastro && <section className="admin-settings-card p-4" aria-label="Desempenho por loja">
             <h3 className="text-sm font-semibold mb-3">Por loja</h3>
             <div className="admin-table-scroll">
               <table className="admin-table">
@@ -208,7 +211,7 @@ export function AbaResultados() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </section>}
 
           <section className="grid grid-cols-1 gap-4 md:grid-cols-3" aria-label="Rankings">
             <RankingCard titulo="Ranking de palavras" itens={metricas.data?.ranking_palavras ?? []} />

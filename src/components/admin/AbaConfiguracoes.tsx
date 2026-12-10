@@ -12,6 +12,7 @@ import { GestaoCupons } from "./GestaoCupons";
 import { CamposEfeitosIniciais } from "./CamposEfeitosIniciais";
 import { CamposDadosLegais, dadosLegaisComErro } from "./CamposDadosLegais";
 import { SeletorVersao } from "./SeletorVersao";
+import { ZerarDadosTeste } from "./ZerarDadosTeste";
 import type { VersaoFiltro } from "@/filtro/puros/versoes";
 
 function formatarDataHora(iso: string | null): string {
@@ -167,6 +168,8 @@ export function AbaConfiguracoes() {
           />
         </div>
       </section>
+
+      {query.data?.pode_trocar_versao === true && <ZerarDadosTeste />}
     </div>
   );
 }

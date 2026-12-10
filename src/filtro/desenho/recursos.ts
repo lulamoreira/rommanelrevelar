@@ -17,6 +17,11 @@ export interface CacheRecursos {
 let promessaCache: Promise<CacheRecursos> | null = null;
 let cacheSincrono: CacheRecursos | null = null;
 
+/** Só pede a imagem quando há caminho configurado. */
+export function carregarPngOpcional(src: string | null): Promise<HTMLImageElement | null> {
+  return src === null ? Promise.resolve(null) : carregarImagem(src);
+}
+
 function carregarImagem(src: string): Promise<HTMLImageElement | null> {
   if (typeof Image === "undefined") return Promise.resolve(null);
   return new Promise((resolve) => {
@@ -136,7 +141,7 @@ export function carregarRecursosFiltro(): Promise<CacheRecursos> {
       carregarImagem(ASSETS_MARCA.rommanelAmeixa),
       carregarImagem(ASSETS_MARCA.reveleSeLilas),
       carregarImagem(ASSETS_MARCA.reveleSeBranco),
-      ...MOLDURAS.map((m) => carregarImagem(m.pngOpcional)),
+      ...MOLDURAS.map((m) => carregarPngOpcional(m.pngOpcional)),
     ]);
 
     const moldurasPng: Record<IdMoldura, HTMLImageElement | null> = {

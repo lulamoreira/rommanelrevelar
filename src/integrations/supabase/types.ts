@@ -419,6 +419,7 @@ export type Database = {
         }
         Returns: Json
       }
+      zerar_dados_teste: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       app_role: "admin"

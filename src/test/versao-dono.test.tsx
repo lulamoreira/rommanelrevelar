@@ -6,7 +6,7 @@ import { versaoParaSalvar } from "@/filtro/puros/versoes";
 import { AbaConfiguracoes } from "@/components/admin/AbaConfiguracoes";
 
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
-vi.mock("@/lib/admin-painel.functions", () => ({ obterConfiguracaoAdmin: vi.fn(), salvarConfiguracaoAdmin: vi.fn() }));
+vi.mock("@/lib/admin-painel.functions", () => ({ obterConfiguracaoAdmin: vi.fn(), salvarConfiguracaoAdmin: vi.fn(), contarDadosTesteAdmin: vi.fn(), zerarDadosTesteAdmin: vi.fn() }));
 vi.mock("@/components/admin/GestaoCupons", () => ({ GestaoCupons: () => null }));
 
 afterEach(cleanup);

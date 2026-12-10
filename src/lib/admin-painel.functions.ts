@@ -258,3 +258,32 @@ export const obterMetricasAdmin = createServerFn({ method: "POST" })
     if (error) throw new Error("Não foi possível carregar as métricas.");
     return res as unknown as ResultadoMetricas;
   });
+export interface ContagemDadosTeste { eventos: number; erros: number; cadastros: number; cupons_liberados: number }
+
+const MSG_DONO_ZERAR = "Somente o responsável pelo contrato pode zerar os dados.";
+
+/** Contagem prévia (count exato, sem baixar linhas) do que o "Zerar dados de teste" apagará. */
+export const contarDadosTesteAdmin = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<ContagemDadosTeste> => {
+    await exigirAdmin(context.supabase, context.userId);
+    const [ev, er, ca, cu] = await Promise.all([
+      context.supabase.from("eventos").select("id", { count: "exact", head: true }),
+      context.supabase.from("erros_app").select("id", { count: "exact", head: true }),
+      context.supabase.from("cadastros").select("id", { count: "exact", head: true }),
+      context.supabase.from("cupons").select("id", { count: "exact", head: true }).or("cadastro_id.not.is.null,usado_em.not.is.null"),
+    ]);
+    if (ev.error || er.error || ca.error || cu.error) throw new Error("Não foi possível contar os dados.");
+    return { eventos: ev.count ?? 0, erros: er.count ?? 0, cadastros: ca.count ?? 0, cupons_liberados: cu.count ?? 0 };
+  });
+
+/** Apaga métricas, erros e cadastros; só o dono do app (verificado no banco). */
+export const zerarDadosTesteAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<ContagemDadosTeste> => {
+    const { data, error } = await context.supabase.rpc("zerar_dados_teste");
+    if (error) throw new Error(error.code === "42501" ? MSG_DONO_ZERAR : "Não foi possível zerar os dados.");
+    const r = (data ?? {}) as Record<string, unknown>;
+    const n = (k: string) => (typeof r[k] === "number" ? (r[k] as number) : 0);
+    return { eventos: n("eventos"), erros: n("erros"), cadastros: n("cadastros"), cupons_liberados: n("cupons_liberados") };
+  });

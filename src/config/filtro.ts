@@ -49,7 +49,8 @@ export interface ConfigMoldura {
   /** Nome exibido nos botões de seleção. */
   nome: string;
   /** Caminho opcional para arte final 1080x1920 em PNG transparente (substitui o desenho por código se existir). */
-  pngOpcional: string;
+  /** Caminho de PNG opcional em public/filtro/molduras; null = só desenho por código (sem pedido de rede). */
+  pngOpcional: string | null;
   /** Janela útil da foto sem logos, cabeçalhos, blocos de campanha e frases. */
   areaSeguraPalavra: AreaSeguraPalavra;
 }
@@ -128,31 +129,31 @@ export const MOLDURAS: readonly ConfigMoldura[] = [
   {
     id: "polaroid",
     nome: "Polaroid",
-    pngOpcional: "/filtro/molduras/polaroid.png",
+    pngOpcional: null,
     areaSeguraPalavra: { x: 0.11, y: 0.145, largura: 0.78, altura: 0.65 },
   },
   {
     id: "filme",
     nome: "Filme",
-    pngOpcional: "/filtro/molduras/filme.png",
+    pngOpcional: null,
     areaSeguraPalavra: { x: 0.13, y: 0.07, largura: 0.74, altura: 0.72 },
   },
   {
     id: "post",
     nome: "Post",
-    pngOpcional: "/filtro/molduras/post.png",
+    pngOpcional: null,
     areaSeguraPalavra: { x: 0.085, y: 0.14, largura: 0.83, altura: 0.665 },
   },
   {
     id: "capa",
     nome: "Capa",
-    pngOpcional: "/filtro/molduras/capa.png",
+    pngOpcional: null,
     areaSeguraPalavra: { x: 0.1, y: 0.28, largura: 0.8, altura: 0.45 },
   },
   {
     id: "livre",
     nome: "Livre",
-    pngOpcional: "/filtro/molduras/livre.png",
+    pngOpcional: null,
     areaSeguraPalavra: { x: 0.08, y: 0.075, largura: 0.84, altura: 0.825 },
   },
 ];

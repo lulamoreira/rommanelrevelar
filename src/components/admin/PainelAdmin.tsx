@@ -19,20 +19,8 @@ import { AbaLgpd } from "./AbaLgpd";
 import { obterConfiguracaoAdmin } from "@/lib/admin-painel.functions";
 import { pendenciasDadosLegais } from "@/lib/dados-legais";
 import { NOMES_VERSAO, capacidadesDaVersao } from "@/filtro/puros/versoes";
+import { ABAS_ADMIN, abasVisiveis, type AbaAdmin } from "./abasVisiveis";
 import type { Tables } from "@/integrations/supabase/types";
-
-type AbaAdmin = "resultados" | "cadastros" | "lojas" | "produtos" | "configuracoes" | "lgpd" | "erros" | "diagnostico";
-
-const ABAS: readonly { id: AbaAdmin; rotulo: string }[] = [
-  { id: "resultados", rotulo: "Resultados" },
-  { id: "cadastros", rotulo: "Cadastros" },
-  { id: "lojas", rotulo: "Lojas" },
-  { id: "produtos", rotulo: "Produtos" },
-  { id: "configuracoes", rotulo: "Configurações" },
-  { id: "lgpd", rotulo: "LGPD" },
-  { id: "erros", rotulo: "Erros" },
-  { id: "diagnostico", rotulo: "Diagnóstico" },
-];
 
 export default function PainelAdmin() {
   const [sessao, setSessao] = useState<"carregando" | "ausente" | "presente">("carregando");
@@ -60,13 +48,14 @@ function ConteudoAdmin({ onSair }: { onSair: () => Promise<void> }) {
   const [aba, setAba] = useState<AbaAdmin>("resultados");
   const obterConfig = useServerFn(obterConfiguracaoAdmin);
   const config = useQuery({ queryKey: ["admin-configuracoes"], queryFn: () => obterConfig(), staleTime: 30_000 });
-  const versao = config.data?.dados.versao ?? "completa";
+  const versaoCarregada = config.data?.dados.versao ?? null;
+  const versao = versaoCarregada ?? "sc";
   const capacidades = capacidadesDaVersao(versao);
   // A exigência de dados legais só vale na Completa (única versão que coleta dados).
   const faltasLegais = config.data && capacidades.lgpdCompleta ? pendenciasDadosLegais(config.data.dados.dados_legais) : [];
-  const abas = ABAS.filter((a) => (a.id !== "lojas" || capacidades.lojas) && (a.id !== "lgpd" || capacidades.lgpdCompleta)
-    && (a.id !== "produtos" || capacidades.produtos));
-  const abaAtiva = abas.some((a) => a.id === aba) ? aba : "configuracoes";
+  const ids = abasVisiveis(versaoCarregada);
+  const abas = ABAS_ADMIN.filter((a) => ids.includes(a.id));
+  const abaAtiva = ids.includes(aba) ? aba : versaoCarregada === null ? "resultados" : "configuracoes";
 
   return (
     <main className="admin-page min-h-dvh">
@@ -112,7 +101,7 @@ function ConteudoAdmin({ onSair }: { onSair: () => Promise<void> }) {
       </nav>
 
       <div className="admin-inner">
-        {abaAtiva === "resultados" && <AbaResultados />}
+        {abaAtiva === "resultados" && <AbaResultados comLojaECadastro={versaoCarregada !== null && capacidades.cadastro} />}
         {abaAtiva === "cadastros" && <AbaCadastros />}
         {abaAtiva === "lojas" && <AbaLojas />}
         {abaAtiva === "produtos" && <AbaProdutos />}

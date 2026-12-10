@@ -60,3 +60,4 @@ use the editor.
 - Fixed filter images (apliques, marca) are bundler imports from src/assets/filtro for hashed 1-year caching; only optional moldura PNGs stay in public/filtro/molduras.
 - The face model singleton warms up on idle after the camera mounts (skipped on saveData/2g); a preload failure is cleared so real use retries. Config uses sessionStorage stale-while-revalidate under 10 minutes.
 - Version gates preserve saved values; DB owner guard protects changes, non-owner saves retain the freshly read version to avoid stale overwrites.
+- Data reset RPC zerar_dados_teste is owner-only via e_dono_do_app().
