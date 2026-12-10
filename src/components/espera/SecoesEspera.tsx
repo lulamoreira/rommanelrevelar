@@ -6,14 +6,16 @@ import { PRODUTOS_ESPERA, linkComUtm, registrarCliqueLoja } from "./conteudoEspe
 
 export function VitrineEspera() {
   return (
-    <section id="vitrine" className="espera-secao" aria-labelledby="vitrine-titulo">
-      <h2 id="vitrine-titulo" className="espera-h2" data-revelar>Um novo motivo para brilhar</h2>
-      <p className="espera-p" data-revelar>Descubra joias que combinam com suas melhores versões.</p>
+    <section id="vitrine" className="espera-secao espera-vitrine-faixa" aria-labelledby="vitrine-titulo">
+      <img src={ASSETS_MARCA.rommanelBranco} alt="Rommanel" width={1068} height={362} loading="lazy" className="espera-vitrine-logo" data-revelar />
+      <h2 id="vitrine-titulo" className="espera-h2" data-revelar>Enquanto isso, na loja Rommanel</h2>
+      <p className="espera-p" data-revelar>Joias que você já encontra hoje em rommanel.com.br.</p>
       <ul className="espera-vitrine" aria-label="Joias Rommanel">
         {PRODUTOS_ESPERA.map((p) => (
           <li key={p.id} data-revelar>
             <a href={linkComUtm(p.link)} onClick={registrarCliqueLoja} className="espera-produto">
               <span className="espera-produto-foto">
+                <span className="espera-etiqueta">Na loja</span>
                 <img src={p.imagem} alt={p.nome} width={700} height={700} loading="lazy" decoding="async" />
               </span>
               <span className="espera-produto-nome">{p.nome}</span>

@@ -1,9 +1,6 @@
 import { useRef, type PointerEvent, type RefObject } from "react";
 import { ASSETS_MARCA } from "@/config/filtro";
 import { BotaoLoja } from "./BotaoLoja";
-import { PRODUTOS_ESPERA } from "./conteudoEspera";
-
-const COLAGEM = PRODUTOS_ESPERA.slice(0, 3);
 
 export function HeroEspera({ marcadorBotao }: { marcadorBotao: RefObject<HTMLDivElement | null> }) {
   const colagem = useRef<HTMLDivElement | null>(null);
@@ -30,12 +27,18 @@ export function HeroEspera({ marcadorBotao }: { marcadorBotao: RefObject<HTMLDiv
         <p className="espera-frase">Revele o que faz você ser única.</p>
         <p className="espera-sub">A partir de fevereiro, volte aqui para uma experiência incrível.</p>
         <div ref={marcadorBotao}><BotaoLoja /></div>
-        <a href="#vitrine" className="espera-rolar">Enquanto isso, descubra <span aria-hidden="true">↓</span></a>
+        <a href="#vitrine" className="espera-rolar">Enquanto isso, veja a loja Rommanel <span aria-hidden="true">↓</span></a>
       </div>
+      {/* "Revelation" visual with no product: the REVELAR collection cannot appear yet. */}
       <div ref={colagem} className="espera-colagem" aria-hidden="true">
-        {COLAGEM.map((p, i) => (
-          <img key={p.id} src={p.imagem} alt="" width={700} height={700} className={`espera-colagem-foto is-${i + 1}`} />
-        ))}
+        <span className="espera-fotograma is-fundo-2" />
+        <span className="espera-fotograma is-fundo-1" />
+        <span className="espera-fotograma is-frente">
+          <span className="espera-revele-se">
+            <img src={ASSETS_MARCA.reveleSeBranco} alt="" width={1105} height={348} />
+          </span>
+          <span className="espera-fotograma-mes">Fevereiro</span>
+        </span>
       </div>
     </section>
   );

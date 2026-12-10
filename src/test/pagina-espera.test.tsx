@@ -70,6 +70,11 @@ describe("PaginaEspera", () => {
       expect(u.searchParams.get("utm_campaign")).toBe("colecao_revelar");
     }
     expect(PRODUTOS_ESPERA).toHaveLength(6);
+    const hero = screen.getByRole("heading", { level: 1 }).closest("section");
+    const srcProdutos = PRODUTOS_ESPERA.map((p) => p.imagem);
+    for (const img of Array.from(hero?.querySelectorAll("img") ?? [])) expect(srcProdutos).not.toContain(img.getAttribute("src"));
+    expect(screen.getByRole("heading", { name: "Enquanto isso, na loja Rommanel" })).toBeInTheDocument();
+    expect(screen.getAllByText("Na loja")).toHaveLength(6);
     for (const p of PRODUTOS_ESPERA) expect(screen.getByRole("img", { name: p.nome })).toBeInTheDocument();
   });
 });
