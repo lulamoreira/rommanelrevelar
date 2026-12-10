@@ -16,6 +16,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { listarCodigosLojasAdmin, obterMetricasAdmin } from "@/lib/admin-painel.functions";
 
+/** Séries do gráfico diário; "Cadastros" só quando a versão tem cadastro. */
+export function seriesAtividade(comLojaECadastro: boolean): { dataKey: string; name: string; stroke: string }[] {
+  const series = [
+    { dataKey: "abriu", name: "Aberturas", stroke: "#AC90B5" },
+    { dataKey: "foto", name: "Fotos", stroke: "#7B557C" },
+    { dataKey: "video", name: "Vídeos", stroke: "#EBB4C2" },
+    { dataKey: "cadastro", name: "Cadastros", stroke: "#4E304D" },
+  ];
+  return comLojaECadastro ? series : series.filter((l) => l.dataKey !== "cadastro");
+}
+
 function RankingCard({ titulo, itens }: { titulo: string; itens: { item: string; total: number }[] }) {
   return (
     <div className="admin-settings-card p-4">
@@ -161,10 +172,9 @@ export function AbaResultados({ comLojaECadastro = true }: { comLojaECadastro?: 
                     <YAxis allowDecimals={false} fontSize={12} />
                     <Tooltip />
                     <Legend />
-                    <Line type="monotone" dataKey="abriu" name="Aberturas" stroke="#AC90B5" strokeWidth={2} />
-                    <Line type="monotone" dataKey="foto" name="Fotos" stroke="#7B557C" strokeWidth={2} />
-                    <Line type="monotone" dataKey="video" name="Vídeos" stroke="#EBB4C2" strokeWidth={2} />
-                    <Line type="monotone" dataKey="cadastro" name="Cadastros" stroke="#4E304D" strokeWidth={2} />
+                    {seriesAtividade(comLojaECadastro).map((l) => (
+                      <Line key={l.dataKey} type="monotone" dataKey={l.dataKey} name={l.name} stroke={l.stroke} strokeWidth={2} />
+                    ))}
                   </LineChart>
                 </ResponsiveContainer>
               </div>
